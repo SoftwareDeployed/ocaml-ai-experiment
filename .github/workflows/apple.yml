@@ -50,9 +50,10 @@ jobs:
           codesign --verify --strict "$RUNNER_TEMP/unpacked/Switchyard-iOS.app"
       - name: Install the ZIP in an iPhone Simulator and exercise UIKit controls
         timeout-minutes: 6
+        shell: bash
         run: |
           sh demos/apple/simulator.sh Switchyard-iOS-simulator.zip --smoke-test | tee ios.log
-          grep -F 'Switchyard native controls passed' ios.log
+          grep -Fx 'Switchyard native controls passed' ios.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: Switchyard-iOS-simulator.zip
