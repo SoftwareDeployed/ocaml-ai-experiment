@@ -39,18 +39,61 @@ class Benchmark(unittest.TestCase):
              "model": "model", "stopReason": "stop", "content": [{"type": "text", "text": "abc"}]}},
             {"type": "agent_settled", "aborted": False},
         ]
-        def output():
-            return "\n".join(json.dumps(m) for m in messages).encode()
-        self.assertEqual(run.pi_answer(output(), "plain", {}), b"abc")
+        self.assertEqual(run.pi_answer(messages, "plain", {}), b"abc")
         with self.assertRaises(ValueError):
-            run.pi_answer(output(), "ocai", {})
+            run.pi_answer(messages, "ocai", {})
         for i, args in enumerate([{"path": ".agents/skills/ocai/SKILL.md"},
                                   {"command": "./ocai map && ./ocai show Feed"}]):
             messages[0:0] = [{"type": "tool_execution_start", "toolCallId": i, "args": args},
                              {"type": "tool_execution_end", "toolCallId": i, "isError": False}]
-        self.assertEqual(run.pi_answer(output(), "ocai", {}), b"abc")
+        self.assertEqual(run.pi_answer(messages, "ocai", {}), b"abc")
         with self.assertRaises(ValueError):
-            run.pi_answer(output(), "plain", {})
+            run.pi_answer(messages, "plain", {})
+
+    def test_clean_pi_sessions(self):
+        # A single ephemeral header and exactly the task sent to this child.
+        header = {"type": "session", "id": "abc", "cwd": str(self.work)}
+        sections = dict.fromkeys(("preamble", "rules", "docs", "tools", "model", "cwd"), "test")
+        system = {"type": "message_end", "message": {"role": "system", "sections": sections,
+                  "toolsAdded": [{"name": name} for name in ("bash", "ls", "read")]}}
+        user = {"type": "message_end", "message": {"role": "user",
+                "content": [{"type": "text", "text": "task"}]}}
+        assistant = {"type": "message_end", "message": {"role": "assistant"}}
+        events = [header, system, user, assistant]
+        sessions = set()
+
+        def audit(stream):
+            return run.audit_session(stream, self.work, b"task\n", sessions)
+
+        evidence = audit(events)
+        self.assertEqual(evidence["session_sha256"], run.digest(b"abc"))
+        self.assertEqual(evidence["request_sha256"], run.digest(b"task"))
+        with self.assertRaisesRegex(ValueError, "reused"):
+            audit(events)
+        for corrupt in [events[1:], [dict(header, parentSession="outer"), *events[1:]],
+                        [dict(header, cwd="/"), *events[1:]], [header, *events],
+                        [header, system, assistant, user], events + [user],
+                        [header, system, {"type": "message_end", "message":
+                         {"role": "user", "content": "task and previous solution"}}, assistant],
+                        [header, {"type": "message_end", "message":
+                         dict(system["message"], toolsAdded=[])}, user, assistant],
+                        [header, {"type": "message_end", "message":
+                         dict(system["message"], sections=dict(sections, skills="foo"))},
+                         user, assistant]]:
+            sessions.clear()
+            with self.assertRaises(ValueError):
+                audit(corrupt)
+
+    def test_child_process_isolation(self):
+        command = run.pi_command("demo/model")
+        for option in ("--no-session", "--no-context-files", "--no-skills",
+                       "--no-extensions", "--no-mcp", "--offline"):
+            self.assertIn(option, command)
+        self.assertEqual(command[command.index("--tools") + 1], "read,bash,ls")
+        inherited = {"PI_SESSION_ID": "parent", "PI_SESSION_FILE": "parent.jsonl",
+                     "PI_IDE_LOCK_DIR": "lock", "PI_NVIM_PLUGIN": "1", "NVIM": "socket",
+                     "OLDPWD": "/parent", "PWD": "/parent", "PATH": "/bin"}
+        self.assertEqual(run.child_env(inherited), {"PATH": "/bin"})
 
     def test_summary_excludes_incomplete(self):
         def row(t, ok=True):

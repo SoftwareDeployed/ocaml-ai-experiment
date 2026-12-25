@@ -13,9 +13,17 @@ import sys
 import run
 
 
+# The frozen 0586c31 runner predates session fingerprints. Its archived
+# results remain replayable, but must not be reported as context-audited.
+LEGACY_RUNNER = "959a902d11e551c1eccbc31832cb727b961884f66e25dc4967c4c9b342ab9fcb"
+
+
 def validate(folder, record):
     """Check the entire manifest before running any submitted program."""
-    for key, name in (("prompt", "prompt.md"), ("grader", "grade.py"), ("runner", "run.py")):
+    legacy = record["runner_sha256"] == LEGACY_RUNNER
+    if not legacy and run.digest((run.HERE / "run.py").read_bytes()) != record["runner_sha256"]:
+        raise ValueError("runner hash mismatch; use the original benchmark checkout")
+    for key, name in (("prompt", "prompt.md"), ("grader", "grade.py")):
         if run.digest((run.HERE / name).read_bytes()) != record[key + "_sha256"]:
             raise ValueError(f"{key} hash mismatch; use the original benchmark checkout")
     if run.snapshot(run.HERE / "starter") != record["starter"]:
@@ -24,6 +32,8 @@ def validate(folder, record):
     pairs = record["pairs"]
     if not pairs:
         raise ValueError("no recorded pairs")
+    sessions = set()
+    prompt = (run.HERE / "prompt.md").read_text()
     # Mirror the frozen runner's seeded first arm and alternating order.
     first = random.Random(record["seed"]).randrange(2)
     for number, pair in enumerate(pairs, 1):
@@ -42,6 +52,18 @@ def validate(folder, record):
                 expected = ["map", "show", "skill"] if arm == "ocai" else []
                 if row["model"] != record["pi"] or row["workflow"] != expected:
                     raise ValueError(f"{label}: model or workflow mismatch")
+                if legacy:
+                    if "session_sha256" in row or "system_sha256" in record:
+                        raise ValueError("unexpected context audit for legacy runner")
+                    continue
+                key = row["session_sha256"]
+                if not re.fullmatch(r"[a-f0-9]{64}", key) or key in sessions:
+                    raise ValueError(f"{label}: missing or reused session")
+                sessions.add(key)
+                if (not re.fullmatch(r"[a-f0-9]{64}", record["system_sha256"])
+                        or row["system_sha256"] != record["system_sha256"]
+                        or row["request_sha256"] != run.digest(run.request_for(prompt, arm).strip())):
+                    raise ValueError(f"{label}: context mismatch")
 
     # Recompute from original times, not from replay duration or rounded ratios.
     stats = [{arm: pair[arm] for arm in run.ARMS} for pair in pairs]
@@ -72,6 +94,8 @@ def replay(folder):
     record = json.loads((folder / "results.json").read_text())
     summary = validate(folder, record)
     pairs = record["pairs"]
+    if record["pi"] and record["runner_sha256"] != LEGACY_RUNNER:
+        print(f"Verified {len(pairs) * 2} distinct session fingerprints and matching prompts.")
     print("Rebuilding submissions. Times below are from the original agent runs.")
     for number, pair in enumerate(pairs, 1):
         for arm in run.ARMS:

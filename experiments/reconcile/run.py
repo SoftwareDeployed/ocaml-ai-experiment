@@ -68,15 +68,65 @@ def execute(command, cwd, deadline, stdin=b"", *, env=None):
     return child.returncode, out, err
 
 
-def pi_answer(stdout, arm, result):
+PI_TOOLS = "read,bash,ls"
+
+
+def pi_command(model, tools=PI_TOOLS):
+    return ["pi", "--print", "--mode", "json", "--no-session", "--no-context-files",
+            "--no-skills", "--no-mcp", "--no-extensions", "--offline",
+            "--tools", tools, "--model", model, "--thinking", "medium"]
+
+
+def child_env(env):
+    # Do not advertise the operator's session file, checkout or editor socket.
+    return {k: v for k, v in env.items()
+            if not k.startswith(("PI_SESSION_", "PI_IDE_", "PI_NVIM_", "NVIM"))
+            and k not in {"PWD", "OLDPWD", "PI_TERMINAL_MUX", "VIM", "VIMRUNTIME"}}
+
+
+def audit_session(events, project, request, sessions, tools=PI_TOOLS):
+    """Check the JSON event stream before accepting a Pi submission."""
+    headers = [e for e in events if e["type"] == "session"]
+    if len(headers) != 1 or headers[0] is not events[0]:
+        raise ValueError("expected one initial session header")
+    header = headers[0]
+    if not header.get("id") or header.get("parentSession") or header.get("cwd") != str(project.resolve()):
+        raise ValueError("invalid or parented session")
+    key = digest(header["id"].encode())
+    if key in sessions:
+        raise ValueError("reused session")
+    sessions.add(key)
+    messages = [e["message"] for e in events if e["type"] == "message_end"]
+    roles = [msg["role"] for msg in messages]
+    if roles[:3] != ["system", "user", "assistant"] or any(
+            role not in ("assistant", "toolResult") for role in roles[3:]):
+        raise ValueError("unexpected session history or follow-up")
+    system = messages[0]
+    sections = dict(system.get("sections", {}))
+    # Pi 1.11: custom instructions, automatic skills and project context would
+    # replace the standard sections or add to them. Only cwd should vary.
+    if system.get("content") or set(sections) != {"preamble", "tools", "rules", "docs", "model", "cwd"}:
+        raise ValueError("unexpected system context")
+    del sections["cwd"]
+    available = sorted(t["name"] for t in system.get("toolsAdded", []))
+    if available != sorted(tools.split(",")):
+        raise ValueError("unexpected session tools")
+    content = messages[1]["content"]
+    if isinstance(content, list) and len(content) == 1 and content[0].get("type") == "text":
+        content = content[0]["text"]
+    expected = request.decode().strip()
+    if content != expected:
+        raise ValueError("unexpected user prompt")
+    return {"session_sha256": key, "request_sha256": digest(expected.encode()),
+            "system_sha256": digest(json.dumps(sections, sort_keys=True).encode())}
+
+
+def pi_answer(events, arm, result):
     """Keep only the final answer and counters, not transcripts or tool output."""
     calls, used, tokens = {}, set(), {"input": 0, "output": 0, "cacheRead": 0}
     final = None
     settled = False
-    for line in stdout.split(b"\n"):
-        if not line.strip():
-            continue
-        event = json.loads(line)
+    for event in events:
         if event["type"] == "tool_execution_start":
             calls[event["toolCallId"]] = event["args"]
         elif event["type"] == "tool_execution_end" and not event["isError"]:
@@ -127,22 +177,29 @@ def compile_source(project, source, deadline):
     return project / "_build/default/main.exe"
 
 
-def run_one(command, arm, prompt, budget, scratch, artifact, pi=None):
+def request_for(prompt, arm):
+    return (prompt + PROTOCOL + ACCESS[arm] + "\n").encode()
+
+
+def run_one(command, arm, prompt, budget, scratch, artifact, pi, sessions):
     project = scratch / "project"
     original = prepare(project, arm)
-    request = (prompt + PROTOCOL + ACCESS[arm] + "\n").encode()
+    request = request_for(prompt, arm)
     invoices, payments, expected = sample(prompt)
     result = {"id": artifact.name, "pass": False, "status": "agent failed"}
     start = time.monotonic()
     deadline = start + budget
     try:
-        code, stdout, _ = execute(command, project, deadline, request)
+        code, stdout, _ = execute(command, project, deadline, request,
+                                  env=child_env(os.environ) if pi else None)
         result["handoff_s"] = round(time.monotonic() - start, 3)
         if code:
             result["status"] = f"agent exit {code}"
             return result
         if pi:
-            stdout = pi_answer(stdout, arm, result)
+            events = [json.loads(line) for line in stdout.split(b"\n") if line.strip()]
+            result.update(audit_session(events, project, request, sessions))
+            stdout = pi_answer(events, arm, result)
             if result["model"] != pi:
                 raise ValueError("model mismatch")
         source = answer(stdout)
@@ -214,9 +271,7 @@ def main():
     if bool(command) == bool(args.pi) or min(args.pairs, args.timeout) <= 0:
         parser.error("provide either --pi PROVIDER/MODEL or -- AGENT ... and positive limits")
     if args.pi:
-        command = ["pi", "--print", "--mode", "json", "--no-session", "--no-context-files",
-                   "--no-skills", "--no-mcp", "--no-extensions", "--offline",
-                   "--tools", "read,bash,ls", "--model", args.pi, "--thinking", "medium"]
+        command = pi_command(args.pi)
     if not shutil.which(command[0]):
         parser.error("agent executable not found")
     os.environ.update(DUNE_CACHE="disabled", DUNE_PROFILE="dev")
@@ -233,6 +288,7 @@ def main():
            "ocaml": subprocess.check_output(["ocamlc", "-version"], text=True).strip(),
            "dune": subprocess.check_output(["dune", "--version"], text=True).strip(),
            "seed": args.seed, "timeout_s": args.timeout, "pairs": pairs}
+    sessions = set()
     first = random.Random(args.seed).randrange(2)
     for i in range(args.pairs):
         order = ARMS if (first + i) % 2 == 0 else ARMS[::-1]
@@ -240,7 +296,13 @@ def main():
         for arm in order:
             artifact = out / (os.urandom(6).hex() + ".ml")
             with tempfile.TemporaryDirectory() as tmp:
-                pair[arm] = run_one(command, arm, prompt, args.timeout, Path(tmp), artifact, args.pi)
+                pair[arm] = run_one(command, arm, prompt, args.timeout, Path(tmp), artifact,
+                                    args.pi, sessions)
+                row = pair[arm]
+                if "system_sha256" in row:
+                    expected = run.setdefault("system_sha256", row["system_sha256"])
+                    if row["system_sha256"] != expected:
+                        row["status"] = "system context changed"
         # Neither the other agent nor the grader receives a previous verdict.
         for submission in sorted((pair[a] for a in ARMS), key=lambda r: r["id"]):
             grade(submission, out / submission["id"])
