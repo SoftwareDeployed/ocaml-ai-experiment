@@ -1,5 +1,11 @@
 # Workflow improvements from real tasks
 
+## WebAssembly pilot: look up a module, not a library
+
+Both enhanced agents ran `./ocai show Transit demos/core` and got `unknown module`. The [Dune library](https://dune.readthedocs.io/en/latest/reference/dune/library.html) is named `transit`, but `(wrapped false)` exposes Network, Router and Trip directly in the trial. On the frozen snapshot, `ocamlobjinfo` confirmed those three units. `./ocai map demos/core` listed them and `./ocai show Router.shortest demos/core` returned the signature. Both skills now point agents to names from `map`. The bootstrap regression checks an unwrapped library whose name differs from its module.
+
+For independent grading inside another project, use `dune build --root . demos/core/transit.cma`. [Dune’s default workspace discovery](https://dune.readthedocs.io/en/stable/usage.html) put the first grader’s build products in the parent workspace. With the explicit root, all three timed builds reproduced byte for byte. This was an operator issue outside the timers.
+
 ## Switchyard pilot: verify standard-library names before writing code
 
 Both [connection-board submissions](README.md#switchyard-pilot-build-a-command-from-the-same-prompt) initially failed on `In_channel.iter_lines`. OCaml 5.3's [In_channel](https://ocaml.org/manual/5.3/api/In_channel.html) provides `input_line` and `fold_lines`, not `iter_lines`. The existing `show` command accepts the installed library directory from [`ocamlc -where`](https://ocaml.org/manual/5.3/comp.html). Both skills now show how to check that interface. On 5.3.0, `./ocai show In_channel.input_line "$(ocamlc -where)"` returned `t -> string option` in both the checkout and a fresh installation; querying `iter_lines` failed as expected. The bootstrap test now checks the installed lookup. Its effect on task time is unmeasured.

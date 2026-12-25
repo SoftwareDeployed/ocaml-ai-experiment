@@ -10,6 +10,28 @@ Time each fresh session from prompt delivery through its final handoff, includin
 
 Use the controls and logging format below, substituting the project-specific snapshot and grader. The existing scripts only implement the smaller maintenance pilot, not a from-scratch project comparison.
 
+## WebAssembly pilot: time through a compiled app
+
+Two pairs of fresh agents built the browser behavior from the same prompt. **The only pair with two completed builds took 20.775 seconds longer with the skill and CLI (0.76×).** The second baseline submitted working source but did not compile it within the trial. It does not count as a timed build.
+
+| Pair | Plain OCaml | Skill + ocai | Chromium checks, plain / enhanced |
+| --- | ---: | ---: | ---: |
+| 1 | 67.193 s (10 calls) | 87.968 s (11 calls) | 389/389 · 389/389 |
+| 2 | Incomplete (11 calls) | 76.518 s (10 calls) | 389/389 after grading build · 389/389 |
+
+**Prompt** (shared by both arms):
+
+```text
+Create a working OCaml WebAssembly transit comparison app. Implement all browser behavior in a single board.ml, using the supplied transit library for stations and routing. A static HTML shell is provided at evaluation: two empty <select> elements #from and #to, a <button id="swap">Swap</button>, an unchecked <input id="step" type="checkbox">, and two <output> elements #route and #delta. Its deferred script is board.js. Populate each select with station names exactly in library order. Default to Harbor → Summit, fastest. On initial load and every change to either select or checkbox, and every swap click, update both outputs synchronously. Swap reverses endpoints, preserving step-free mode. #route must be the selected-mode itinerary as exact station names separated by " > ", then " | N min" (example: Harbor > Market > Central > Stadium > Summit | 12 min). #delta always shows the extra time for step-free relative to fastest as "+D min", regardless of mode. Use the library’s path if tied. Same station: one name, 0 min and +0 min. Handle repeated edits and swaps. No other page changes, handcoded routes, added files, embedded JavaScript, or network calls. Compile to WebAssembly before submitting.
+```
+
+**Setup.** Each cold copy contained only `dune-project`, `demos/core/dune` and the Network, Router and Trip sources and interfaces from [b1ed213](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/b1ed213/demos/core). No browser implementation, Git history, tests or grading files. Only the enhanced copy got `./ocai bootstrap` and instructions to use the installed skill, `map` and `show`. Both arms received the same [bytecode-to-Wasm](https://ocsigen.org/js_of_ocaml/latest/manual/wasm_overview) build recipe and returned one OCaml code block. This measures implementing and building the browser app on a shared library, not creating the library or provisioning a toolchain.
+
+- GPT-6.3 Astra, OCaml 5.3.0, Dune 3.25.0, js_of_ocaml and wasm_of_ocaml 6.5.0 without PPX, Binaryen 134. Parallel starts, randomized directory assignment, shared Dune cache disabled, 14 calls and 240 s per agent. No network. Elapsed time is prompt delivery to source handoff, including any build attempts, not the later agent completion notification. Calls exclude that notification.
+- The operator rebuilt each submission in a fresh copy with `dune build --root . demos/core/transit.cma`, `ocamlfind ocamlc` with `js_of_ocaml`, then `wasm_of_ocaml --effects=cps`. Three agents produced both a loader and Wasm asset during the trial. All three matched the independent rebuilds byte for byte. The editor blocked the second baseline's stdin compilation; its 78.990 s handoff was source only. The grader compiled it without edits.
+- The same browser checks ran against all four builds. They verified option order, endpoints, mode, exact itinerary, duration and extra time after each action, covering all 128 station/mode combinations and 130 swaps. The grader computed minimum times independently and used the pinned router to resolve ties. Forcing the delta to zero made the grader fail.
+- Both enhanced agents queried a nonexistent `Transit` module before looking up the actual interfaces. The skill now explains how to avoid that error. The change is unmeasured. Editor restrictions affected both arms, isolation was by instruction and the operator knew the labels. One complete pair cannot establish a speedup.
+
 ## Switchyard pilot: build a command from the same prompt
 
 We gave two fresh agents identical copies of `dune-project` and `demos/core/` from [076de88](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/076de88), with no CLI application, Git history or grading material. Only the enhanced copy got `./ocai bootstrap`. Both agents had the same task:

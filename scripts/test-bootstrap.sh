@@ -10,8 +10,9 @@ cd "$app"
 echo 'Local policy' > AGENTS.md
 echo 'Other skill' > .agents/skills/local/SKILL.md
 echo '(lang dune 3.12)' > dune-project
-printf '%s\n' '(library (name counter) (modules counter))' \
-    '(test (name run) (modules run) (libraries counter))' > lib/dune
+# The library label is not a public module when wrapping is disabled.
+printf '%s\n' '(library (name counters) (wrapped false) (modules counter))' \
+    '(test (name run) (modules run) (libraries counters))' > lib/dune
 echo 'val next : int -> int' > lib/counter.mli
 echo 'let next n = n + 1' > lib/counter.ml
 echo 'let () = assert (Counter.next 4 = 5)' > lib/run.ml
@@ -27,6 +28,10 @@ test "$(cat AGENTS.md)" = 'Local policy'
 test "$(cat .agents/skills/local/SKILL.md)" = 'Other skill'
 test "$(./ocai map lib)" = 'Counter (lib/counter.mli)  val next'
 test "$(./ocai show Counter.next)" = 'val next : int -> int'
+if ./ocai show Counters lib 2>"$work/error"; then
+    echo 'Unexpected interface for an unwrapped library name' >&2; exit 1
+fi
+grep -Fxq 'ocai: unknown module: Counters' "$work/error"
 # Resolve the installed OCaml API, not one assumed from a newer release.
 grep -Fq '$(ocamlc -where)' "$skill"
 stdlib=$(ocamlc -where)

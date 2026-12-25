@@ -5,7 +5,7 @@ description: Inspect OCaml interfaces and query types, definitions, references a
 
 Run commands from the project root with the project's OCaml toolchain active.
 
-- `./ocai map [DIR]` lists top-level declarations in `.mli` files. Narrow the directory to disambiguate repeated module names.
+- `./ocai map [DIR]` lists top-level declarations in `.mli` files. Narrow the directory to disambiguate repeated module names. Use module names from `map`, not the Dune library name. A library with `(wrapped false)` exposes its modules directly.
 - `./ocai show MODULE[.symbol] [DIR]` shows a declared interface or signature. These two commands parse source rather than expanding includes or inferring types. The parser builds separately with Dune 3.12+ and OCaml 5.3.
 - Check unfamiliar standard-library calls against the active compiler before using them. For example, `./ocai show In_channel.input_line "$(ocamlc -where)"` checks one signature; omit `.input_line` to see the available alternatives.
 - `./ocai check` runs `dune build @check`. Build dependencies before querying saved source with Merlin.
