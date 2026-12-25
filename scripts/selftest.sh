@@ -21,6 +21,7 @@ expect() {
 }
 
 sh scripts/test-bootstrap.sh
+sh scripts/test-simulator.sh
 
 export DUNE_PROFILE=demos
 ./ocai check

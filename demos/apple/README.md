@@ -2,12 +2,32 @@
 
 ## Run a downloaded build
 
-Download the ZIP for your target from the [Apple workflow](https://github.com/SoftwareDeployed/ocaml-ai-experiment/actions/workflows/apple.yml). The hosted builds target Apple Silicon. They are ad hoc signed development builds, not notarized releases or physical iPhone builds.
+Download the ZIP for your target from the [Switchyard release](https://github.com/SoftwareDeployed/ocaml-ai-experiment/releases/tag/switchyard-preview-076de88). The hosted builds target Apple Silicon. They are ad hoc signed development builds, not notarized releases or physical iPhone builds.
 
 - **Mac:** extract `Switchyard-macOS.zip` and open `Switchyard.app`. For the older nested `macOS.zip`, unzip the outer file into a separate folder and extract the inner `macOS.zip` there.
-- **iPhone Simulator:** install Xcode and an iOS 16+ runtime in Xcode Settings → Components. Open Xcode → Open Developer Tool → Simulator and boot an iPhone. Drag the extracted `Switchyard-iOS.app` onto the simulated Home Screen, then tap its icon. **Do not double-click the iOS app in Finder.** `DYLD_ROOT_PATH not set for simulator program` means macOS tried to run the simulator executable directly. Simulator supplies that environment.
+- **iPhone Simulator:** extract `Switchyard-iOS-simulator.zip`. **Do not double-click `Switchyard-iOS.app` in Finder.** An Apple Silicon Mac and an iPhone simulator both use ARM64, but the app needs the simulator runtime. `DYLD_ROOT_PATH not set for simulator program` means macOS launched it directly.
 
-From this repository, the launcher can also install and open the app from a ZIP or `.app` path. It reuses a booted iPhone or starts an available one. It accepts the older `iOS-simulator.zip` containing `simulator.zip` too.
+### Start an iPhone when `open -a Simulator` fails
+
+Open full Xcode and choose **Xcode → Open Developer Tool**:
+
+- **Xcode 27:** choose [Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub), select an iPhone under Simulators, then click **Start**. If none appears, click **+**, choose an iPhone simulator, select a runtime and click **Create**.
+- **Earlier Xcode:** choose **Simulator**, then **File → Open Simulator → iOS** and select an iPhone.
+
+If iOS isn't available, [install a runtime](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components) under **Xcode → Settings → Components**. If `xcode-select -p` prints `/Library/Developer/CommandLineTools`, select full Xcode under **Settings → Locations → Command Line Tools**.
+
+With one iPhone running and the extracted app in Downloads, run:
+
+```sh
+xcrun simctl install booted "$HOME/Downloads/Switchyard-iOS.app"
+xcrun simctl launch booted org.ocai.Switchyard
+```
+
+### Launch from the repository
+
+From this repository, `sh demos/apple/simulator.sh --open` starts an available iPhone without needing an app or relying on name lookup. With multiple Xcodes, prefix the command with [`DEVELOPER_DIR="/Applications/Xcode-beta.app"`](https://developer.apple.com/documentation/xcode/configuring-command-line-tools-settings) to select one for this launch only.
+
+To start Simulator **and** install Switchyard in one command, pass the ZIP or extracted `.app` instead. The launcher also accepts the older nested `iOS-simulator.zip`:
 
 ```sh
 sh demos/apple/simulator.sh "$HOME/Downloads/Switchyard-iOS-simulator.zip"

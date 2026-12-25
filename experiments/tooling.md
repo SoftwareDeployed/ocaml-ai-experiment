@@ -20,6 +20,10 @@ Both the outer and inner ZIPs in the original macOS download passed CRC checks, 
 
 A Mac launching an iOS simulator app directly aborts in `dyld` before OCaml starts. The original artifact's Mach-O platform was 7 (`iOS Simulator`), not macOS. Use [Xcode Simulator](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices) via `sh demos/apple/simulator.sh PATH`. Check the actual controls on each platform, not just compilation: the Apple workflow requires a successful `--smoke-test` before uploading an app. Linux-side CLI mocks can check archive handling and invocation, not the UI.
 
+### Finding the simulator window
+
+`open -a Simulator` can fail even with full Xcode. Xcode 27 uses [Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub) instead. The launcher now resolves the app inside the [selected Xcode](https://developer.apple.com/documentation/xcode/configuring-command-line-tools-settings), boots an iPhone with [simctl](https://developer.apple.com/documentation/xcode/interacting-with-devices-using-the-command-line), and opens Device Hub or the earlier Simulator. `sh scripts/test-simulator.sh` reproduces the missing name lookup and checks both layouts with mock commands. To check a real Mac without installing the demo, run `sh demos/apple/simulator.sh --open`. The [preview workflow](../.github/workflows/preview.yml) tests the published ZIPs on the hosted runner's Xcode version, not both versions.
+
 ## Switchyard: missing callers in Merlin
 
 `./ocai refs` on `Switchyard.tap` originally found neither app entry point. The native callback was compiled by a separate shell script and the Wasm executable is enabled only in the `demos` profile. Dune's [project index](https://dune.readthedocs.io/en/stable/reference/aliases/ocaml-index.html) indexes build targets, not every source on disk. See [executable settings](https://dune.readthedocs.io/en/stable/reference/dune/executable.html) and `dune build --help` for `enabled_if` and `DUNE_PROFILE`.
