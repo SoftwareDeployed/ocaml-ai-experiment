@@ -1,5 +1,9 @@
 # Workflow improvements from real tasks
 
+## Invoice reconciliation: replaying the full comparison
+
+The initial archive had four timing pairs but only the two sources from pair 2. The six other submissions were recovered from the original run and matched their recorded hashes. [Replay](reconcile/replay.py) checks every entry before compiling in fresh directories with the [Dune build cache disabled](https://dune.readthedocs.io/en/stable/reference/caches.html). Run `./ocai benchmark replay` to verify the 384 reports and recompute the paired statistics. This cannot reproduce past model latency; use `./ocai benchmark run --help` for new trials.
+
 ## Invoice reconciliation: cold interface lookups
 
 In the [paired runs](reconcile/README.md#measured-results), the enhanced agents made 23 calls against 28 for plain OCaml but were slower before compilation. The two supplied interfaces total 618 bytes; the usage skill alone is 1,920 bytes. The skill and the required lookups add context even when the task already names both modules.

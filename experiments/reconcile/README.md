@@ -8,14 +8,14 @@ Two fresh agents get the [same task](prompt.md): turn two CSV exports into an au
 
 | Pair | First | Plain | Skill + ocai | Extra time with ocai | Calls, plain / ocai |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 1 | plain | 23.113 s | 27.304 s | 4.191 s | 7 / 6 |
-| 2 | ocai | 23.709 s | 26.211 s | 2.502 s | 7 / 6 |
-| 3 | plain | 23.521 s | 27.952 s | 4.431 s | 7 / 6 |
-| 4 | ocai | 23.608 s | 26.072 s | 2.464 s | 7 / 5 |
+| 1 | plain | [23.113 s](pilot/47759ae0c968.ml) | [27.304 s](pilot/7e8bd5fa02d2.ml) | 4.191 s | 7 / 6 |
+| 2 | ocai | [23.709 s](pilot/9ef0a13bd3bc.ml) | [26.211 s](pilot/d9d2194fd43f.ml) | 2.502 s | 7 / 6 |
+| 3 | plain | [23.521 s](pilot/6eaea7e23227.ml) | [27.952 s](pilot/847ce615854b.ml) | 4.431 s | 7 / 6 |
+| 4 | ocai | [23.608 s](pilot/b4225b28962c.ml) | [26.072 s](pilot/b86ad403f64a.ml) | 2.464 s | 7 / 5 |
 
 [Raw results](pilot/results.json) · [Plain implementation](pilot/9ef0a13bd3bc.ml) · [With ocai](pilot/d9d2194fd43f.ml) · [Frozen benchmark](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/b9f38944ef58b1d3c1877c73e44a1f35354eb71f/experiments/reconcile)
 
-The two saved programs are from pair 2. They solve the same problem differently: the plain version sorts lists within each account; the enhanced version sorts once and fills account queues. The offline test below checks their hashes, rebuilds both and runs the grader without contacting a model. The runner copies only `starter/`, never `pilot/`.
+Each time links to the corresponding OCaml program. For example, in pair 2 the plain version sorts lists within each account; the enhanced version sorts once and fills account queues. The runner copies only `starter/`, never `pilot/`.
 
 We ran the command below on Linux x86-64 with Pi 1.11.0, GPT-6.3 Astra (medium), OCaml 5.3.0 and Dune 3.25.0. Project boundaries and the no-network rule were instructions, not OS isolation. The 48 inputs contain 763 invoices and 1,615 payments. All eight submissions also passed a separate replay with renamed files, CRLF invoices and no final newline in the payments. The extra case did not affect ranking.
 
@@ -30,17 +30,23 @@ Use a clean checkout, 64-bit OCaml 5.3, Dune 3.12+, Python 3.10+ and a POSIX hos
 From the repository root:
 
 ```sh
-# No model calls: replay both saved programs and reject a sample-only answer.
-python3 -B experiments/reconcile/test_benchmark.py -v
+# No model calls: rebuild all eight submissions and check 48 reports per program.
+./ocai benchmark replay
 
 # Real runs: supply a provider/model already configured in Pi.
-python3 -B experiments/reconcile/run.py --out /tmp/reconcile-run \
+./ocai benchmark run --out /tmp/reconcile-run \
   --pairs 4 --timeout 240 --seed 42 --pi openai-codex/gpt-6.3-astra
 ```
 
 Choose a **new** output directory outside the starting project. This command makes eight independent model sessions; the default is one pair. Each receives the same time allowance. The seed picks the first arm, then the order alternates to balance run order. Pi uses fresh sessions, medium reasoning, no workspace instructions, extension or skill discovery, and the same read, shell and directory tools. Only the enhanced project has a local skill; the runner checks the Pi events for a successful skill read, `./ocai map` and `./ocai show`. These are usage checks, not enforcement against an adversarial agent.
 
 Alternatively use `-- /absolute/path/to/agent [arguments...]` in place of `--pi ...`. The runner sends the task via stdin, sets the working directory to the disposable project and expects just the complete `main.ml` on stdout (raw or a single OCaml fence). Use a fresh agent with the same model, permissions and settings on every invocation. For this adapter the operator must audit tool use separately. Do not put secrets on the command line.
+
+## Replay saved results
+
+Run `./ocai benchmark replay /tmp/reconcile-run` to verify another complete run. Only use trusted directories: **replay executes the submitted code**. It checks the prompt, starter, runner, grader and source hashes before building, recomputes paired statistics, and regrades each program in a fresh directory with the Dune build cache disabled. It rejects incomplete pairs or missing sources rather than presenting a partial run as the archived result.
+
+The times are the original agent measurements, not how long it takes to rebuild existing code. The hashes check consistency, not the authenticity of the timing record. For the regression suite (including a sample-only submission that must fail), run `python3 -B experiments/reconcile/test_benchmark.py -v`. The benchmark commands are repository-only; `bootstrap` does not install them.
 
 ## What counts
 

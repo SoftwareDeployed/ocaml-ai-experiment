@@ -74,8 +74,8 @@ class Benchmark(unittest.TestCase):
         source = "let () = print_string {|" + expected + "|}"
         out = self.work / "results"
         agent = [sys.executable, "-c", f"print({source!r})"]
-        p = subprocess.run([sys.executable, run.__file__, "--out", out, "--", *agent],
-                           capture_output=True, text=True)
+        p = subprocess.run([run.ROOT / "ocai", "benchmark", "run", "--out", out, "--", *agent],
+                           cwd=run.ROOT, capture_output=True, text=True)
         self.assertEqual(p.returncode, 1, p.stderr)
         data = json.loads((out / "results.json").read_text())
         for arm in run.ARMS:
@@ -85,20 +85,49 @@ class Benchmark(unittest.TestCase):
         self.assertEqual(data["summary"]["comparable_pairs"], 0)
 
     def test_recorded_implementations(self):
-        # Replay the two original pair-2 submissions, outside the agent project.
+        pilot = run.HERE / "pilot"
+        before = run.snapshot(pilot)
+        p = subprocess.run([run.ROOT / "ocai", "benchmark", "replay"], cwd=run.ROOT,
+                           capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout.count("48/48 reports passed"), 8)
+        self.assertIn("4/4 comparable pairs", p.stdout)
+        self.assertIn("0.8755x", p.stdout)
+        self.assertIn("3.35 s longer", p.stdout)
+        self.assertEqual(before, run.snapshot(pilot))
+
+    def test_replay_rejects_bad_evidence(self):
         pilot = run.HERE / "pilot"
         data = json.loads((pilot / "results.json").read_text())
-        self.assertEqual(run.snapshot(run.HERE / "starter"), data["starter"])
-        self.assertEqual(run.digest((run.HERE / "prompt.md").read_bytes()), data["prompt_sha256"])
-        for arm in run.ARMS:
-            with self.subTest(arm=arm):
-                row = data["pairs"][1][arm]
-                artifact = pilot / row["id"]
-                self.assertEqual(run.digest(artifact.read_bytes()), row["source_sha256"])
-                result = {"status": "built", "source_sha256": row["source_sha256"]}
-                run.grade(result, artifact)
-                self.assertEqual(result["status"], "48/48 reports passed")
-                self.assertTrue(result["pass"])
+        row = data["pairs"][0]["plain"]
+        source = (pilot / row["id"]).read_bytes()
+        target = self.work / row["id"]
+
+        def reject(reason):
+            (self.work / "results.json").write_text(json.dumps(data))
+            p = subprocess.run([run.ROOT / "ocai", "benchmark", "replay", self.work],
+                               cwd=run.ROOT, capture_output=True, text=True)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn(reason, p.stderr)
+            self.assertNotIn("median speedup", p.stdout)
+
+        data["pairs"][1]["order"].reverse()
+        reject("invalid run order")
+        data["pairs"][1]["order"].reverse()
+        row["pass"] = False
+        reject("incomplete run")
+        row["pass"] = True
+        reject("missing submission")
+        target.write_bytes(source + b"(* edited *)")
+        reject("source hash mismatch")
+        target.write_bytes(source)
+        row["id"] = "../outside.ml"
+        reject("invalid submission ID")
+        row["id"] = target.name
+        data["pairs"][0]["speedup"] = 8.0
+        reject("pair statistics mismatch")
+        data["prompt_sha256"] = "0" * 64
+        reject("prompt hash mismatch")
 
     def test_deadline(self):
         with self.assertRaises(TimeoutError):
