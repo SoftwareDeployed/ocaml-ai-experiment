@@ -17,6 +17,18 @@ xcrun() {
         'simctl bootstatus READY -b') echo boot ;;
         "simctl install READY $work") echo install ;;
         'simctl launch --terminate-running-process READY org.ocai.Switchyard') echo launch ;;
+        'simctl launch --terminate-running-process --stdout='*)
+            [ "$#" -eq 8 ] && [ "$6 $7 $8" = 'READY org.ocai.Switchyard --smoke-test' ] || exit 1
+            out=${4#--stdout=}
+            err=${5#--stderr=}
+            [ "$out" != "$err" ] && [ ! -s "$out" ] || exit 1
+            # A short-lived simulator app can exit before simctl returns its PID.
+            echo 'org.ocai.Switchyard: 99999999'
+            case ${result:-pass} in
+                pass) echo 'Switchyard native controls passed' >"$out" ;;
+                crash) echo 'App aborted' >"$err" ;;
+                failed-launch) echo 'Switchyard native controls passed' >"$out"; return 1 ;;
+            esac ;;
         *) echo "Unexpected xcrun: $*" >&2; exit 1 ;;
     esac
 }
@@ -45,6 +57,13 @@ rmdir "$dev/Applications/Simulator.app"
 mkdir -p "$xcode/Contents/Applications/DeviceHub.app"
 test "$(run "$dev" --open)" = "$(printf 'boot\nhub')"
 test "$(run "$xcode" "$work")" = "$(printf 'boot\nhub\ninstall\nlaunch')"
+# Both fresh installs and relaunches must report a real, current pass marker.
+marker='Switchyard native controls passed'
+test "$(CI=true run "$dev" "$work" --smoke-test)" = "$(printf 'boot\ninstall\norg.ocai.Switchyard: 99999999\n%s' "$marker")"
+test "$(CI=true run "$dev" --smoke-test)" = "$(printf 'boot\norg.ocai.Switchyard: 99999999\n%s' "$marker")"
+if msg=$(CI=true result=crash run "$dev" --smoke-test 2>&1); then exit 1; fi
+printf '%s' "$msg" | grep -q 'App aborted'
+if CI=true result=failed-launch run "$dev" --smoke-test >/dev/null 2>&1; then exit 1; fi
 if msg=$(run "$work/CommandLineTools" --open 2>&1); then exit 1; fi
 printf '%s' "$msg" | grep -q 'full Xcode'
-echo 'Verified Device Hub and Simulator paths, iPhone selection and open-only mode.'
+echo 'Verified Device Hub and Simulator paths, iPhone selection, launches and controls checks.'

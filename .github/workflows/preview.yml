@@ -61,5 +61,15 @@ jobs:
       - name: Relaunch the installed app and exercise UIKit controls
         shell: bash
         run: |
-          xcrun simctl launch --console --terminate-running-process booted org.ocai.Switchyard --smoke-test | tee ios.log
+          sh demos/apple/simulator.sh --smoke-test | tee ios.log
           grep -Fx 'Switchyard native controls passed' ios.log
+      - name: Diagnose simulator failures
+        if: failure()
+        run: |
+          xcrun simctl help launch
+          xcrun simctl list devices booted
+          for report in "$HOME"/Library/Logs/DiagnosticReports/Switchyard*.ips; do
+            if [ -f "$report" ]; then
+              grep -E '"(exception|termination|faultingThread)" *:' "$report" | cut -c1-500 || true
+            fi
+          done
