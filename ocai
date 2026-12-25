@@ -7,20 +7,40 @@ usage() {
         'Usage: ./ocai COMMAND' \
         '  map [DIR]                 List public symbols declared in .mli files' \
         '  show MODULE[.symbol] [DIR] Show a declared interface or signature' \
+        '  type FILE LINE:COL        Show the innermost inferred type' \
+        '  definition FILE LINE:COL  Locate the implementation' \
+        '  refs FILE LINE:COL        Find project occurrences, including definitions' \
+        '  holes FILE                List expression holes and expected types' \
+        '                            Lines start at 1, byte columns at 0' \
         '  check                     Type-check the workspace' \
-        '  test                      Run the example tests' \
+        '  test [demo]               Run registration or Switchyard tests' \
+        '  demo wasm|android|macos|ios  Build a Switchyard target' \
         '  verify                    Build all targets and run all tests'
 }
 
 case ${1:-help} in
     help|-h|--help) usage; exit 0 ;;
     map|show) exec dune exec bin/ocai.exe -- "$@" ;;
-    check|test|verify) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
+    type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
+    holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
+    check|verify) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
+    test)
+        if [ "$#" -eq 1 ]; then exec dune runtest example/test; fi
+        if [ "$#" -eq 2 ] && [ "$2" = demo ]; then exec dune runtest demos/core_test; fi
+        usage >&2; exit 2 ;;
+    demo)
+        [ "$#" -eq 2 ] || { usage >&2; exit 2; }
+        case $2 in
+            wasm) exec sh demos/wasm.sh ;;
+            android) exec sh demos/android/build.sh ;;
+            macos|ios) exec sh demos/apple/build.sh "$2" ;;
+            *) usage >&2; exit 2 ;;
+        esac ;;
     *) usage >&2; exit 2 ;;
 esac
 
 case $1 in
+    type|definition|refs|holes) exec python3 scripts/merlin_query.py "$@" ;;
     check) exec dune build @check ;;
-    test) exec dune runtest example/test ;;
     verify) dune build @all && exec dune runtest ;;
 esac

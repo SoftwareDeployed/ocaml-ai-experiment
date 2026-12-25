@@ -1,0 +1,5 @@
+(executable
+ (name bridge)
+ (modes byte)
+ (enabled_if (= %{profile} demos))
+ (libraries transit js_of_ocaml))

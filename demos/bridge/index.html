@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Switchyard: OCaml route planner</title>
+  <meta name="description" content="Compare the fastest and step-free trips on an eight-station demo network, rendered in OCaml with WebAssembly.">
+  <style>
+    /* Hallmark 2.0.0 | shape: app screen | theme: Wayfind, platform | signature: OCaml transit board */
+    /* Critique: keep the browser chrome out of the route; use the same pixel grid as the apps. */
+    :root { --ink: #103538; --paper: #f7f5e9; --focus: #2554ae; --clear: transparent; --face: ui-monospace, monospace; }
+    html, body { overflow-x: clip; }
+    body { background: var(--ink); color: var(--paper); font-family: var(--face); margin: 0; min-height: 100svh; display: grid; place-items: center; }
+    main { position: relative; width: min(100%, 60svh, 540px); aspect-ratio: 3 / 5; }
+    canvas, #controls { width: 100%; height: 100%; position: absolute; inset: 0; image-rendering: pixelated; }
+    button { position: absolute; background: var(--clear); color: var(--clear); padding: 0; border: none; cursor: pointer; }
+    button:hover { outline: 2px solid var(--ink); outline-offset: -3px; }
+    button:active { outline: 4px solid var(--focus); outline-offset: -4px; }
+    button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+    #status { position: absolute; inset: 40% 10% auto; text-align: center; }
+    #summary { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  </style>
+  <script defer src="switchyard.js"></script>
+</head>
+<body>
+  <main aria-label="Switchyard route planner">
+    <canvas width="360" height="600" id="screen" aria-hidden="true"></canvas>
+    <div id="controls"></div>
+    <output id="summary" aria-live="polite"></output>
+    <p id="status">Starting Switchyard…<br>Requires WebAssembly GC and the local HTTP server.</p>
+  </main>
+</body>
+</html>
