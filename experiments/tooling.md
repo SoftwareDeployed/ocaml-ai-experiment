@@ -6,9 +6,17 @@ The initial archive had four timing pairs but only the two sources from pair 2. 
 
 ## Invoice reconciliation: cold interface lookups
 
-In the [paired runs](reconcile/README.md#measured-results), the enhanced agents made 23 calls against 28 for plain OCaml but were slower before compilation. The two supplied interfaces total 618 bytes; the usage skill alone is 1,920 bytes. The skill and the required lookups add context even when the task already names both modules.
+In the [paired runs](reconcile/README.md#measured-results), the enhanced agents made 23 calls against 28 for plain OCaml but were slower before compilation. The two supplied interfaces total 618 bytes; the original usage skill alone was 1,920 bytes, compared with 696 bytes after the change below. The skill and the required lookups add context even when the task already names both modules.
 
 After grading, we timed `./ocai map`, `./ocai show Feed` and `./ocai show Money` in five freshly bootstrapped copies of [the starter](reconcile/starter). With OCaml 5.3.0, Dune 3.25.0 and [shared caching disabled](https://dune.readthedocs.io/en/stable/reference/caches.html), the median for all three commands was 0.762 s cold and 0.113 s on immediate repeat. The first [`dune exec`](https://manpages.debian.org/testing/ocaml-dune/dune-exec.1.en.html) builds the parser. These separate measurements cannot explain the whole 3.35 s gap. A useful next comparison is optional, targeted lookup versus mandatory discovery on a larger codebase. Don't prebuild one side or change the rules mid-pair.
+
+### Batching the lookups
+
+The installed CLI now uses [Dune's bytecode target](https://dune.readthedocs.io/en/stable/reference/dune/executable.html) to avoid a cold native link. `./ocai map && ./ocai show Feed,Money` inspects both [module interfaces](https://ocaml.org/docs/modules) in one shell call. The [shorter usage skill](../consumer/SKILL.md) points to help for less common operations, following [progressive disclosure](https://agentskills.io/specification.md). Bootstrap still builds nothing in advance. The repository CLI retains the native executable.
+
+In six alternating cold pairs against [db2fc57](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/db2fc57), the old three calls took a median 1.200 s and the new two took 0.811 s on the same starter. The median paired speedup for lookup was 1.51×. The declarations matched byte for byte after removing the new source labels. These are **lookup times**, not agent completion times; compare within this run rather than against the earlier five samples. `./ocai verify` checks batch output and atomic failure. `./ocai selftest` checks that the installed CLI builds only the bytecode parser, not the application.
+
+We then [repeated four pairs](reconcile/README.md#after-batching-interface-lookups) with the same model, prompt, seed, timeout, runner and grader. The enhanced agents made 18 calls instead of 23 in the original run, but the median paired penalty was effectively unchanged (3.34 s versus 3.35 s). This result does not support spending more effort on parser startup alone. To regrade the second run: `./ocai benchmark replay experiments/reconcile/batched`.
 
 ## WebAssembly pilot: look up a module, not a library
 

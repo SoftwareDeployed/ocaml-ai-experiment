@@ -36,7 +36,7 @@ opam install . --deps-only --with-test
 ./ocai verify
 ```
 
-`map` lists top-level names in `.mli` files. `show` prints a module interface or the declaration containing one name. Both use the OCaml parser, not regular expressions. They don't infer signatures from `.ml`, expand includes, or resolve dependencies. Pass a directory to narrow the search when modules share a name.
+`map` lists top-level names in `.mli` files. `show` prints a module interface or the declaration containing one name. To inspect several at once, run `./ocai show User,User_service.register example/lib`. Batch queries share a directory scan and label each result with its source file. A missing or ambiguous name fails the whole batch. Both use the OCaml parser, not regular expressions. They don't infer signatures from `.ml`, expand includes, or resolve dependencies. Pass a directory to narrow the search when modules share a name.
 
 `check` runs `dune build @check`. `test` runs the example tests, including a seeded QCheck property. `verify` builds all targets and runs the full suite, including the CLI's Cram tests. These commands use Dune's normal cache; `test` selects a directory, not tests affected by an edit.
 
@@ -58,6 +58,17 @@ opam install merlin ocaml-index js_of_ocaml
 
 Use one-based lines and zero-based **byte** columns. `refs` includes definitions and declarations, not just callers. `selftest` checks the CLI against both Switchyard entry points and exercises the native OCaml callback. It doesn't require a device SDK.
 
+## Try a practical OCaml demo
+
+Reconcile an invoice ledger against bank payments. The two programs are the actual OCaml submissions from [one timed pair](experiments/reconcile/README.md#try-both-implementations), not a second implementation in the benchmark harness. With 64-bit OCaml 5.3 and Dune 3.12+, run:
+
+```sh
+./ocai demo reconcile                                  # included sample, both implementations
+./ocai demo reconcile both invoices.csv payments.csv    # your files, same unquoted CSV format
+```
+
+The sample splits a 30.00 payment across two invoices and leaves a second payment unapplied because its referenced invoice is already paid. The command prints one CSV report only if both programs agree. Select `plain` or `ocai` instead of `both` to run one. [See input examples](experiments/reconcile/sample) or [run a timed comparison](#run-a-comparison).
+
 ## Switchyard: one OCaml app, four targets
 
 [Download Switchyard for all four targets](https://github.com/SoftwareDeployed/ocaml-ai-experiment/releases/tag/switchyard-preview-076de88). The Apple Silicon ZIPs contain one app each. Open the Mac app in Finder; install the iOS app in Xcode Simulator.
@@ -70,6 +81,20 @@ Select stations, swap them or toggle step-free routing. Harbor to Summit takes 1
 ./ocai test demo
 DUNE_PROFILE=demos ./ocai refs demos/core/trip.ml 5:5
 ```
+
+### How much is OCaml?
+
+| Switchyard target | OCaml source lines | Platform source lines | OCaml share |
+| --- | ---: | ---: | ---: |
+| WebAssembly | 401 | 31 HTML/CSS | 92.8% |
+| Android | 373 | 122 C | 75.4% |
+| macOS | 181 | 270 Objective-C | 40.1% |
+| iOS Simulator | 181 | 273 Objective-C | 39.9% |
+| All four, shared lines counted once | 495 | 511 | 49.2% |
+
+These are nonblank, non-comment application lines in the [preview](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/076de88/demos), not binary sizes or a measure of effort. Count the linked OCaml modules (`.ml` and `.mli`) and the host for each target. For [Apple](demos/apple/Switchyard.m), count the shared code and the active platform branch, excluding conditional directives and embedded smoke tests. Exclude generated code, runtimes, tests, manifests and build scripts. The Apple adapters create and lay out native controls; route selection, state transitions and the screen model are OCaml. The two invoice programs above use only OCaml for application code.
+
+### Build and run
 
 The browser target needs Binaryen 119+ on `PATH` (tested with 134.a), [wasm_of_ocaml](https://ocsigen.org/js_of_ocaml/latest/manual/wasm_overview) and a WebAssembly GC browser:
 
@@ -100,11 +125,12 @@ The launcher finds Device Hub (Xcode 27) or Simulator (earlier Xcodes), boots an
 
 ## Run a comparison
 
-The [invoice reconciliation benchmark](experiments/reconcile/README.md) times two fresh agents implementing the same OCaml CLI with and without the tooling. It builds each submission, runs a public example and checks 48 reports independently. [In four paired builds](experiments/reconcile/README.md#measured-results), both workflows passed every check, but the tooling took a median 3.35 seconds longer. All eight [OCaml submissions](experiments/reconcile/pilot) are available. From the repository root:
+The [invoice reconciliation benchmark](experiments/reconcile/README.md) times two fresh agents implementing the same OCaml CLI with and without the tooling. It builds each submission, runs a public example and checks 48 reports independently. [Both runs](experiments/reconcile/README.md#measured-results) passed all 768 checks across 16 programs. Neither showed a speedup. In four pairs the [original tooling](experiments/reconcile/pilot) took a median 3.35 seconds longer per pair. In four fresh pairs the [revised tooling](experiments/reconcile/batched) took 3.34 seconds longer, despite using 18 tool calls versus 28 for plain OCaml.
 
 ```sh
-./ocai benchmark replay       # rebuild and check all 384 reports, no model needed
-./ocai benchmark run --help   # configure new timed pairs
+./ocai benchmark replay                               # original run, offline
+./ocai benchmark replay experiments/reconcile/batched  # revised tooling, offline
+./ocai benchmark run --help                           # configure new timed pairs
 ```
 
 Replay checks the recorded inputs and statistics. It does not measure new agent times.

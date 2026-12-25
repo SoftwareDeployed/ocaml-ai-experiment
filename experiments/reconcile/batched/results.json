@@ -1,0 +1,205 @@
+{
+  "prompt_sha256": "f806b34d7a63be8c17471df1077c23f059d178fafd4757f39ad96dea5c4257ba",
+  "starter": {
+    "dune": "bfa17387f4ebbf9d0a4567357156e58d5193e8acc95d95ee67435b334d04c6aa",
+    "dune-project": "de242dbcd103d90ac2ff70780b82ee32eb6c913c972228c1ac46968ed7fd70ab",
+    "feed.ml": "a09e54e939d92399ccbe6c51af6ce34c83199c29d2c97953b0d10c0102992338",
+    "feed.mli": "9d00a926b1ee43817da64bb385ee1330c8761c4d2dd1b457029d37e364af0bf2",
+    "main.ml": "aa931351dd58e3fe62f5aec544181e99cefdfb1707e9bc8f97934a93389bf023",
+    "money.ml": "78163fe68614eb631095a62e87bb123bcdc174837876b203ec3b3e742ee42968",
+    "money.mli": "1f8abae83de72a44b9cf53c20b4364cd84b722fed64fbe00eee61b3398b34e67"
+  },
+  "runner_sha256": "959a902d11e551c1eccbc31832cb727b961884f66e25dc4967c4c9b342ab9fcb",
+  "pi": "openai-codex/gpt-6.3-astra",
+  "grader_sha256": "c19da94764ea88cf8ec2b21d5bae61a34cbae862a87ef1c8e0999cd255914de6",
+  "ocaml": "5.3.0",
+  "dune": "3.25.0",
+  "seed": 42,
+  "timeout_s": 240,
+  "pairs": [
+    {
+      "order": [
+        "plain",
+        "ocai"
+      ],
+      "plain": {
+        "id": "1c0a4d9f4633.ml",
+        "pass": true,
+        "status": "48/48 reports passed",
+        "handoff_s": 23.778,
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 7,
+        "tokens": {
+          "input": 2204,
+          "output": 862,
+          "cacheRead": 2942
+        },
+        "workflow": [],
+        "source_sha256": "1e8e4660c7476841f5f5afa44e53ffd47a771f72093eab3fe6ede71736fe9649",
+        "elapsed_s": 24.069
+      },
+      "ocai": {
+        "id": "3825e23ca268.ml",
+        "pass": true,
+        "status": "48/48 reports passed",
+        "handoff_s": 29.306,
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 3,
+        "tokens": {
+          "input": 2074,
+          "output": 848,
+          "cacheRead": 5175
+        },
+        "workflow": [
+          "map",
+          "show",
+          "skill"
+        ],
+        "source_sha256": "56d053613e1e2fe9bba4fd41bb854cd1349650d73bf59f8c2e99af56ce48260a",
+        "elapsed_s": 29.608
+      },
+      "saved_s": -5.539,
+      "speedup": 0.8129
+    },
+    {
+      "order": [
+        "ocai",
+        "plain"
+      ],
+      "ocai": {
+        "id": "18be3244374c.ml",
+        "pass": true,
+        "status": "48/48 reports passed",
+        "handoff_s": 24.129,
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 3,
+        "tokens": {
+          "input": 2042,
+          "output": 803,
+          "cacheRead": 5175
+        },
+        "workflow": [
+          "map",
+          "show",
+          "skill"
+        ],
+        "source_sha256": "1380e3dfd0207b73b9599804b139f7f331b16ffba14dcd9a9d6d4b4e0d36d3d2",
+        "elapsed_s": 24.43
+      },
+      "plain": {
+        "id": "5440f0651969.ml",
+        "pass": true,
+        "status": "48/48 reports passed",
+        "handoff_s": 22.99,
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 7,
+        "tokens": {
+          "input": 2205,
+          "output": 847,
+          "cacheRead": 2944
+        },
+        "workflow": [],
+        "source_sha256": "e7a734a6f6a24f0d2f615afd0b3f6670ac1ab9d7731bbcd79751ff6f8c8b9001",
+        "elapsed_s": 23.282
+      },
+      "saved_s": -1.148,
+      "speedup": 0.953
+    },
+    {
+      "order": [
+        "plain",
+        "ocai"
+      ],
+      "plain": {
+        "id": "d0ef3d67b144.ml",
+        "pass": true,
+        "status": "48/48 reports passed",
+        "handoff_s": 25.618,
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 7,
+        "tokens": {
+          "input": 2207,
+          "output": 892,
+          "cacheRead": 2948
+        },
+        "workflow": [],
+        "source_sha256": "a1f5009aa7b8e272b8df6d67f69f997c7dcda3f645d3e36db6f40d72b77ea287",
+        "elapsed_s": 25.933
+      },
+      "ocai": {
+        "id": "5e5a1d2e4546.ml",
+        "pass": true,
+        "status": "48/48 reports passed",
+        "handoff_s": 25.659,
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 6,
+        "tokens": {
+          "input": 2511,
+          "output": 849,
+          "cacheRead": 7217
+        },
+        "workflow": [
+          "map",
+          "show",
+          "skill"
+        ],
+        "source_sha256": "b35bcc90352e60b761ae78f4793a3e33a8b46d545f55f6f26e4942832cdafd68",
+        "elapsed_s": 25.936
+      },
+      "saved_s": -0.003,
+      "speedup": 0.9999
+    },
+    {
+      "order": [
+        "ocai",
+        "plain"
+      ],
+      "ocai": {
+        "id": "aefb3bf6f61c.ml",
+        "pass": true,
+        "status": "48/48 reports passed",
+        "handoff_s": 31.108,
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 6,
+        "tokens": {
+          "input": 2547,
+          "output": 919,
+          "cacheRead": 7259
+        },
+        "workflow": [
+          "map",
+          "show",
+          "skill"
+        ],
+        "source_sha256": "f95662ee56b2cec0a140964a54545fe843e3c1140c6c027da22b33c09529dcaa",
+        "elapsed_s": 31.389
+      },
+      "plain": {
+        "id": "55eb5b79588c.ml",
+        "pass": true,
+        "status": "48/48 reports passed",
+        "handoff_s": 23.87,
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 7,
+        "tokens": {
+          "input": 2205,
+          "output": 883,
+          "cacheRead": 2944
+        },
+        "workflow": [],
+        "source_sha256": "7713041a4e62c98c50e016026fcd8e4ddc3232bff66d930a12b69a1839f49aee",
+        "elapsed_s": 24.165
+      },
+      "saved_s": -7.224,
+      "speedup": 0.7699
+    }
+  ],
+  "summary": {
+    "passes": {
+      "plain": 4,
+      "ocai": 4
+    },
+    "comparable_pairs": 4,
+    "median_speedup": 0.883
+  }
+}

@@ -15,7 +15,8 @@ Work from the repository root. Use the smallest command that answers your questi
 - `./ocai check` runs `dune build @check`.
 - `./ocai test` runs `dune runtest example/test`. For Switchyard, use `./ocai test demo` for routing, screen and interaction tests.
 - `./ocai verify` runs `dune build @all && dune runtest`.
-- `./ocai benchmark replay` rebuilds and grades the archived invoice trials offline. `./ocai benchmark run --help` describes fresh timed pairs. Follow `experiments/reconcile/README.md` for isolation and grading; a replay verifies correctness, not agent speed.
+- `./ocai demo reconcile` runs both saved invoice CLIs on the sample, or pass `both INVOICES.csv PAYMENTS.csv` to compare local exports. This is separate from timed agent runs.
+- `./ocai benchmark replay` regrades the original invoice trials offline. Pass `experiments/reconcile/batched` to replay the revised tooling run. `./ocai benchmark run --help` describes fresh timed pairs. Follow `experiments/reconcile/README.md` for isolation and grading; a replay verifies correctness, not agent speed.
 - `./ocai bootstrap /path/to/project` uses Python 3 to copy a standalone `./ocai` and usage-only `.agents/skills/ocai/` into an existing directory. It leaves local instructions alone and refuses conflicting files. In that project `./ocai test` runs all workspace tests.
 
 Start with `map` and `show` to identify the public contract. Read the relevant implementation and tests before editing. Only `map` and `show` use the interface parser. The four Merlin commands read saved files and require Python 3 and Merlin. Positions use **1-based lines and 0-based byte columns**. Run `./ocai check` first to build dependencies; after inserting a hole, query it before rebuilding. `refs` requires ocaml-index and a buildable project. If the index cannot build, use file search for potential callers and verify them after fixing the build.

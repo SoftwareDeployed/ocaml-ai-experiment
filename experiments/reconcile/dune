@@ -1,1 +1,12 @@
-(data_only_dirs starter pilot)
+(data_only_dirs starter pilot batched sample)
+
+; Compile the two different algorithms from pilot pair 2, not copies maintained
+; by hand. Keep all generated .ml files in the build directory.
+(copy_files starter/feed.ml*)
+(copy_files starter/money.ml*)
+
+(rule (action (copy pilot/9ef0a13bd3bc.ml plain.ml)))
+(rule (action (copy pilot/d9d2194fd43f.ml with_ocai.ml)))
+
+(executables
+ (names plain with_ocai))

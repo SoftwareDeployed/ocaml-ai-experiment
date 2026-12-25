@@ -17,6 +17,7 @@ usage() {
         '                            Lines start at 1, byte columns at 0' \
         '  check                     Type-check the workspace' \
         '  test [demo]               Run registration or Switchyard tests' \
+        '  demo reconcile [both|plain|ocai] [INVOICES PAYMENTS]  Run the invoice demo' \
         '  demo wasm|android|macos|ios  Build a Switchyard target' \
         '  verify                    Build and test the active Dune profile' \
         '  selftest                  Check skills, Merlin coverage and native callback'
@@ -44,6 +45,10 @@ case ${1:-help} in
         if [ "$#" -eq 2 ] && [ "$2" = demo ]; then exec dune runtest demos/core_test; fi
         usage >&2; exit 2 ;;
     demo)
+        if [ "${2:-}" = reconcile ]; then
+            shift 2
+            exec sh experiments/reconcile/demo.sh "$@"
+        fi
         [ "$#" -eq 2 ] || { usage >&2; exit 2; }
         case $2 in
             wasm) exec sh demos/wasm.sh ;;

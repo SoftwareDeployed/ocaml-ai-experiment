@@ -13,11 +13,13 @@ Time each fresh session from prompt delivery through its final handoff, includin
 The [invoice reconciliation benchmark](reconcile/README.md) launches fresh agents on the same CSV workflow, times them through a compiled executable and a public example, and grades their solutions independently. The [starter](reconcile/starter) provides the file readers, not a solution. Run the offline harness tests or supply a model to run paired trials:
 
 ```sh
+./ocai demo reconcile
 ./ocai benchmark replay
+./ocai benchmark replay experiments/reconcile/batched
 ./ocai benchmark run --out /tmp/reconcile-run --pairs 4 --seed 42 --pi openai-codex/gpt-6.3-astra
 ```
 
-[Four measured pairs](reconcile/README.md#measured-results) passed all 48 reports on each side. The skill and CLI took a median 3.35 seconds longer per pair (0.876×). Compare [all eight submissions](reconcile/pilot), or see how the [plain](reconcile/pilot/9ef0a13bd3bc.ml) and [enhanced](reconcile/pilot/d9d2194fd43f.ml) programs in pair 2 allocate payments.
+[Two runs of four pairs](reconcile/README.md#measured-results) passed all 48 reports per program. The [original tooling](reconcile/pilot) took a median 3.35 seconds longer per pair (0.876×); the [revised tooling](reconcile/batched) took 3.34 seconds longer (0.883×). The [demo](reconcile/README.md#try-both-implementations) compares the original [plain](reconcile/pilot/9ef0a13bd3bc.ml) and [enhanced](reconcile/pilot/d9d2194fd43f.ml) implementations from pair 2.
 
 Use a disposable environment for generated executables. See the [protocol and adapter contract](reconcile/README.md) for limits, another agent CLI, and replay. The older `prepare.sh` and `grade.sh` below remain specific to the registration fixture.
 

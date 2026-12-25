@@ -85,16 +85,29 @@ class Benchmark(unittest.TestCase):
         self.assertEqual(data["summary"]["comparable_pairs"], 0)
 
     def test_recorded_implementations(self):
-        pilot = run.HERE / "pilot"
-        before = run.snapshot(pilot)
-        p = subprocess.run([run.ROOT / "ocai", "benchmark", "replay"], cwd=run.ROOT,
-                           capture_output=True, text=True)
-        self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertEqual(p.stdout.count("48/48 reports passed"), 8)
-        self.assertIn("4/4 comparable pairs", p.stdout)
-        self.assertIn("0.8755x", p.stdout)
-        self.assertIn("3.35 s longer", p.stdout)
-        self.assertEqual(before, run.snapshot(pilot))
+        for name, ratio, delta in [("pilot", "0.8755x", "3.35 s"), ("batched", "0.8830x", "3.34 s")]:
+            with self.subTest(archive=name):
+                folder = run.HERE / name
+                before = run.snapshot(folder)
+                command = [run.ROOT / "ocai", "benchmark", "replay"]
+                if name != "pilot":  # The original run remains the default.
+                    command.append(folder)
+                p = subprocess.run(command, cwd=run.ROOT, capture_output=True, text=True)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertEqual(p.stdout.count("48/48 reports passed"), 8)
+                self.assertIn("4/4 comparable pairs", p.stdout)
+                self.assertIn(ratio, p.stdout)
+                self.assertIn(delta + " longer", p.stdout)
+                self.assertEqual(before, run.snapshot(folder))
+
+    def test_same_benchmark_conditions(self):
+        def conditions(name):
+            record = json.loads((run.HERE / name / "results.json").read_text())
+            del record["summary"]
+            record["order"] = [pair["order"] for pair in record.pop("pairs")]
+            return record
+
+        self.assertEqual(conditions("pilot"), conditions("batched"))
 
     def test_replay_rejects_bad_evidence(self):
         pilot = run.HERE / "pilot"
@@ -128,6 +141,42 @@ class Benchmark(unittest.TestCase):
         reject("pair statistics mismatch")
         data["prompt_sha256"] = "0" * 64
         reject("prompt hash mismatch")
+
+    def test_invoice_demo(self):
+        # Both demo executables must use the archived answers, not a new solution.
+        pilot = run.HERE / "pilot"
+        pair = json.loads((pilot / "results.json").read_text())["pairs"][1]
+        bills, deposits, sample = run.sample((run.HERE / "prompt.md").read_text())
+        self.assertEqual((run.HERE / "sample/invoices.csv").read_bytes(), bills)
+        self.assertEqual((run.HERE / "sample/payments.csv").read_bytes(), deposits)
+
+        def demo(*args):
+            return subprocess.run([run.ROOT / "ocai", "demo", "reconcile", *args],
+                                  cwd=run.ROOT, capture_output=True, timeout=30)
+
+        example = demo()
+        self.assertEqual(example.returncode, 0, example.stderr)
+        self.assertEqual(example.stdout, sample)
+        for arm, target in (("plain", "plain"), ("ocai", "with_ocai")):
+            built = run.ROOT / "_build/default/experiments/reconcile" / (target + ".ml")
+            self.assertEqual(built.read_bytes(), (pilot / pair[arm]["id"]).read_bytes())
+
+        invoices = self.work / "unpaid bills.csv"
+        payments = self.work / "bank transactions.csv"
+        invoices.write_text(grade.INVOICES + "\nA,C,EUR,2026-06-01,7.50\n")
+        payments.write_text(grade.PAYMENTS + "\nP,C,EUR,,2.20\nP,C,EUR,,2.20\n")
+        expected = (grade.HEADER + "\nAPPLY,P,A,EUR,2.20\nDUPLICATE,P,,EUR,2.20\n"
+                    "OPEN,,A,EUR,5.30\n").encode()
+        before = run.snapshot(self.work)
+        for mode in ("plain", "ocai", "both"):
+            result = demo(mode, invoices, payments)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, expected)
+        self.assertEqual(before, run.snapshot(self.work))
+        for args in [("unknown",), ("both", invoices), ("ocai", invoices, "missing.csv")]:
+            result = demo(*args)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, b"")
 
     def test_deadline(self):
         with self.assertRaises(TimeoutError):

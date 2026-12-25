@@ -2,9 +2,53 @@
 
 Two fresh agents get the [same task](prompt.md): turn two CSV exports into an auditable allocation report. Each starts with the same [Dune project](starter), including readers, integer-cent money helpers and an empty entry point. Neither gets allocation logic, example solutions, a build cache or the [grader](grade.py). The only treatment is the usage skill and local CLI installed by `./ocai bootstrap`, plus the instruction to use them. This measures **adding a working CLI to an existing project**, not building a whole product from scratch.
 
+## Try both implementations
+
+From the repository root with 64-bit OCaml 5.3 and Dune 3.12+, no agent or model required:
+
+```sh
+./ocai demo reconcile                                  # bundled sample, both programs
+./ocai demo reconcile both invoices.csv payments.csv    # compare your exports
+./ocai demo reconcile plain invoices.csv payments.csv   # grouped list implementation
+./ocai demo reconcile ocai invoices.csv payments.csv    # queue implementation
+```
+
+The [invoices](sample/invoices.csv) and [payments](sample/payments.csv) illustrate the [input contract](prompt.md): header row, unquoted fields, unique invoice numbers, ISO dates, and positive amounts with exactly two decimals. These are benchmark programs, not validators for arbitrary bank formats. Use matching exports only. Both read local files and write a CSV report to stdout.
+
+For the sample, T1's 30.00 pays the earlier invoice A in full (20.50) and applies 9.50 to B. T2 references A specifically, so its 1.00 remains unapplied even though B still has 35.50 outstanding.
+
+```csv
+kind,transaction,invoice,currency,amount
+APPLY,T1,A,USD,20.50
+APPLY,T1,B,USD,9.50
+UNAPPLIED,T2,,USD,1.00
+OPEN,,B,USD,35.50
+```
+
+[Dune builds](dune) the two archived submissions from the original run’s pair 2 against the same readers. In `both` mode the launcher emits a single report only if both exit successfully and agree byte for byte. Agreement alone is not a correctness test; the [independent grader](grade.py) checks each submission separately. Running the finished apps is not a measurement of agent speed.
+
 ## Measured results
 
-**Plain OCaml was faster in all four pairs.** Both approaches passed all 48 reports on every attempt. The median paired speedup was **0.876×**: requiring the skill, `map` and `show` took **3.35 s longer** per pair (median difference), despite fewer tool calls.
+**Neither version of the tooling reduced time to a working program.** All 16 submissions passed all 48 reports. Plain OCaml recorded the shorter time in every pair, though one difference was only 3 ms. The two runs below used the same prompt, starter, runner, grader, model, toolchain, seed, order and 240-second limit. Times include compiling and running the public example. The speedup is the median of plain time divided by enhanced time within each pair.
+
+### After batching interface lookups
+
+The [revised tooling](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/0586c311f600db7a5b16d55fce33f56714eee7e6) supports multiple queries per call, avoids a cold native link and uses a shorter skill. The enhanced agents made **18 calls versus 28** for plain OCaml. They took a median **3.34 s longer** per pair (**0.883×**). The required workflow was unchanged: read the skill and use both `map` and `show`. The runner checks those operations, not whether agents combined queries.
+
+| Pair | First | Plain | Skill + ocai | Extra time with ocai | Calls, plain / ocai |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | plain | [24.069 s](batched/1c0a4d9f4633.ml) | [29.608 s](batched/3825e23ca268.ml) | 5.539 s | 7 / 3 |
+| 2 | ocai | [23.282 s](batched/5440f0651969.ml) | [24.430 s](batched/18be3244374c.ml) | 1.148 s | 7 / 3 |
+| 3 | plain | [25.933 s](batched/d0ef3d67b144.ml) | [25.936 s](batched/5e5a1d2e4546.ml) | 0.003 s | 7 / 6 |
+| 4 | ocai | [24.165 s](batched/55eb5b79588c.ml) | [31.389 s](batched/aefb3bf6f61c.ml) | 7.224 s | 7 / 6 |
+
+[Raw results](batched/results.json) · [All eight programs](batched)
+
+Compilation and the example took 0.277–0.315 s after source handoff. The gap was already present at handoff. [Cold lookups got faster](../tooling.md#batching-the-lookups), but four pairs per version cannot distinguish a small overall change from normal timing variation.
+
+### Original tooling
+
+The enhanced agents made 23 calls versus 28 for plain OCaml. Requiring the skill, `map` and `show` took a median **3.35 s longer** per pair (**0.876×**).
 
 | Pair | First | Plain | Skill + ocai | Extra time with ocai | Calls, plain / ocai |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -15,13 +59,13 @@ Two fresh agents get the [same task](prompt.md): turn two CSV exports into an au
 
 [Raw results](pilot/results.json) · [Plain implementation](pilot/9ef0a13bd3bc.ml) · [With ocai](pilot/d9d2194fd43f.ml) · [Frozen benchmark](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/b9f38944ef58b1d3c1877c73e44a1f35354eb71f/experiments/reconcile)
 
-Each time links to the corresponding OCaml program. For example, in pair 2 the plain version sorts lists within each account; the enhanced version sorts once and fills account queues. The runner copies only `starter/`, never `pilot/`.
+Each time links to the corresponding OCaml program. For example, in pair 2 the plain version sorts lists within each account; the enhanced version sorts once and fills account queues. The runner copies only `starter/`, never the saved implementations.
 
 We ran the command below on Linux x86-64 with Pi 1.11.0, GPT-6.3 Astra (medium), OCaml 5.3.0 and Dune 3.25.0. Project boundaries and the no-network rule were instructions, not OS isolation. The 48 inputs contain 763 invoices and 1,615 payments. All eight submissions also passed a separate replay with renamed files, CRLF invoices and no final newline in the payments. The extra case did not affect ranking.
 
 The difference was already present at source handoff in every pair. After handoff, compilation and the example took 0.270–0.338 s for either workflow. [Cold-start measurements](../tooling.md#invoice-reconciliation-cold-interface-lookups) help separate CLI overhead from the rest of the run. This is a small two-interface task, not a general estimate of agent performance.
 
-An earlier four-pair trial also passed all checks (0.913×, plain faster in all four). Its in-memory runner recorded the hash of an older file on disk, so we repeated the trial from the committed files. The table and JSON contain **only** that repeat.
+An earlier four-pair trial also passed all checks (0.913×, plain faster in all four). Its in-memory runner recorded the hash of an older file on disk, so we repeated the trial from the committed files. The original-tooling table and JSON contain **only** that repeat.
 
 ## Run
 
@@ -30,8 +74,9 @@ Use a clean checkout, 64-bit OCaml 5.3, Dune 3.12+, Python 3.10+ and a POSIX hos
 From the repository root:
 
 ```sh
-# No model calls: rebuild all eight submissions and check 48 reports per program.
-./ocai benchmark replay
+# No model calls: each command rebuilds eight programs and checks 384 reports.
+./ocai benchmark replay                               # original tooling
+./ocai benchmark replay experiments/reconcile/batched  # revised tooling
 
 # Real runs: supply a provider/model already configured in Pi.
 ./ocai benchmark run --out /tmp/reconcile-run \

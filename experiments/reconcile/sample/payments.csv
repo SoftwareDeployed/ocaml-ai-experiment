@@ -1,0 +1,3 @@
+tx,payer,currency,reference,amount
+T1,Acme,USD,,30.00
+T2,Acme,USD,A,1.00
