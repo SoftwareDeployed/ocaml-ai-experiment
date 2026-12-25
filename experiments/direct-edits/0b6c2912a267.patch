@@ -1,0 +1,52 @@
+--- a/example/lib/user_service.ml
++++ b/example/lib/user_service.ml
+@@ -4,3 +4,4 @@
+ let create () = Hashtbl.create 16
+-let find t ~email = Hashtbl.find_opt t email
++let email_key = String.lowercase_ascii
++let find t ~email = Hashtbl.find_opt t (email_key email)
+
+@@ -32,6 +33,8 @@
+   if not (valid_email email) then Error Invalid_email
+-  else if Hashtbl.mem t email then Error Already_exists
+   else
+-    let user = User.create ~email ~name in
+-    Hashtbl.add t email user;
+-    Ok user
++    let key = email_key email in
++    if Hashtbl.mem t key then Error Already_exists
++    else
++      let user = User.create ~email ~name in
++      Hashtbl.add t key user;
++      Ok user
+--- a/example/lib/user_service.mli
++++ b/example/lib/user_service.mli
+@@ -11,5 +11,7 @@
+     segments. Domain labels use ASCII letters, digits, and interior hyphens.
+-    An exact duplicate email is rejected. Errors leave the directory unchanged. *)
++    Emails that match an existing address ignoring ASCII case return
++    [Error Already_exists]. Errors leave the directory unchanged. *)
+
+ val find : t -> email:string -> User.t option
+-(** Look up the exact email, without trimming or changing case. *)
++(** Look up an email ignoring ASCII case, without trimming. The first
++    registration's email spelling and name are preserved. *)
+--- a/example/test/test_user_service.ml
++++ b/example/test/test_user_service.ml
+@@ -12,7 +12,13 @@
+   check_user user ~email ~name;
+-  assert (find directory ~email:other = None);
++  check_user (Option.get (find directory ~email:other)) ~email ~name;
+   assert (find directory ~email:(" " ^ email) = None);
+   assert (find (create ()) ~email = None);
+-  let second = Result.get_ok (register directory ~email:other ~name:"Other") in
+-  check_user second ~email:other ~name:"Other";
++  List.iter
++    (fun variant ->
++      assert (register directory ~email:variant ~name:"Other" = Error Already_exists);
++      check_user (Option.get (find directory ~email:variant)) ~email ~name)
++    [ other; "ADA.L+TAG@Example-site.org"; "Ada.L+tag@EXAMPLE-SITE.ORG" ];
++  let distinct = "ada.l+other@example-site.org" in
++  let second = Result.get_ok (register directory ~email:distinct ~name:"Other") in
++  check_user second ~email:distinct ~name:"Other";
+   check_user (Option.get (find directory ~email)) ~email ~name

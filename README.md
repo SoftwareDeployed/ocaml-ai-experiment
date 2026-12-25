@@ -18,7 +18,7 @@ cd /path/to/my-project
 
 This installs a local `./ocai` and one [usage-only skill](consumer/SKILL.md) with its support files under `.agents/skills/ocai/`. It leaves `AGENTS.md`, build files and other skills alone. It does **not** install the self-improvement instructions, demos or experiment. Rerunning it is safe with identical files; conflicting files and symlinked skill directories are rejected. No dependency installs or global configuration changes are made.
 
-Use OCaml 5.3 and Dune 3.12+ for the interface parser, plus Merlin and `ocaml-index` for semantic queries. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
+`map` and `show` run the [OCaml interface parser](bin/ocai.ml) with OCaml 5.3 and Dune 3.12+. `type`, `definition`, `refs` and `holes` use the installed [Python adapter](scripts/merlin_query.py) to call Merlin and format its JSON responses. `refs` also needs `ocaml-index`. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
 
 ## Try it in this repository
 
@@ -133,6 +133,8 @@ The [invoice reconciliation benchmark](experiments/reconcile/README.md) times tw
 ./ocai benchmark run --help                           # configure new timed pairs
 ```
 
-Replay checks the recorded inputs and statistics. It does not measure new agent times.
+The benchmark runner, grader and replay use Python 3.10+ and are not installed by `bootstrap`. The submitted programs are OCaml. Setup and independent grading are outside the timer. Replay checks the recorded inputs and statistics; it does not measure new agent times.
+
+The [direct-edit reruns](experiments/direct-edits/README.md) also tested registration and WebAssembly without Neovim. All eight submissions built and passed independent checks.
 
 For the smaller maintenance pilot, the [fixture](example/lib/user_service.mli) deliberately starts with case-sensitive keys. Keep that behavior on the starting branch. Use separate copies for the two attempts, and give only the enhanced agent the [usage skill](consumer/SKILL.md) and CLI. See the [operator protocol](experiments/README.md) for the exact prompt, grading procedure, and metrics.

@@ -1,0 +1,121 @@
+{
+  "task": "registration",
+  "prompt_sha256": "7a2eebc3dec82cc16636b5d157d5857b1294cb5d11e0f64ebee2fdc460027c31",
+  "model": "openai-codex/gpt-6.3-astra",
+  "limit": 16,
+  "timeout_s": 240,
+  "pairs": [
+    {
+      "order": [
+        "plain",
+        "ocai"
+      ],
+      "plain": {
+        "id": "0b6c2912a267",
+        "pass": true,
+        "status": "built, tests and acceptance passed, regression rejected original",
+        "starter": "77ae6553cc89b5dbbc6178ccc4ca9cff8a6a0768d941aec6133a0de7301ae90b",
+        "elapsed_s": 23.348,
+        "session_sha256": "9a1ed850d824b5172408cf9f1c83adfd835b82c2615ee0f2170a2bcbef04c153",
+        "request_sha256": "d360028c795623365028e334fb596fe06347b61ba8250d267fd6680e3e05f190",
+        "system_sha256": "d8ec6b23e10493423c9ea969cb9c6b1e30f46344f7318b7249062b49261a61ff",
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 7,
+        "tokens": {
+          "input": 3174,
+          "output": 759,
+          "cacheRead": 7010
+        },
+        "workflow": [],
+        "source": {
+          "example/lib/user_service.ml": "12dab3c29c36620834faddd1f6192c76f2ed93c1670349689ec016c23a82c1d2",
+          "example/lib/user_service.mli": "3a995c62943dae413d5c6e73753b3e20c2e0405d3292274be74b782534a5718a",
+          "example/test/test_user_service.ml": "8ea170bc757d37e68064d76152915e66de28872a13b40357159557ad57c5b00c"
+        }
+      },
+      "ocai": {
+        "id": "0901737393a7",
+        "pass": true,
+        "status": "built, tests and acceptance passed, regression rejected original",
+        "starter": "77ae6553cc89b5dbbc6178ccc4ca9cff8a6a0768d941aec6133a0de7301ae90b",
+        "elapsed_s": 27.415,
+        "session_sha256": "57d8d7306ad9e0e4a22471964e2ffe4ace7e79943874c69fe0fb3be4fd28a105",
+        "request_sha256": "fe9a8d0e467974a75dfa3d17b170160dbcbb298272860104419960e83d3b0f7b",
+        "system_sha256": "d8ec6b23e10493423c9ea969cb9c6b1e30f46344f7318b7249062b49261a61ff",
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 9,
+        "tokens": {
+          "input": 3801,
+          "output": 842,
+          "cacheRead": 11950
+        },
+        "workflow": [
+          "map",
+          "show",
+          "skill"
+        ],
+        "source": {
+          "example/lib/user_service.ml": "12dab3c29c36620834faddd1f6192c76f2ed93c1670349689ec016c23a82c1d2",
+          "example/lib/user_service.mli": "a150bab2392ebadf1952bba0397e379cb43c6db6e3b01f4eaece1c467eded25f",
+          "example/test/test_user_service.ml": "69399e60fec2c6b348a5d2edd512dab9586c1060c8e5ec21a9db3de5a084f535"
+        }
+      }
+    },
+    {
+      "order": [
+        "ocai",
+        "plain"
+      ],
+      "ocai": {
+        "id": "9307dedb4370",
+        "pass": true,
+        "status": "built, tests and acceptance passed, regression rejected original",
+        "starter": "77ae6553cc89b5dbbc6178ccc4ca9cff8a6a0768d941aec6133a0de7301ae90b",
+        "elapsed_s": 26.957,
+        "session_sha256": "b147479b9df9ccbe6afc117c9fa7c9f71962a41b0a8a737df319265216c4115c",
+        "request_sha256": "fe9a8d0e467974a75dfa3d17b170160dbcbb298272860104419960e83d3b0f7b",
+        "system_sha256": "d8ec6b23e10493423c9ea969cb9c6b1e30f46344f7318b7249062b49261a61ff",
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 9,
+        "tokens": {
+          "input": 3743,
+          "output": 792,
+          "cacheRead": 11888
+        },
+        "workflow": [
+          "map",
+          "show",
+          "skill"
+        ],
+        "source": {
+          "example/lib/user_service.ml": "12dab3c29c36620834faddd1f6192c76f2ed93c1670349689ec016c23a82c1d2",
+          "example/lib/user_service.mli": "0a255119e63bf6856fd038149a8fe95e8468df04e9ec4fb6f3b31aeba56ec0df",
+          "example/test/test_user_service.ml": "d36594084e4fd4debfed35ceafa1dce401ed2035b45c8d0e8c05aef870e73bc8"
+        }
+      },
+      "plain": {
+        "id": "f1dc43d08d87",
+        "pass": true,
+        "status": "built, tests and acceptance passed, regression rejected original",
+        "starter": "77ae6553cc89b5dbbc6178ccc4ca9cff8a6a0768d941aec6133a0de7301ae90b",
+        "elapsed_s": 22.521,
+        "session_sha256": "727139a400fa50b7ccb545851e2612abd525a0e498e0e450c3c57cb5c29da11b",
+        "request_sha256": "d360028c795623365028e334fb596fe06347b61ba8250d267fd6680e3e05f190",
+        "system_sha256": "d8ec6b23e10493423c9ea969cb9c6b1e30f46344f7318b7249062b49261a61ff",
+        "model": "openai-codex/gpt-6.3-astra",
+        "calls": 7,
+        "tokens": {
+          "input": 3140,
+          "output": 723,
+          "cacheRead": 6978
+        },
+        "workflow": [],
+        "source": {
+          "example/lib/user_service.ml": "12dab3c29c36620834faddd1f6192c76f2ed93c1670349689ec016c23a82c1d2",
+          "example/lib/user_service.mli": "657d54372d2fcacb164a75a1a6696ed423bc8db014f4d4f584a714bc81a87f60",
+          "example/test/test_user_service.ml": "b649e2946d6eae69d138f9bf3678ffb9b885443a4e97bc6275e459bf53b33324"
+        }
+      }
+    }
+  ]
+}

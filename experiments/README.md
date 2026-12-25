@@ -22,6 +22,10 @@ In the [latest four pairs](reconcile/README.md#verified-fresh-sessions) eight fr
 
 Use a disposable environment for generated executables. See the [protocol and adapter contract](reconcile/README.md) for limits, another agent CLI, and replay. The older `prepare.sh` and `grade.sh` below remain specific to the registration fixture.
 
+## Direct-edit reruns without Neovim
+
+[Eight additional fresh agents](direct-edits/README.md) edited and built the registration and WebAssembly projects directly. All eight passed. In two pairs per task the tooling took a median 4.25 seconds longer for registration and 0.27 seconds longer for WebAssembly. Both WebAssembly pairs now have two completed builds. The old pilots below used different submission protocols; don't pool their timings.
+
 ## WebAssembly pilot: time through a compiled app
 
 Two pairs of fresh agents built the browser behavior from the same prompt. **The only pair with two completed builds took 20.775 seconds longer with the skill and CLI (0.76×).** The second baseline submitted working source but did not compile it within the trial. It does not count as a timed build.
