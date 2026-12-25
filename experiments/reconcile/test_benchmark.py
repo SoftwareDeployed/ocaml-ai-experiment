@@ -84,6 +84,22 @@ class Benchmark(unittest.TestCase):
             self.assertGreater(row["elapsed_s"], row["handoff_s"])
         self.assertEqual(data["summary"]["comparable_pairs"], 0)
 
+    def test_recorded_implementations(self):
+        # Replay the two original pair-2 submissions, outside the agent project.
+        pilot = run.HERE / "pilot"
+        data = json.loads((pilot / "results.json").read_text())
+        self.assertEqual(run.snapshot(run.HERE / "starter"), data["starter"])
+        self.assertEqual(run.digest((run.HERE / "prompt.md").read_bytes()), data["prompt_sha256"])
+        for arm in run.ARMS:
+            with self.subTest(arm=arm):
+                row = data["pairs"][1][arm]
+                artifact = pilot / row["id"]
+                self.assertEqual(run.digest(artifact.read_bytes()), row["source_sha256"])
+                result = {"status": "built", "source_sha256": row["source_sha256"]}
+                run.grade(result, artifact)
+                self.assertEqual(result["status"], "48/48 reports passed")
+                self.assertTrue(result["pass"])
+
     def test_deadline(self):
         with self.assertRaises(TimeoutError):
             run.execute([sys.executable, "-c", "while True: pass"], self.work,

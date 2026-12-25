@@ -1,5 +1,11 @@
 # Workflow improvements from real tasks
 
+## Invoice reconciliation: cold interface lookups
+
+In the [paired runs](reconcile/README.md#measured-results), the enhanced agents made 23 calls against 28 for plain OCaml but were slower before compilation. The two supplied interfaces total 618 bytes; the usage skill alone is 1,920 bytes. The skill and the required lookups add context even when the task already names both modules.
+
+After grading, we timed `./ocai map`, `./ocai show Feed` and `./ocai show Money` in five freshly bootstrapped copies of [the starter](reconcile/starter). With OCaml 5.3.0, Dune 3.25.0 and [shared caching disabled](https://dune.readthedocs.io/en/stable/reference/caches.html), the median for all three commands was 0.762 s cold and 0.113 s on immediate repeat. The first [`dune exec`](https://manpages.debian.org/testing/ocaml-dune/dune-exec.1.en.html) builds the parser. These separate measurements cannot explain the whole 3.35 s gap. A useful next comparison is optional, targeted lookup versus mandatory discovery on a larger codebase. Don't prebuild one side or change the rules mid-pair.
+
 ## WebAssembly pilot: look up a module, not a library
 
 Both enhanced agents ran `./ocai show Transit demos/core` and got `unknown module`. The [Dune library](https://dune.readthedocs.io/en/latest/reference/dune/library.html) is named `transit`, but `(wrapped false)` exposes Network, Router and Trip directly in the trial. On the frozen snapshot, `ocamlobjinfo` confirmed those three units. `./ocai map demos/core` listed them and `./ocai show Router.shortest demos/core` returned the signature. Both skills now point agents to names from `map`. The bootstrap regression checks an unwrapped library whose name differs from its module.
