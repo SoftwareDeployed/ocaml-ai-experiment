@@ -1,10 +1,10 @@
 open Parsetree
 
 let usage = {|Usage: ocai map [DIR]
-       ocai show MODULE[.symbol] [DIR]
+       ocai show QUERY[,QUERY...] [DIR]
 
 map lists top-level declarations in .mli files under DIR (default: .).
-show prints a parsed interface or matching declaration groups, e.g. Foo.t.
+show prints a parsed interface or declaration group per query, e.g. Foo.t,Bar.
 Module names come from filenames. Includes are not expanded or type-checked.|}
 
 let fail fmt =
@@ -60,7 +60,7 @@ let map dir =
          List.iter (fun (kind, id) -> Printf.printf "  %s %s" kind id) entries;
          print_newline ())
 
-let show query dir =
+let select files query =
   let name, symbol =
     match String.split_on_char '.' query with
     | [ name ] when name <> "" -> (name, None)
@@ -68,7 +68,7 @@ let show query dir =
     | _ -> fail "expected MODULE[.symbol], got %S" query
   in
   let name = String.capitalize_ascii name in
-  match List.filter (fun (m, _) -> m = name) (interfaces dir) with
+  match List.filter (fun (m, _) -> m = name) files with
   | [] -> fail "unknown module: %s" name
   | [ (_, path) ] ->
       let signature = parse path in
@@ -81,9 +81,19 @@ let show query dir =
             if items = [] then fail "unknown symbol: %s" query;
             items
       in
-      Format.printf "%a@." Pprintast.signature selected
+      (query, path, selected)
   | paths ->
       fail "ambiguous module %s: %s" name (String.concat ", " (List.map snd paths))
+
+let show queries dir =
+  let files = interfaces dir in
+  let requests = String.split_on_char ',' queries in
+  let batch = List.length requests > 1 in
+  (* Resolve everything before printing, so a bad query cannot look complete. *)
+  List.map (select files) requests
+  |> List.iter (fun (query, path, signature) ->
+         if batch then Format.printf "(* %s: %s *)@." query path;
+         Format.printf "%a@." Pprintast.signature signature)
 
 let () =
   try

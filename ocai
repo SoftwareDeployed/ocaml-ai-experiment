@@ -9,7 +9,7 @@ usage() {
         '  benchmark replay [DIR]    Rebuild and grade saved invoice trials offline' \
         '  benchmark run ARGS...     Time new plain vs ocai trials (see run --help)' \
         '  map [DIR]                 List public symbols declared in .mli files' \
-        '  show MODULE[.symbol] [DIR] Show a declared interface or signature' \
+        '  show QUERY[,QUERY...] [DIR]  Show modules or Module.symbol declarations' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
         '  definition FILE LINE:COL  Locate the implementation' \
         '  refs FILE LINE:COL        Find project occurrences, including definitions' \

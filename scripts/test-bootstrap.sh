@@ -27,7 +27,15 @@ test ! -e .agents/skills/ocai-improve
 test "$(cat AGENTS.md)" = 'Local policy'
 test "$(cat .agents/skills/local/SKILL.md)" = 'Other skill'
 test "$(./ocai map lib)" = 'Counter (lib/counter.mli)  val next'
+# A cold CLI lookup must not need a native link or build the user's app.
+test -f .agents/skills/ocai/_build/default/bin/ocai.bc
+test ! -f .agents/skills/ocai/_build/default/bin/ocai.exe
+test ! -e _build
 test "$(./ocai show Counter.next)" = 'val next : int -> int'
+test "$(./ocai show Counter,Counter.next lib)" = '(* Counter: lib/counter.mli *)
+val next : int -> int
+(* Counter.next: lib/counter.mli *)
+val next : int -> int'
 if ./ocai show Counters lib 2>"$work/error"; then
     echo 'Unexpected interface for an unwrapped library name' >&2; exit 1
 fi

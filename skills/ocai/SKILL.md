@@ -6,7 +6,7 @@ description: Use the repository's ocai CLI to inspect OCaml interfaces, query ty
 Work from the repository root. Use the smallest command that answers your question:
 
 - `./ocai map [DIR]` lists public symbols declared in `.mli` files. Use module names from `map`, not the Dune library name. A library with `(wrapped false)` exposes its modules directly.
-- `./ocai show MODULE[.symbol] [DIR]` prints a declared signature. For example, run `./ocai show User_service.register example/lib`.
+- `./ocai show MODULE[.symbol] [DIR]` prints a declared signature. Batch related queries with commas: `./ocai show User,User_service.register example/lib` scans the tree once.
 - Check unfamiliar standard-library calls against the active compiler before using them. For example, `./ocai show In_channel.input_line "$(ocamlc -where)"` checks one signature; omit `.input_line` to see the available alternatives.
 - `./ocai type FILE LINE:COL` prints the innermost enclosing type.
 - `./ocai definition FILE LINE:COL` locates a name's implementation. Query a use, e.g. `./ocai definition example/lib/user_service.ml 35:22` for `User.create`.

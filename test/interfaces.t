@@ -19,6 +19,19 @@ hidden directories, build output, installed packages, or symlink loops.
   ocai: unknown module: Bar
   [1]
 
+Batch related queries in one process, preserving the requested order. Do not
+print partial results when a later query fails.
+
+  $ echo 'val size : int' > src/bar.mli
+  $ ../bin/ocai.exe show Bar,Foo.make src
+  (* Bar: src/bar.mli *)
+  val size : int
+  (* Foo.make: src/foo.mli *)
+  val make : unit -> t
+  $ ../bin/ocai.exe show Bar,Foo.unknown src
+  ocai: unknown symbol: Foo.unknown
+  [1]
+
 Report ambiguous names rather than silently choosing a file.
 
   $ mkdir src/other
