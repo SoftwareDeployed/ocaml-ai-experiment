@@ -1,0 +1,3 @@
+(executable
+ (name ocai)
+ (libraries compiler-libs.common unix))

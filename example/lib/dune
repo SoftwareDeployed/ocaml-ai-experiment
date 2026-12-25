@@ -1,0 +1,3 @@
+(library
+ (name directory_service)
+ (wrapped false))

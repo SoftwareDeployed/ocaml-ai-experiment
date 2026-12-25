@@ -1,0 +1,16 @@
+opam-version: "2.0"
+synopsis: "Compare interface-first and ordinary OCaml coding agent workflows"
+maintainer: "SoftwareDeployed"
+authors: ["SoftwareDeployed"]
+homepage: "https://github.com/SoftwareDeployed/ocaml-ai-experiment"
+bug-reports: "https://github.com/SoftwareDeployed/ocaml-ai-experiment/issues"
+dev-repo: "git+https://github.com/SoftwareDeployed/ocaml-ai-experiment.git"
+depends: [
+  "ocaml" {>= "5.3" & < "5.4"}
+  "dune" {>= "3.12"}
+  "qcheck" {with-test}
+]
+build: [
+  ["dune" "build" "-p" name "-j" jobs]
+  ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+]

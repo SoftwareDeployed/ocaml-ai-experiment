@@ -1,0 +1,26 @@
+#!/bin/sh
+# Run from the project root so relative interface paths match Dune's workspace.
+set -eu
+
+usage() {
+    printf '%s\n' \
+        'Usage: ./ocai COMMAND' \
+        '  map [DIR]                 List public symbols declared in .mli files' \
+        '  show MODULE[.symbol] [DIR] Show a declared interface or signature' \
+        '  check                     Type-check the workspace' \
+        '  test                      Run the example tests' \
+        '  verify                    Build all targets and run all tests'
+}
+
+case ${1:-help} in
+    help|-h|--help) usage; exit 0 ;;
+    map|show) exec dune exec bin/ocai.exe -- "$@" ;;
+    check|test|verify) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+case $1 in
+    check) exec dune build @check ;;
+    test) exec dune runtest example/test ;;
+    verify) dune build @all && exec dune runtest ;;
+esac
