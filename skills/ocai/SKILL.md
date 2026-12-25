@@ -7,6 +7,7 @@ Work from the repository root. Use the smallest command that answers your questi
 
 - `./ocai map [DIR]` lists public symbols declared in `.mli` files.
 - `./ocai show MODULE[.symbol] [DIR]` prints a declared signature. For example, run `./ocai show User_service.register example/lib`.
+- Check unfamiliar standard-library calls against the active compiler before using them. For example, `./ocai show In_channel.input_line "$(ocamlc -where)"` checks one signature; omit `.input_line` to see the available alternatives.
 - `./ocai type FILE LINE:COL` prints the innermost enclosing type.
 - `./ocai definition FILE LINE:COL` locates a name's implementation. Query a use, e.g. `./ocai definition example/lib/user_service.ml 35:22` for `User.create`.
 - `./ocai refs FILE LINE:COL` builds `@ocaml-index` and lists project occurrences, including definitions and declarations. Try `./ocai refs example/lib/user_service.ml 31:5` for `register`.

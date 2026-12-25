@@ -60,6 +60,8 @@ Use one-based lines and zero-based **byte** columns. `refs` includes definitions
 
 ## Switchyard: one OCaml app, four targets
 
+[Download Switchyard for all four targets](https://github.com/SoftwareDeployed/ocaml-ai-experiment/releases/tag/switchyard-preview-076de88). The Apple Silicon ZIPs contain one app each. Open the Mac app in Finder; install the iOS app in Xcode Simulator.
+
 Select stations, swap them or toggle step-free routing. Harbor to Summit takes 12 minutes via Market, or 14 minutes via Museum without stairs. [Trip](demos/core/trip.ml) shares selection, swapping and route state across targets. On Apple platforms, [OCaml describes the screen](demos/core/apple_screen.ml) and the Objective-C adapter creates native AppKit or UIKit controls. The browser and Android use an [OCaml pixel renderer](demos/core/switchyard.ml). No Java, Swift or WebView implementation is needed.
 
 ```sh

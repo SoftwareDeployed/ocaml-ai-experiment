@@ -27,6 +27,10 @@ test "$(cat AGENTS.md)" = 'Local policy'
 test "$(cat .agents/skills/local/SKILL.md)" = 'Other skill'
 test "$(./ocai map lib)" = 'Counter (lib/counter.mli)  val next'
 test "$(./ocai show Counter.next)" = 'val next : int -> int'
+# Resolve the installed OCaml API, not one assumed from a newer release.
+grep -Fq '$(ocamlc -where)' "$skill"
+stdlib=$(ocamlc -where)
+./ocai show In_channel.input_line "$stdlib" | grep -Fq 'val input_line : t -> string option'
 ./ocai check
 test "$(./ocai type lib/counter.ml 1:5)" = 'int -> int'
 test "$(./ocai definition lib/run.ml 1:26)" = 'lib/counter.ml:1:4'

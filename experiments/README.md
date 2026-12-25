@@ -10,6 +10,25 @@ Time each fresh session from prompt delivery through its final handoff, includin
 
 Use the controls and logging format below, substituting the project-specific snapshot and grader. The existing scripts only implement the smaller maintenance pilot, not a from-scratch project comparison.
 
+## Switchyard pilot: build a command from the same prompt
+
+We gave two fresh agents identical copies of `dune-project` and `demos/core/` from [076de88](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/076de88), with no CLI application, Git history or grading material. Only the enhanced copy got `./ocai bootstrap`. Both agents had the same task:
+
+> In the supplied OCaml project implement a new runnable connection-board command as one OCaml source file (no external packages). Reuse the supplied public OCaml interfaces and route logic. The command reads lines from stdin up to EOF. Each line contains two exact station names separated by whitespace; accept tabs, leading/trailing spaces and multiple separators. For a valid pair print ONE line in this format: <fastest minutes>|<step-free minutes>|<step-free station names in travel order, including the origin, separated by '>'>. Example: Harbor Summit prints 12|14|Harbor>Museum>Library>Stadium>Summit. Identical endpoints give two zeros and the one name. Unknown stations or a wrong number of names including an empty line print ERROR. Continue processing after errors. No other output. Include a small separate smoke-test transcript as data in the response.
+
+| Prompt to source handoff | Plain Dune | Usage skill + ocai |
+| --- | ---: | ---: |
+| Elapsed | 53.264 s | 57.101 s |
+| Top-level tool calls | 8 | 7 |
+| Independent acceptance | 137/137 | 137/137 |
+
+**No speedup in this pair:** 0.93×, or 3.837 seconds longer with the tools. The enhanced agent used `map` and `show` for Network, Planner, Router and Trip. Both tried a nonexistent standard-library call before fixing their programs. After grading, we added a [version-specific lookup example](../consumer/SKILL.md) to the skill. That change has not been timed.
+
+- GPT-6.3 Astra, OCaml 5.3.0, Dune 3.25.0, cold copies, shared Dune cache disabled, parallel starts, 240 seconds and 14 calls per agent. Both were told to stay within the project, avoid the network, build the library, test in memory and return source plus a smoke transcript. Calls count a batch as one and exclude the completion message.
+- The operator compiled each returned program with `ocamlc` against a clean copy of the same library, outside the timer. The same independent grader checked all 64 ordered pairs with two whitespace formats, eight bad inputs and recovery on a final line without a newline. It computed minimum times from the graph and checked every step-free edge, allowing ties.
+- Two earlier attempts with structured submissions produced passing plain programs (43.0 s and 45.3 s) but no enhanced submission. Those sessions were cancelled after the budget without a recorded tool call. Neither pair contributes a speed ratio. For the completed pair, both agents started one directory above the project and returned source in chat.
+- This was an exploratory single-command task, not a timed build of the four apps. Access restrictions were by instruction, and the operator knew the labels. One complete pair cannot establish a general productivity effect.
+
 ## Maintenance pilot: shared task
 
 Give both agents this prompt verbatim:
