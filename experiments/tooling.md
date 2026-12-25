@@ -30,6 +30,12 @@ A Mac launching an iOS simulator app directly aborts in `dyld` before OCaml star
 
 `open -a Simulator` can fail even with full Xcode. Xcode 27 uses [Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub) instead. The launcher now resolves the app inside the [selected Xcode](https://developer.apple.com/documentation/xcode/configuring-command-line-tools-settings), boots an iPhone with [simctl](https://developer.apple.com/documentation/xcode/interacting-with-devices-using-the-command-line), and opens Device Hub or the earlier Simulator. `sh scripts/test-simulator.sh` reproduces the missing name lookup and checks both layouts with mock commands. To check a real Mac without installing the demo, run `sh demos/apple/simulator.sh --open`. The [preview workflow](../.github/workflows/preview.yml) tests the published ZIPs on the hosted runner's Xcode version, not both versions.
 
+### Checking a short-lived simulator process
+
+On [Xcode 27.1](https://github.com/SoftwareDeployed/ocaml-ai-experiment/actions/runs/51846068971/attempts/1) the released app opened normally, but the separate `simctl launch --console` smoke test returned a PID without the app's success line. A PID alone doesn't distinguish a completed test from a crash. [Apple's simctl guide](https://developer.apple.com/documentation/xcode/interacting-with-devices-using-the-command-line) points to `xcrun simctl help`; see `xcrun simctl help launch` for stdout and stderr redirection.
+
+`sh demos/apple/simulator.sh --smoke-test` relaunches the installed app without replacing it. It redirects each run to fresh files, waits for that PID to exit and requires the exact success line from [the native controls test](../demos/apple/Switchyard.m). The launcher tests reject missing output and failed launches even if a marker was written. Neither a screenshot nor the mock tests replace the live UIKit check.
+
 ## Switchyard: missing callers in Merlin
 
 `./ocai refs` on `Switchyard.tap` originally found neither app entry point. The native callback was compiled by a separate shell script and the Wasm executable is enabled only in the `demos` profile. Dune's [project index](https://dune.readthedocs.io/en/stable/reference/aliases/ocaml-index.html) indexes build targets, not every source on disk. See [executable settings](https://dune.readthedocs.io/en/stable/reference/dune/executable.html) and `dune build --help` for `enabled_if` and `DUNE_PROFILE`.

@@ -88,7 +88,13 @@ Open <http://127.0.0.1:8080/>. The JavaScript loader and `.wasm` assets must be 
 | `./ocai demo macos` | `Switchyard.app` | macOS |
 | `./ocai demo ios` | `Switchyard-iOS.app` | iOS Simulator, not a signed device build |
 
-For downloaded Apple builds, see [installation instructions](demos/apple/README.md). `Switchyard-iOS.app` must run inside Xcode Simulator, not directly in macOS Finder.
+For the iOS download, **don't open the app in Finder**. From this checkout on an Apple Silicon Mac with full Xcode and an iOS Simulator runtime, run:
+
+```sh
+sh demos/apple/simulator.sh "$HOME/Downloads/Switchyard-iOS-simulator.zip"
+```
+
+The launcher finds Device Hub (Xcode 27) or Simulator (earlier Xcodes), boots an iPhone and installs the ZIP. To check the installed copy without reinstalling, run `sh demos/apple/simulator.sh --smoke-test`. It relaunches Switchyard, checks both routes and the swap button, then exits. See [Apple setup](demos/apple/README.md) for runtime installation and manual launch.
 
 `./ocai verify` checks the active Dune profile, not all SDKs. See [Actions](https://github.com/SoftwareDeployed/ocaml-ai-experiment/actions) for CI logs and artifacts.
 
