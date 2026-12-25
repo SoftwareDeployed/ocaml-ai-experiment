@@ -26,7 +26,8 @@ case ${1:-help} in
 esac
 
 case $1 in
-    type|definition|refs|holes) exec python3 "$skill/merlin_query.py" "$@" ;;
+    type|definition|refs|holes)
+        exec dune exec --no-print-directory --root "$skill" ./bin/merlin_query.bc -- "$@" ;;
     check) exec dune build @check ;;
     test) exec dune runtest ;;
     verify) dune build @all && exec dune runtest ;;

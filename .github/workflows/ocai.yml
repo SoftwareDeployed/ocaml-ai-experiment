@@ -19,11 +19,11 @@ jobs:
           tar xzf "$RUNNER_TEMP/binaryen.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/binaryen-version_134.a/bin" >> "$GITHUB_PATH"
       - name: Install the development workflow
-        run: opam install -y dune.3.25.0 qcheck.0.91 merlin.5.6-503 ocaml-index.5.6-503 wasm_of_ocaml-compiler.6.5.0 --assume-depexts
+        run: opam install -y dune.3.25.0 qcheck.0.91 yojson.3.0.0 digestif.1.4.2 mtime.2.2.0 merlin.5.6-503 ocaml-index.5.6-503 wasm_of_ocaml-compiler.6.5.0 --assume-depexts
       - run: opam exec -- ./ocai verify
       - run: opam exec -- ./ocai selftest
       - name: Exercise the paired benchmark without calling a model
-        run: opam exec -- python3 -B experiments/reconcile/test_benchmark.py -v
+        run: opam exec -- ./ocai benchmark test
       - run: opam exec -- ./ocai demo wasm
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

@@ -1,4 +1,7 @@
+(include consumer.dune)
+
 (executable
- (name ocai)
- (modes byte exe)
- (libraries compiler-libs.common unix))
+ (name bootstrap)
+ (modules bootstrap)
+ (modes byte)
+ (libraries unix))

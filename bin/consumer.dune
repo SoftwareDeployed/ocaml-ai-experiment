@@ -1,0 +1,11 @@
+(executable
+ (name ocai)
+ (modules ocai)
+ (modes byte exe)
+ (libraries compiler-libs.common unix))
+
+(executable
+ (name merlin_query)
+ (modules merlin_query)
+ (modes byte)
+ (libraries unix yojson))

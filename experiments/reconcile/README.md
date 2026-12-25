@@ -1,6 +1,6 @@
 # Prompt-to-working-build benchmark: invoice reconciliation
 
-Two fresh agents get the [same task](prompt.md): turn two CSV exports into an auditable allocation report. Each starts with the same [Dune project](starter), including readers, integer-cent money helpers and an empty entry point. Neither gets allocation logic, example solutions, a build cache or the [grader](grade.py). The only treatment is the usage skill and local CLI installed by `./ocai bootstrap`, plus the instruction to use them. This measures **adding a working CLI to an existing project**, not building a whole product from scratch.
+Two fresh agents get the [same task](prompt.md): turn two CSV exports into an auditable allocation report. Each starts with the same [Dune project](starter), including readers, integer-cent money helpers and an empty entry point. Neither gets allocation logic, example solutions, a build cache or the [grader](grade.ml). The only treatment is the usage skill and local CLI installed by `./ocai bootstrap`, plus the instruction to use them. This measures **adding a working CLI to an existing project**, not building a whole product from scratch.
 
 ## Try both implementations
 
@@ -25,7 +25,7 @@ UNAPPLIED,T2,,USD,1.00
 OPEN,,B,USD,35.50
 ```
 
-[Dune builds](dune) the two archived submissions from the original run’s pair 2 against the same readers. In `both` mode the launcher emits a single report only if both exit successfully and agree byte for byte. Agreement alone is not a correctness test; the [independent grader](grade.py) checks each submission separately. Running the finished apps is not a measurement of agent speed.
+[Dune builds](dune) the two archived submissions from the original run’s pair 2 against the same readers. In `both` mode the launcher emits a single report only if both exit successfully and agree byte for byte. Agreement alone is not a correctness test; the [independent grader](grade.ml) checks each submission separately. Running the finished apps is not a measurement of agent speed.
 
 ## Measured results
 
@@ -99,7 +99,7 @@ An earlier four-pair trial also passed all checks (0.913×, plain faster in all 
 
 ## Run
 
-Use a clean checkout, 64-bit OCaml 5.3, Dune 3.12+, Python 3.10+ and a POSIX host. Run in a disposable environment without personal data or unrelated credentials. **This runs agent commands and generated native executables.** Temporary directories separate the inputs but aren't a security sandbox. Restrict filesystem and network access externally; only the agent's model connection should be necessary.
+Use a clean checkout on a POSIX host with 64-bit OCaml 5.3 and Dune 3.12+. Run `opam install . --deps-only --with-test` for the OCaml dependencies (including Yojson, Mtime and Digestif). Run in a disposable environment without personal data or unrelated credentials. **This runs agent commands and generated native executables.** Temporary directories separate the inputs but aren't a security sandbox. Restrict filesystem and network access externally; only the agent's model connection should be necessary.
 
 From the repository root:
 
@@ -121,7 +121,7 @@ Alternatively use `-- /absolute/path/to/agent [arguments...]` in place of `--pi 
 
 ## Clean child sessions
 
-Each Pi attempt starts a **new process** in a fresh temporary project. The [runner](run.py) sends the task and one arm-specific access instruction over stdin. It never passes the operator's chat, a previous solution, or a grader response. Only the enhanced directory contains the usage skill and CLI. Both arms have the same built-in `read,bash,ls` tools; the enhanced agent reads its skill as a local file.
+Each Pi attempt starts a **new process** in a fresh temporary project. The [runner](run.ml) sends the task and one arm-specific access instruction over stdin. It never passes the operator's chat, a previous solution, or a grader response. Only the enhanced directory contains the usage skill and CLI. Both arms have the same built-in `read,bash,ls` tools; the enhanced agent reads its skill as a local file.
 
 The runner uses [Pi's ephemeral mode](https://docs.pi.dev/latest/sessions) with [context files, automatic skills, extensions and MCP disabled](https://docs.pi.dev/latest/cli). It removes parent session and Neovim variables. With Pi 1.11.0 it checks the [JSON events](https://docs.pi.dev/latest/json) for one [unparented session](https://docs.pi.dev/latest/session-format) in the expected directory, a new ID, the standard system sections, the allowed tools, and exactly the requested user message without follow-ups. A different system prompt (apart from the working directory) invalidates the attempt.
 
@@ -129,14 +129,18 @@ New Pi results store hashes of the session ID, system sections and full user req
 
 ## Replay saved results
 
+The four published comparisons predate the OCaml operator. [Replay](replay.ml) recognizes their two historical runner hashes and original grader hash and checks their seed-42 order. The [40 mixed batches](cases/batches.json) are frozen **inputs**, not expected answers. The [grader](grade.ml) computes reports from scratch, without linking the implementation under test. The [regression suite](test_benchmark.ml) checks the digest of every input and expected report against the pre-port oracle. The historical timing files and submissions are unchanged.
+
+New runs use OCaml's seeded random state for the first arm, then alternate. They fingerprint the runner and installed tooling together, and the grader and input batches together. Use the same checkout to replay those runs. For historical runs with seeds other than 0 or 42 use the [original checkout](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/a8312ac/experiments/reconcile).
+
 Run `./ocai benchmark replay /tmp/reconcile-run` to verify another complete run. Only use trusted directories: **replay executes the submitted code**. It checks the prompt, starter, runner, grader and source hashes before building, recomputes paired statistics, and regrades each program in a fresh directory with the Dune build cache disabled. It rejects incomplete pairs or missing sources rather than presenting a partial run as the archived result.
 
-The times are the original agent measurements, not how long it takes to rebuild existing code. The hashes check consistency, not the authenticity of the timing record. For the regression suite (including a sample-only submission that must fail), run `python3 -B experiments/reconcile/test_benchmark.py -v`. The benchmark commands are repository-only; `bootstrap` does not install them.
+The times are the original agent measurements, not how long it takes to rebuild existing code. The hashes check consistency, not the authenticity of the timing record. For the regression suite (including a sample-only submission that must fail), run `./ocai benchmark test`. The benchmark commands are repository-only; `bootstrap` does not install them.
 
 ## What counts
 
 1. Provisioning, bootstrap and the task-independent environment are outside the timer. Each project starts cold with the [Dune build cache disabled](https://dune.readthedocs.io/en/stable/reference/caches.html). Agents run sequentially so they don't compete for a local build slot.
-2. The [monotonic clock](https://docs.python.org/3/library/time.html#time.monotonic) starts immediately before starting the agent with the prompt. It includes CLI startup, inference, reading the skill, inspection, checks, source handoff, a **fresh** `dune build main.exe` and an exact run of the public example. Both arms get one submission. An agent that changes starting files, times out, fails to build or fails the sample is not a successful completion.
+2. The [monotonic clock](https://erratique.ch/software/mtime/doc/Mtime_clock/index.html) starts immediately before starting the agent with the prompt. It includes CLI startup, inference, reading the skill, inspection, checks, source handoff, a **fresh** `dune build main.exe` and an exact run of the public example. Both arms get one submission. An agent that changes starting files, times out, fails to build or fails the sample is not a successful completion.
 3. After the pair, independently rebuild both eligible submissions with the original starter, using opaque IDs. The grader gets only an executable. It compares exact stdout for 48 reports: the example, seven boundary cases and 40 deterministic mixed batches. They exercise duplicate IDs, partial payments, invalid references, cross-currency and customer mismatches, ordering, large amounts and empty files. This grading time is excluded. There is no credit for passing the example alone.
 4. `results.json` records order, source hashes, environment, handoff and elapsed seconds, each result and paired statistics. The runner keeps submissions as opaque `.ml` files, not model transcripts. `saved_s = plain − ocai`; `speedup = plain / ocai`. Only pairs where **both** pass get a ratio. Below 1 means the tools were slower. The median is over paired ratios, not a ratio of medians. The command exits nonzero if any pair is incomplete. Keep those failures in the report.
 
@@ -147,7 +151,7 @@ work=$(mktemp -d)
 cp -R experiments/reconcile/starter "$work/app"
 cp /tmp/reconcile-run/ID.ml "$work/app/main.ml"  # substitute the ID in results.json
 (cd "$work/app" && dune build main.exe)
-python3 -B experiments/reconcile/grade.py "$work/app/_build/default/main.exe"
+./ocai benchmark grade "$work/app/_build/default/main.exe"
 ```
 
 Freeze the runner, prompt, tool version, starter and grader before timing. Model latency, provider caching and machine load can still vary. Report pass counts alongside timing; do not infer a general speedup from one task.

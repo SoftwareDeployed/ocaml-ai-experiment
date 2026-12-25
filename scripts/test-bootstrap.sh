@@ -4,6 +4,12 @@ set -eu
 repo=$PWD
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# Neither installing nor running the customer CLI should invoke Python.
+mkdir "$work/block"
+printf '%s\n' '#!/bin/sh' 'echo "Unexpected Python invocation" >&2' 'exit 99' > "$work/block/python3"
+chmod +x "$work/block/python3"
+ln -s python3 "$work/block/python"
+export PATH="$work/block:$PATH"
 app="$work/other project"
 mkdir -p "$app/lib" "$app/.agents/skills/local"
 cd "$app"
@@ -30,6 +36,8 @@ test "$(./ocai map lib)" = 'Counter (lib/counter.mli)  val next'
 # A cold CLI lookup must not need a native link or build the user's app.
 test -f .agents/skills/ocai/_build/default/bin/ocai.bc
 test ! -f .agents/skills/ocai/_build/default/bin/ocai.exe
+test ! -f .agents/skills/ocai/_build/default/bin/merlin_query.bc
+test ! -e .agents/skills/ocai/merlin_query.py
 test ! -e _build
 test "$(./ocai show Counter.next)" = 'val next : int -> int'
 test "$(./ocai show Counter,Counter.next lib)" = '(* Counter: lib/counter.mli *)
@@ -49,7 +57,18 @@ test "$(./ocai type lib/counter.ml 1:5)" = 'int -> int'
 test "$(./ocai definition lib/run.ml 1:26)" = 'lib/counter.ml:1:4'
 refs=$(./ocai refs lib/counter.ml 1:5)
 printf '%s\n' "$refs" | grep -q '^lib/run.ml:'
-./ocai holes lib/counter.ml
+empty=$(./ocai holes lib/counter.ml)
+test -z "$empty"
+printf '(* é *) let x : int = _\r\n' > 'with hole.ml'
+holes=$(./ocai holes "$app/with hole.ml")
+test "$holes" = 'with hole.ml:1:23: int'
+for pos in 0:1 1:-1 1:25 3:0 1:1:1; do
+    status=0
+    ./ocai type 'with hole.ml' "$pos" 2>"$work/error" || status=$?
+    test "$status" -eq 2
+    grep -Eq 'position outside file|expected LINE:COL' "$work/error"
+done
+rm 'with hole.ml'
 ./ocai test
 ./ocai verify
 "$repo/ocai" bootstrap "$app"
@@ -71,6 +90,12 @@ mkdir "$work/linked" "$work/shared"
 ln -s "$work/shared" "$work/linked/.agents"
 reject "$work/linked"
 test ! -e "$work/linked/ocai" && test ! -e "$work/shared/skills"
+ln -s "$work/shared" "$work/project-link"
+reject "$work/project-link/"
+test ! -e "$work/shared/.agents"
+ln -s missing "$work/shared/ocai"
+reject "$work/shared"
+test ! -e "$work/shared/.agents"
 # The application fixture stays identical; only the enhanced arm gets tools.
 cd "$repo"
 TMPDIR="$work" sh experiments/prepare.sh >/dev/null

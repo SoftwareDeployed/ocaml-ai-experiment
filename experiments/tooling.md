@@ -1,8 +1,14 @@
 # Workflow improvements from real tasks
 
+## Removing the interpreter dependency
+
+Blocking the Python executable used to break both installation and benchmark startup. The [installer](../bin/bootstrap.ml) and [Merlin adapter](../bin/merlin_query.ml) now build as OCaml bytecode. Only the adapter needs Yojson. When forwarding a saved source file to Merlin, reset the file descriptor with [Unix.lseek](https://ocaml.org/manual/5.3/api/Unix.html): seeking inside a buffered channel left the inherited descriptor at EOF. The bootstrap test covers a project path with spaces, byte columns, CRLF, conflicts and all four queries with both interpreter names blocked.
+
+The [OCaml benchmark](reconcile/README.md#replay-saved-results) uses [Mtime](https://erratique.ch/software/mtime/doc/Mtime_clock/index.html) for elapsed time, [Unix](https://ocaml.org/manual/5.3/api/Unix.html) for child process groups and [Digestif](https://ocaml.org/p/digestif/latest/doc/README.html) for SHA-256. Compare the exact same 48 CSV input pairs and expected reports with `./ocai benchmark test`. Replaying a program confirms correctness, not a change in prompt-to-completion time.
+
 ## Invoice reconciliation: replaying the full comparison
 
-The initial archive had four timing pairs but only the two sources from pair 2. The six other submissions were recovered from the original run and matched their recorded hashes. [Replay](reconcile/replay.py) checks every entry before compiling in fresh directories with the [Dune build cache disabled](https://dune.readthedocs.io/en/stable/reference/caches.html). Run `./ocai benchmark replay` to verify the 384 reports and recompute the paired statistics. This cannot reproduce past model latency; use `./ocai benchmark run --help` for new trials.
+The initial archive had four timing pairs but only the two sources from pair 2. The six other submissions were recovered from the original run and matched their recorded hashes. [Replay](reconcile/replay.ml) checks every entry before compiling in fresh directories with the [Dune build cache disabled](https://dune.readthedocs.io/en/stable/reference/caches.html). Run `./ocai benchmark replay` to verify the 384 reports and recompute the paired statistics. This cannot reproduce past model latency; use `./ocai benchmark run --help` for new trials.
 
 ## Invoice reconciliation: cold interface lookups
 
@@ -20,7 +26,7 @@ We then [repeated four pairs](reconcile/README.md#after-batching-interface-looku
 
 ### Check every agent starts clean
 
-The earlier runner started fresh Pi processes but discarded the [session headers](https://docs.pi.dev/latest/json). A successful CLI call did not by itself show that no history was carried over. The [session audit](reconcile/README.md#clean-child-sessions) checks the directory, absence of a parent, unique session IDs, system sections, tools and exact initial prompt. Offline tests cover a fork, repeated ID, extra user turn, wrong project, changed prompt and injected skill. Verify with `python3 -B experiments/reconcile/test_benchmark.py -v`. This tests the observed Pi protocol, not filesystem isolation.
+The earlier runner started fresh Pi processes but discarded the [session headers](https://docs.pi.dev/latest/json). A successful CLI call did not by itself show that no history was carried over. The [session audit](reconcile/README.md#clean-child-sessions) checks the directory, absence of a parent, unique session IDs, system sections, tools and exact initial prompt. Offline tests cover a fork, repeated ID, extra user turn, wrong project, changed prompt and injected skill. Verify with `./ocai benchmark test`. This tests the observed Pi protocol, not filesystem isolation.
 
 ## WebAssembly pilot: look up a module, not a library
 

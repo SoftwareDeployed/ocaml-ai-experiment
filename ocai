@@ -8,6 +8,8 @@ usage() {
         '  bootstrap PROJECT         Install the standalone CLI and usage skill' \
         '  benchmark replay [DIR]    Rebuild and grade saved invoice trials offline' \
         '  benchmark run ARGS...     Time new plain vs ocai trials (see run --help)' \
+        '  benchmark grade EXE       Check a compiled invoice implementation' \
+        '  benchmark test            Run offline benchmark regressions' \
         '  map [DIR]                 List public symbols declared in .mli files' \
         '  show QUERY[,QUERY...] [DIR]  Show modules or Module.symbol declarations' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
@@ -27,15 +29,19 @@ case ${1:-help} in
     help|-h|--help) usage; exit 0 ;;
     bootstrap)
         [ "$#" -eq 2 ] && [ -n "$2" ] || { usage >&2; exit 2; }
-        exec python3 "$(dirname "$0")/scripts/bootstrap.py" "$2" ;;
+        repo=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+        exec dune exec --no-print-directory --root "$repo" ./bin/bootstrap.bc -- "$repo" "$2" ;;
     benchmark)
         shift
         case ${1:-help} in
-            replay) shift; exec python3 -B experiments/reconcile/replay.py "$@" ;;
-            run) shift; exec python3 -B experiments/reconcile/run.py "$@" ;;
+            run|replay|grade) target=benchmark ;;
+            test) shift; target=test_benchmark ;;
             help|-h|--help) usage; exit 0 ;;
             *) usage >&2; exit 2 ;;
-        esac ;;
+        esac
+        exe=experiments/reconcile/$target.exe
+        dune build "$exe"
+        exec "${DUNE_BUILD_DIR:-_build}/default/$exe" "$@" ;;
     map|show) exec dune exec bin/ocai.exe -- "$@" ;;
     type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
     holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
@@ -60,7 +66,7 @@ case ${1:-help} in
 esac
 
 case $1 in
-    type|definition|refs|holes) exec python3 scripts/merlin_query.py "$@" ;;
+    type|definition|refs|holes) exec dune exec --no-print-directory ./bin/merlin_query.bc -- "$@" ;;
     check) exec dune build @check ;;
     verify) dune build @all && exec dune runtest ;;
     selftest) exec sh scripts/selftest.sh ;;

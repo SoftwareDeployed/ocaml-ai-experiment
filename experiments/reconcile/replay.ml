@@ -1,0 +1,122 @@
+open Common
+
+(* Both pre-port runners used the same oracle and order generator. Never
+   attribute a session audit to the first version. *)
+let legacy = "959a902d11e551c1eccbc31832cb727b961884f66e25dc4967c4c9b342ab9fcb"
+let audited = "61b75de8d51b98ef1de3070c06b160971bf164381a8c69d3aac9eee9b69755e2"
+let old_grader = "c19da94764ea88cf8ec2b21d5bae61a34cbae862a87ef1c8e0999cd255914de6"
+
+let verify_historical_oracle () =
+  (* Each case is invoice CSV, payment CSV and expected output, separated
+     and terminated by NUL. The digest was recorded before the migration. *)
+  let bytes = Grade.cases () |> List.map (fun ((a,b) as case) ->
+      let x,y = Grade.inputs case in String.concat "\000" [x; y; Grade.report a b; ""]) in
+  require (digest (String.concat "" bytes) =
+           "d8b32237db64fc379fa71e7b65b936c275899d754e1ff385fdbbdba8f8648195")
+    "historical grading corpus changed"
+
+let is_hex len s =
+  String.length s = len &&
+  String.for_all (function '0'..'9' | 'a'..'f' -> true | _ -> false) s
+
+let verify_inputs record =
+  let hash = string "runner_sha256" record in
+  let seed = J.member "seed" record |> J.to_int in
+  let first, grader =
+    if hash = legacy || hash = audited then (
+      verify_historical_oracle ();
+      (* Preserve both the old default and the published seed without
+         embedding a second language's random number generator. *)
+      let first = match seed with
+        | 42 -> 0 | 0 -> 1
+        | _ -> failwith "use the original checkout for other historical seeds"
+      in
+      first, old_grader)
+    else (
+      require (hash = Run.runner_hash ()) "runner hash mismatch; use the original checkout";
+      first_arm seed, Run.grader_hash ())
+  in
+  require (string "grader_sha256" record = grader) "grader hash mismatch";
+  require (digest (prompt ()) = string "prompt_sha256" record) "prompt hash mismatch";
+  require (Json.equal (snapshot starter) (J.member "starter" record)) "starter files changed";
+  first, hash <> legacy
+
+let verify_source folder seen row =
+  let id = string "id" row in
+  if not (Filename.check_suffix id ".ml" && is_hex 12 (Filename.chop_suffix id ".ml"))
+     || Hashtbl.mem seen id then fail "invalid submission ID: %s" id;
+  Hashtbl.add seen id ();
+  let path = folder / id in
+  (match Unix.lstat path with
+   | {st_kind = Unix.S_REG; _} -> ()
+   | _ | exception Unix.Unix_error _ -> fail "missing submission or symlink: %s" id);
+  if digest (read path) <> string "source_sha256" row then fail "source hash mismatch: %s" id
+
+(* Validate every row, fingerprint, statistic and source before running code. *)
+let validate folder record =
+  let first, audit = verify_inputs record in
+  let pairs = J.member "pairs" record |> J.to_list in
+  require (pairs <> []) "no recorded pairs";
+  let model = J.member "pi" record |> J.to_string_option in
+  let sessions = Hashtbl.create 8 and ids = Hashtbl.create 8 in
+  let check_row i pair arm =
+    let row = J.member arm pair in
+    let reject fmt = Printf.ksprintf (fun msg -> fail "pair %d %s: %s" (i+1) arm msg) fmt in
+    if not (passed row) then reject "incomplete run (%s)" (string "status" row);
+    let t = elapsed row and handoff = number "handoff_s" row in
+    if not (0. <= handoff && handoff <= t && t > 0. && Float.is_finite t
+            && t <= number "timeout_s" record) then reject "invalid elapsed time";
+    let evidence = J.member "session_sha256" row in
+    let no_evidence = evidence = `Null && J.member "system_sha256" record = `Null
+        && J.member "system_sha256" row = `Null && J.member "request_sha256" row = `Null in
+    match model with
+    | None ->
+        if not no_evidence || J.member "model" row <> `Null then reject "missing Pi model"
+    | Some name ->
+        let expected = if arm = "plain" then [] else [ "map"; "show"; "skill" ] in
+        if string "model" row <> name || J.member "workflow" row <> strings expected then
+          reject "model or workflow mismatch";
+        if not audit then require no_evidence "unexpected context audit for legacy runner"
+        else (
+          let key = J.to_string evidence in
+          if not (is_hex 64 key) || Hashtbl.mem sessions key then reject "missing or reused session";
+          Hashtbl.add sessions key ();
+          let system = string "system_sha256" record in
+          let request = request_for (prompt ()) arm |> String.trim |> digest in
+          if not (is_hex 64 system) || string "system_sha256" row <> system
+             || string "request_sha256" row <> request then reject "context mismatch")
+  in
+  List.iteri (fun i pair ->
+      if J.member "order" pair <> strings (order first i) then fail "pair %d: invalid run order" (i+1);
+      List.iter (check_row i pair) arms;
+      List.iter (fun (key, expected) ->
+          if J.member key pair <> expected then fail "pair %d: pair statistics mismatch" (i+1))
+        (pair_stats pair)) pairs;
+  let stats = summary pairs in
+  require (Json.equal stats (J.member "summary" record)) "summary mismatch";
+  List.iter (fun p -> List.iter (fun arm -> verify_source folder ids (J.member arm p)) arms) pairs;
+  pairs, stats, Hashtbl.length sessions
+
+let replay folder =
+  let record = Json.from_file (folder / "results.json") in
+  let pairs, stats, sessions = validate folder record in
+  if sessions > 0 then
+    Printf.printf "Verified %d distinct session fingerprints and matching prompts.\n" sessions;
+  print_endline "Rebuilding submissions. Times below are from the original agent runs.";
+  List.iteri (fun i p ->
+      List.iter (fun arm ->
+          let row = J.member arm p in
+          let id = string "id" row in
+          let result = Run.rebuild (folder / id) (string "source_sha256" row) in
+          if string "status" row <> result then fail "pair %d %s: replay failed" (i+1) arm;
+          Printf.printf "%d  %-5s  %s  %.3f s  %s\n%!" (i+1) arm id (elapsed row) result)
+        arms) pairs;
+  let n = List.length pairs in
+  Printf.printf "%d/%d comparable pairs; median speedup (plain / ocai): %.4fx\n"
+    n n (number "median_speedup" stats);
+  let saved = median (List.map (number "saved_s") pairs) in
+  let delta =
+    if saved = 0. then "no change"
+    else Printf.sprintf "%.2f s %s" (abs_float saved) (if saved < 0. then "longer" else "shorter")
+  in
+  Printf.printf "Median paired difference with ocai: %s\n" delta

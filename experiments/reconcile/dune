@@ -1,4 +1,4 @@
-(data_only_dirs starter pilot batched no-ide audited sample)
+(data_only_dirs starter pilot batched no-ide audited ocaml sample cases)
 
 ; Compile the two different algorithms from pilot pair 2, not copies maintained
 ; by hand. Keep all generated .ml files in the build directory.
@@ -9,4 +9,17 @@
 (rule (action (copy pilot/d9d2194fd43f.ml with_ocai.ml)))
 
 (executables
- (names plain with_ocai))
+ (names plain with_ocai)
+ (modules plain with_ocai feed money))
+
+; Never link starter code or a submitted implementation into the operator.
+(library
+ (name operator)
+ (wrapped false)
+ (modules common process pi_session grade run replay)
+ (libraries unix str yojson mtime.clock digestif.ocaml))
+
+(executables
+ (names benchmark test_benchmark)
+ (modules benchmark test_benchmark)
+ (libraries operator))

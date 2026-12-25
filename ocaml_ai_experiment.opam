@@ -8,6 +8,9 @@ dev-repo: "git+https://github.com/SoftwareDeployed/ocaml-ai-experiment.git"
 depends: [
   "ocaml" {>= "5.3" & < "5.4"}
   "dune" {>= "3.12"}
+  "yojson" {>= "2.0"}
+  "digestif" {>= "1.2"}
+  "mtime" {>= "2.0"}
   "qcheck" {with-test}
 ]
 build: [

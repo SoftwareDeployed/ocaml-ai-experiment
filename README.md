@@ -6,7 +6,7 @@ The primary metric is elapsed time from prompt to a working submission that pass
 
 ## Add the tools to another project
 
-From this checkout, with Python 3 available:
+From this checkout, with OCaml 5.3 and Dune 3.12+ on `PATH`:
 
 ```sh
 ./ocai bootstrap /path/to/my-project
@@ -18,7 +18,7 @@ cd /path/to/my-project
 
 This installs a local `./ocai` and one [usage-only skill](consumer/SKILL.md) with its support files under `.agents/skills/ocai/`. It leaves `AGENTS.md`, build files and other skills alone. It does **not** install the self-improvement instructions, demos or experiment. Rerunning it is safe with identical files; conflicting files and symlinked skill directories are rejected. No dependency installs or global configuration changes are made.
 
-`map` and `show` run the [OCaml interface parser](bin/ocai.ml) with OCaml 5.3 and Dune 3.12+. `type`, `definition`, `refs` and `holes` use the installed [Python adapter](scripts/merlin_query.py) to call Merlin and format its JSON responses. `refs` also needs `ocaml-index`. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
+`map` and `show` use the [OCaml interface parser](bin/ocai.ml). For `type`, `definition`, `refs` and `holes`, install `merlin` and `yojson` in the same switch. The [OCaml adapter](bin/merlin_query.ml) runs Merlin and formats its JSON responses. `refs` also needs `ocaml-index`. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
 
 ## Try it in this repository
 
@@ -38,16 +38,16 @@ opam install . --deps-only --with-test
 
 `map` lists top-level names in `.mli` files. `show` prints a module interface or the declaration containing one name. To inspect several at once, run `./ocai show User,User_service.register example/lib`. Batch queries share a directory scan and label each result with its source file. A missing or ambiguous name fails the whole batch. Both use the OCaml parser, not regular expressions. They don't infer signatures from `.ml`, expand includes, or resolve dependencies. Pass a directory to narrow the search when modules share a name.
 
-`check` runs `dune build @check`. `test` runs the example tests, including a seeded QCheck property. `verify` builds all targets and runs the full suite, including the CLI's Cram tests. These commands use Dune's normal cache; `test` selects a directory, not tests affected by an edit.
+`check` runs `dune build @check`. `test` runs the example tests, including a seeded QCheck property. `verify` builds the active profile and runs Dune tests, including the CLI’s Cram tests. `./ocai benchmark test` runs the separate offline benchmark suite. These commands use Dune's normal cache; `test` selects a directory, not tests affected by an edit.
 
 ## Use the AI workflow
 
 [AGENTS.md](AGENTS.md) defines the working agreement for agents and subagents. The [development skill](skills/ocai/SKILL.md) and [tooling improvement skill](skills/ocai-improve/SKILL.md) are discoverable through `.agents/skills`. When a tool falls short, reproduce the problem, research relevant upstream changes when allowed, add a regression check and replay the task. [Tooling notes](experiments/tooling.md) record examples and limitations.
 
-For compiler-backed queries and workflow checks, add Python 3, a C compiler and the following opam packages to the 5.3 switch:
+For compiler-backed queries and workflow checks, add a C compiler and the following opam packages to the 5.3 switch:
 
 ```sh
-opam install merlin ocaml-index js_of_ocaml
+opam install merlin ocaml-index yojson js_of_ocaml
 ./ocai check
 ./ocai type example/lib/user_service.ml 35:22
 ./ocai definition example/lib/user_service.ml 35:22
@@ -101,10 +101,9 @@ The browser target needs Binaryen 119+ on `PATH` (tested with 134.a), [wasm_of_o
 ```sh
 opam install wasm_of_ocaml-compiler.6.5.0
 ./ocai demo wasm
-python3 -m http.server 8080 --bind 127.0.0.1 --directory demos/dist/web
 ```
 
-Open <http://127.0.0.1:8080/>. The JavaScript loader and `.wasm` assets must be served together. Native targets use separate switches; activate the matching compiler before invoking the build command. See [Android setup](demos/android/README.md) and [Apple setup](demos/apple/README.md).
+Serve `demos/dist/web/` with a local static HTTP server, for example on <http://127.0.0.1:8080/>. Serve the JavaScript loader and `.wasm` assets together with the `application/wasm` MIME type for Wasm. Native targets use separate switches; activate the matching compiler before invoking the build command. See [Android setup](demos/android/README.md) and [Apple setup](demos/apple/README.md).
 
 | Command | Output under `demos/dist/` | Target |
 | --- | --- | --- |
@@ -130,10 +129,11 @@ The [invoice reconciliation benchmark](experiments/reconcile/README.md) times tw
 ```sh
 ./ocai benchmark replay experiments/reconcile/audited  # fresh-session run, offline
 ./ocai benchmark replay                               # original run, offline
+./ocai benchmark test                                 # offline regressions, all four archives
 ./ocai benchmark run --help                           # configure new timed pairs
 ```
 
-The benchmark runner, grader and replay use Python 3.10+ and are not installed by `bootstrap`. The submitted programs are OCaml. Setup and independent grading are outside the timer. Replay checks the recorded inputs and statistics; it does not measure new agent times.
+The [runner](experiments/reconcile/run.ml), [grader](experiments/reconcile/grade.ml), [replay](experiments/reconcile/replay.ml) and [tests](experiments/reconcile/test_benchmark.ml) are OCaml. They use Yojson, Mtime and Digestif from the project dependencies and are not installed by `bootstrap`. Setup and independent grading are outside the timer. Replay checks the recorded inputs and statistics; it does not measure new agent times.
 
 The [direct-edit reruns](experiments/direct-edits/README.md) also tested registration and WebAssembly without Neovim. All eight submissions built and passed independent checks.
 

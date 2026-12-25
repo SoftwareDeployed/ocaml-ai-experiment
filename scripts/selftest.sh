@@ -1,7 +1,7 @@
 #!/bin/sh
 # End-to-end checks of the agent-facing commands, not only their backends.
 set -eu
-for tool in dune ocamlmerlin ocaml-index python3; do
+for tool in dune ocamlmerlin ocaml-index; do
     command -v "$tool" >/dev/null || { echo "Missing $tool (see README.md)" >&2; exit 1; }
 done
 for skill in ocai ocai-improve; do
