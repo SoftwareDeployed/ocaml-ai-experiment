@@ -29,7 +29,37 @@ OPEN,,B,USD,35.50
 
 ## Measured results
 
-**Neither version of the tooling reduced time to a working program.** All 16 submissions passed all 48 reports. Plain OCaml recorded the shorter time in every pair, though one difference was only 3 ms. The two runs below used the same prompt, starter, runner, grader, model, toolchain, seed, order and 240-second limit. Times include compiling and running the public example. The speedup is the median of plain time divided by enhanced time within each pair.
+**The tools did not reduce median time to a working program in any of the four runs.** All 32 submissions passed 48 reports each. The runs used the same prompt, starter, grader, model, toolchain, seed, order and 240-second limit. Times include compiling and running the public example. Speedup is the median of plain time divided by enhanced time within each pair; below 1 means the tools took longer.
+
+### Verified fresh sessions
+
+With the [audited runner](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/cbafa3caea6d5db240f37cc61c43cce7fae39778/experiments/reconcile), all eight Pi processes had distinct session fingerprints, the same system instructions except for the working directory, and one expected request apiece. The agent-facing tools were identical to the previous two runs. The [session checks](#clean-child-sessions) run before the build and count toward elapsed time for both arms.
+
+| Pair | First | Plain | Skill + ocai | Extra time with ocai | Calls, plain / ocai |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | plain | [24.995 s](audited/02741330638a.ml) | [27.279 s](audited/23dacb016201.ml) | 2.284 s | 7 / 7 |
+| 2 | ocai | [23.900 s](audited/55ae13b595e9.ml) | [28.318 s](audited/ad5b3095813c.ml) | 4.418 s | 7 / 6 |
+| 3 | plain | [23.917 s](audited/99430e3316ca.ml) | [27.465 s](audited/b07e8954f5f8.ml) | 3.548 s | 7 / 7 |
+| 4 | ocai | [23.670 s](audited/1307e97613e8.ml) | [26.609 s](audited/dd12945e553a.ml) | 2.939 s | 7 / 6 |
+
+[Raw results](audited/results.json) · [All eight programs](audited)
+
+Median elapsed time was **23.91 s plain vs 27.37 s with ocai**. The median of the four differences was **3.24 s longer** with ocai (**0.880×**), not the difference between the two medians. Plain was faster before compilation in every pair.
+
+### No-editor repeat before adding session checks
+
+We first repeated the [batched run](#after-batching-interface-lookups) from the same commit with Neovim and Pi IDE variables removed. The existing runner already used fresh Pi processes with extensions disabled. It did not keep session fingerprints. This is a repeat, **not** a controlled measurement of Neovim overhead.
+
+| Pair | First | Plain | Skill + ocai | Extra time with ocai | Calls, plain / ocai |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | plain | [24.831 s](no-ide/22d53e5f682f.ml) | [27.597 s](no-ide/23efbb549b76.ml) | 2.766 s | 7 / 3 |
+| 2 | ocai | [23.739 s](no-ide/c3f06074d462.ml) | [23.007 s](no-ide/e3ca143bbf8f.ml) | -0.732 s | 7 / 2 |
+| 3 | plain | [24.160 s](no-ide/d26e265a30c2.ml) | [25.368 s](no-ide/c54c1e0be27e.ml) | 1.208 s | 7 / 5 |
+| 4 | ocai | [23.109 s](no-ide/594327026332.ml) | [24.545 s](no-ide/d2a49c7bf944.ml) | 1.436 s | 7 / 3 |
+
+[Raw results](no-ide/results.json) · [All eight programs](no-ide)
+
+The tools were faster in pair 2 but took a median **1.32 s longer** across the four pairs (**0.947×**). Both no-editor runs are reported separately; neither agent edited files in this task.
 
 ### After batching interface lookups
 
@@ -77,6 +107,8 @@ From the repository root:
 # No model calls: each command rebuilds eight programs and checks 384 reports.
 ./ocai benchmark replay                               # original tooling
 ./ocai benchmark replay experiments/reconcile/batched  # revised tooling
+./ocai benchmark replay experiments/reconcile/no-ide   # same runner without IDE variables
+./ocai benchmark replay experiments/reconcile/audited  # verified child sessions
 
 # Real runs: supply a provider/model already configured in Pi.
 ./ocai benchmark run --out /tmp/reconcile-run \
@@ -86,6 +118,14 @@ From the repository root:
 Choose a **new** output directory outside the starting project. This command makes eight independent model sessions; the default is one pair. Each receives the same time allowance. The seed picks the first arm, then the order alternates to balance run order. Pi uses fresh sessions, medium reasoning, no workspace instructions, extension or skill discovery, and the same read, shell and directory tools. Only the enhanced project has a local skill; the runner checks the Pi events for a successful skill read, `./ocai map` and `./ocai show`. These are usage checks, not enforcement against an adversarial agent.
 
 Alternatively use `-- /absolute/path/to/agent [arguments...]` in place of `--pi ...`. The runner sends the task via stdin, sets the working directory to the disposable project and expects just the complete `main.ml` on stdout (raw or a single OCaml fence). Use a fresh agent with the same model, permissions and settings on every invocation. For this adapter the operator must audit tool use separately. Do not put secrets on the command line.
+
+## Clean child sessions
+
+Each Pi attempt starts a **new process** in a fresh temporary project. The [runner](run.py) sends the task and one arm-specific access instruction over stdin. It never passes the operator's chat, a previous solution, or a grader response. Only the enhanced directory contains the usage skill and CLI. Both arms have the same built-in `read,bash,ls` tools; the enhanced agent reads its skill as a local file.
+
+The runner uses [Pi's ephemeral mode](https://docs.pi.dev/latest/sessions) with [context files, automatic skills, extensions and MCP disabled](https://docs.pi.dev/latest/cli). It removes parent session and Neovim variables. With Pi 1.11.0 it checks the [JSON events](https://docs.pi.dev/latest/json) for one [unparented session](https://docs.pi.dev/latest/session-format) in the expected directory, a new ID, the standard system sections, the allowed tools, and exactly the requested user message without follow-ups. A different system prompt (apart from the working directory) invalidates the attempt.
+
+New Pi results store hashes of the session ID, system sections and full user request, not transcripts, paths or raw session IDs. Replay checks distinct IDs and matching hashes; it cannot prove what a remote model saw. Fresh sessions don't disable provider-side prefix caching or create an OS sandbox. The [pilot](pilot), [batched](batched) and [no-IDE](no-ide) records predate these checks. Replay accepts their exact historical runner hash and checks the original inputs, scores and sources without claiming a session audit.
 
 ## Replay saved results
 

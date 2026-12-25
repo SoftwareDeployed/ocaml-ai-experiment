@@ -9,6 +9,7 @@ import time
 import unittest
 
 import grade
+import replay
 import run
 
 
@@ -128,7 +129,10 @@ class Benchmark(unittest.TestCase):
         self.assertEqual(data["summary"]["comparable_pairs"], 0)
 
     def test_recorded_implementations(self):
-        for name, ratio, delta in [("pilot", "0.8755x", "3.35 s"), ("batched", "0.8830x", "3.34 s")]:
+        for name, ratio, delta in [("pilot", "0.8755x", "3.35 s"),
+                                   ("batched", "0.8830x", "3.34 s"),
+                                   ("no-ide", "0.9469x", "1.32 s"),
+                                   ("audited", "0.8802x", "3.24 s")]:
             with self.subTest(archive=name):
                 folder = run.HERE / name
                 before = run.snapshot(folder)
@@ -141,7 +145,25 @@ class Benchmark(unittest.TestCase):
                 self.assertIn("4/4 comparable pairs", p.stdout)
                 self.assertIn(ratio, p.stdout)
                 self.assertIn(delta + " longer", p.stdout)
+                self.assertEqual("8 distinct session fingerprints" in p.stdout, name == "audited")
                 self.assertEqual(before, run.snapshot(folder))
+
+    def test_replay_checks_session_evidence(self):
+        folder = run.HERE / "audited"
+        original = json.loads((folder / "results.json").read_text())
+        self.assertEqual(original["runner_sha256"], run.digest((run.HERE / "run.py").read_bytes()))
+        first = original["pairs"][0]["plain"]
+        for field, value in [("session_sha256", first["session_sha256"]),
+                             ("system_sha256", "0" * 64),
+                             ("request_sha256", first["request_sha256"])]:
+            with self.subTest(field=field):
+                data = json.loads((folder / "results.json").read_text())
+                data["pairs"][0]["ocai"][field] = value
+                with self.assertRaisesRegex(ValueError, "reused session|context mismatch"):
+                    replay.validate(folder, data)
+        original["runner_sha256"] = replay.LEGACY_RUNNER
+        with self.assertRaisesRegex(ValueError, "unexpected context audit"):
+            replay.validate(folder, original)
 
     def test_same_benchmark_conditions(self):
         def conditions(name):
@@ -150,7 +172,14 @@ class Benchmark(unittest.TestCase):
             record["order"] = [pair["order"] for pair in record.pop("pairs")]
             return record
 
-        self.assertEqual(conditions("pilot"), conditions("batched"))
+        original = conditions("pilot")
+        self.assertEqual(original, conditions("batched"))
+        self.assertEqual(original, conditions("no-ide"))
+        audited = conditions("audited")
+        # Only the new runner records the common system context.
+        self.assertTrue(audited.pop("system_sha256"))
+        self.assertNotEqual(original.pop("runner_sha256"), audited.pop("runner_sha256"))
+        self.assertEqual(original, audited)
 
     def test_replay_rejects_bad_evidence(self):
         pilot = run.HERE / "pilot"

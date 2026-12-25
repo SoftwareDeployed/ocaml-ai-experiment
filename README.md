@@ -125,11 +125,11 @@ The launcher finds Device Hub (Xcode 27) or Simulator (earlier Xcodes), boots an
 
 ## Run a comparison
 
-The [invoice reconciliation benchmark](experiments/reconcile/README.md) times two fresh agents implementing the same OCaml CLI with and without the tooling. It builds each submission, runs a public example and checks 48 reports independently. [Both runs](experiments/reconcile/README.md#measured-results) passed all 768 checks across 16 programs. Neither showed a speedup. In four pairs the [original tooling](experiments/reconcile/pilot) took a median 3.35 seconds longer per pair. In four fresh pairs the [revised tooling](experiments/reconcile/batched) took 3.34 seconds longer, despite using 18 tool calls versus 28 for plain OCaml.
+The [invoice reconciliation benchmark](experiments/reconcile/README.md) times two fresh agents implementing the same OCaml CLI with and without the tooling. It builds each submission, runs a public example and checks 48 reports independently. The [latest four pairs](experiments/reconcile/README.md#verified-fresh-sessions) used eight verified, independent Pi sessions. All eight programs passed, but the tooling took a median **3.24 seconds longer** per pair. The [earlier runs](experiments/reconcile/README.md#measured-results) are also available.
 
 ```sh
+./ocai benchmark replay experiments/reconcile/audited  # fresh-session run, offline
 ./ocai benchmark replay                               # original run, offline
-./ocai benchmark replay experiments/reconcile/batched  # revised tooling, offline
 ./ocai benchmark run --help                           # configure new timed pairs
 ```
 

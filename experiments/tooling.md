@@ -18,6 +18,10 @@ In six alternating cold pairs against [db2fc57](https://github.com/SoftwareDeplo
 
 We then [repeated four pairs](reconcile/README.md#after-batching-interface-lookups) with the same model, prompt, seed, timeout, runner and grader. The enhanced agents made 18 calls instead of 23 in the original run, but the median paired penalty was effectively unchanged (3.34 s versus 3.35 s). This result does not support spending more effort on parser startup alone. To regrade the second run: `./ocai benchmark replay experiments/reconcile/batched`.
 
+### Check every agent starts clean
+
+The earlier runner started fresh Pi processes but discarded the [session headers](https://docs.pi.dev/latest/json). A successful CLI call did not by itself show that no history was carried over. The [session audit](reconcile/README.md#clean-child-sessions) checks the directory, absence of a parent, unique session IDs, system sections, tools and exact initial prompt. Offline tests cover a fork, repeated ID, extra user turn, wrong project, changed prompt and injected skill. Verify with `python3 -B experiments/reconcile/test_benchmark.py -v`. This tests the observed Pi protocol, not filesystem isolation.
+
 ## WebAssembly pilot: look up a module, not a library
 
 Both enhanced agents ran `./ocai show Transit demos/core` and got `unknown module`. The [Dune library](https://dune.readthedocs.io/en/latest/reference/dune/library.html) is named `transit`, but `(wrapped false)` exposes Network, Router and Trip directly in the trial. On the frozen snapshot, `ocamlobjinfo` confirmed those three units. `./ocai map demos/core` listed them and `./ocai show Router.shortest demos/core` returned the signature. Both skills now point agents to names from `map`. The bootstrap regression checks an unwrapped library whose name differs from its module.

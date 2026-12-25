@@ -1,0 +1,98 @@
+type outstanding = {
+  invoice : Feed.invoice;
+  mutable balance : Money.t;
+}
+
+let emit kind transaction invoice currency amount =
+  Printf.printf "%s,%s,%s,%s,%s\n"
+    kind transaction invoice currency (Money.format amount)
+
+let compare_due a b =
+  let c = String.compare a.invoice.due b.invoice.due in
+  if c <> 0 then c
+  else String.compare a.invoice.number b.invoice.number
+
+let () =
+  let invoices =
+    Feed.invoices Sys.argv.(1)
+    |> List.map (fun (invoice : Feed.invoice) ->
+           { invoice; balance = invoice.amount })
+  in
+  let payments = Feed.payments Sys.argv.(2) in
+  let by_number = Hashtbl.create 64 in
+  let groups = Hashtbl.create 64 in
+  let seen = Hashtbl.create 64 in
+
+  List.iter
+    (fun entry ->
+      let inv = entry.invoice in
+      Hashtbl.add by_number inv.number entry;
+      let key = (inv.customer, inv.currency) in
+      let entries =
+        match Hashtbl.find_opt groups key with
+        | Some entries -> entries
+        | None -> []
+      in
+      Hashtbl.replace groups key (entry :: entries))
+    invoices;
+
+  Hashtbl.filter_map_inplace
+    (fun _ entries -> Some (List.sort compare_due entries))
+    groups;
+
+  print_endline "kind,transaction,invoice,currency,amount";
+
+  List.iter
+    (fun (p : Feed.payment) ->
+      if Hashtbl.mem seen p.tx then
+        emit "DUPLICATE" p.tx "" p.currency p.amount
+      else begin
+        Hashtbl.add seen p.tx ();
+        let remaining = ref p.amount in
+
+        let apply entry =
+          let amount = min !remaining entry.balance in
+          if amount > 0 then begin
+            entry.balance <- entry.balance - amount;
+            remaining := !remaining - amount;
+            emit "APPLY" p.tx entry.invoice.number p.currency amount
+          end
+        in
+
+        (match p.reference with
+         | Some number ->
+             (match Hashtbl.find_opt by_number number with
+              | Some entry
+                when entry.invoice.customer = p.payer
+                     && entry.invoice.currency = p.currency ->
+                  apply entry
+              | _ -> ())
+         | None ->
+             let key = (p.payer, p.currency) in
+             let rec allocate entries =
+               match entries with
+               | [] -> []
+               | entry :: rest ->
+                   if !remaining = 0 then entries
+                   else begin
+                     apply entry;
+                     if entry.balance = 0 then allocate rest
+                     else entries
+                   end
+             in
+             (match Hashtbl.find_opt groups key with
+              | Some entries ->
+                  Hashtbl.replace groups key (allocate entries)
+              | None -> ()));
+
+        if !remaining > 0 then
+          emit "UNAPPLIED" p.tx "" p.currency !remaining
+      end)
+    payments;
+
+  List.iter
+    (fun entry ->
+      if entry.balance > 0 then
+        emit "OPEN" "" entry.invoice.number
+          entry.invoice.currency entry.balance)
+    invoices

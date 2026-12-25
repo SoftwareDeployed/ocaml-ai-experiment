@@ -16,4 +16,4 @@ Give every worker its owned paths, the relevant skill paths, the toolchain/profi
 
 ## Controlled experiments
 
-The deliberately unaided control is the sole workflow exception. Follow [the protocol](experiments/README.md) in isolated snapshots. Exclude these instructions, skill discovery links, results and grading material from the baseline. Freeze the workflow and tools for both arms before a trial; improve them **between** pairs, never during one.
+The deliberately unaided control is the sole workflow exception. Follow [the protocol](experiments/README.md) in isolated snapshots. Run each timed attempt in a new child agent, never the coordinating conversation or a resumed or forked session. Pass only the frozen prompt, shared protocol and arm-specific tool access. Exclude these instructions, skill discovery links, results and grading material from the baseline. Freeze the workflow and tools for both arms before a trial; improve them **between** pairs, never during one.
