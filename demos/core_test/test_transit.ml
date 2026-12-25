@@ -55,6 +55,39 @@ let () =
   assert (Planner.plan (-1) 0 false = error);
   assert (Planner.plan 0 size true = error)
 
+(* Native menus dispatch a semantic selection, not a synthetic pixel tap. *)
+let () =
+  let open Trip in
+  let trip = initial |> update Toggle_step_free |> update Swap in
+  assert (trip.origin = 7 && trip.dest = 0 && trip.step_free);
+  assert (duration (route trip) = 14);
+  assert (update (From (-1)) trip = trip && update (To size) trip = trip);
+  let distances = oracle true in
+  for i = 0 to size - 1 do
+    for j = 0 to size - 1 do
+      let selected = trip |> update (From i) |> update (To j) in
+      assert (selected.origin = i && selected.dest = j && selected.step_free);
+      assert (duration (route selected) = distances.(i).(j))
+    done
+  done
+
+let () =
+  let open Apple_screen in
+  let first = view ~compact:false Trip.initial in
+  assert (first.options = Array.of_list stops && first.duration = "12 min");
+  assert (first.controls = [|
+    [| Picker (Origin, "From", 0); Button (Reverse, "Swap stations", "arrow.left.arrow.right");
+       Picker (Destination, "To", 7) |]; [| Toggle (Accessible, "Step-free only", false) |] |]);
+  let accessible = dispatch Accessible 1 Trip.initial in
+  assert (dispatch Accessible 1 accessible = accessible);
+  let phone = view ~compact:true accessible in
+  assert (phone.duration = "14 min" && phone.description = Trip.summary accessible);
+  assert (Array.map (fun row -> row.station) phone.rows = [|"Museum"; "Library"; "Stadium"; "Summit"|]);
+  let active = Array.to_list phone.links |> List.filter (fun link -> link.rgb >= 0) in
+  assert (List.map (fun link -> link.dst) active = [2; 5; 6; 7]);
+  let same = accessible |> dispatch Reverse 0 |> dispatch Origin 0 |> view ~compact:false in
+  assert (same.rows = [||] && same.duration = "0 min" && same.stations.(0).terminal)
+
 (* Use the same hit targets as the bridge's accessible buttons. *)
 let press label screen =
   match List.find_opt (fun (l, _, _, _, _) -> l = label) (Switchyard.controls screen) with
@@ -74,6 +107,7 @@ let () =
   let accessible = press "Step-free only" initial in
   assert (summary accessible =
     "Harbor to Museum to Library to Stadium to Summit. 14 minutes. Step-free");
+  assert (summary accessible = Trip.summary (Trip.update Toggle_step_free Trip.initial));
   assert (not (Bytes.equal (render accessible) pixels));
   assert (summary (press "Step-free only" accessible) = summary initial);
   let swapped = press "Swap stations" accessible in

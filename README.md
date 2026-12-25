@@ -1,8 +1,26 @@
 # OCaml AI experiment
 
-Does giving a coding agent a compact view of an OCaml API help it make a correct change with less effort? This project tests a [Blood-inspired workflow](https://github.com/anomalyco/blood/blob/HEAD/skills/blood/SKILL.md) against an agent using plain files and Dune. Both get the same starting code and task.
+**Can an AI agent build the same working OCaml project substantially faster with `ocai` than without it?** Give two fresh agents the same prompt and starting files. One uses standard OCaml tools; the other also gets the [Blood-inspired workflow](https://github.com/anomalyco/blood/blob/HEAD/skills/blood/SKILL.md), skills and CLI.
 
-## Try it
+The primary metric is elapsed time from prompt to a working submission that passes the same acceptance checks, not compiler speed or token count. Report failures alongside speedups. The demos are candidate benchmark tasks, not evidence of a speedup on their own.
+
+## Add the tools to another project
+
+From this checkout, with Python 3 available:
+
+```sh
+./ocai bootstrap /path/to/my-project
+cd /path/to/my-project
+./ocai map
+./ocai check
+./ocai test
+```
+
+This installs a local `./ocai` and one [usage-only skill](consumer/SKILL.md) with its support files under `.agents/skills/ocai/`. It leaves `AGENTS.md`, build files and other skills alone. It does **not** install the self-improvement instructions, demos or experiment. Rerunning it is safe with identical files; conflicting files and symlinked skill directories are rejected. No dependency installs or global configuration changes are made.
+
+Use OCaml 5.3 and Dune 3.12+ for the interface parser, plus Merlin and `ocaml-index` for semantic queries. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
+
+## Try it in this repository
 
 Use OCaml 5.3 (the CLI depends on that compiler's `compiler-libs` API). From this directory, with opam initialized:
 
@@ -42,13 +60,13 @@ Use one-based lines and zero-based **byte** columns. `refs` includes definitions
 
 ## Switchyard: one OCaml app, four targets
 
-Select stations, swap them or toggle step-free routing. Harbor to Summit takes 12 minutes via Market, or 14 minutes via Museum without stairs. The [OCaml screen](demos/core/switchyard.ml) owns hit testing, state, layout and drawing. A [software renderer](demos/core/surface.ml) generates the same RGBA frame for the browser and both native hosts. The hosts supply a window, forward taps and present pixels. No Java, Swift or WebView implementation is needed.
+Select stations, swap them or toggle step-free routing. Harbor to Summit takes 12 minutes via Market, or 14 minutes via Museum without stairs. [Trip](demos/core/trip.ml) shares selection, swapping and route state across targets. On Apple platforms, [OCaml describes the screen](demos/core/apple_screen.ml) and the Objective-C adapter creates native AppKit or UIKit controls. The browser and Android use an [OCaml pixel renderer](demos/core/switchyard.ml). No Java, Swift or WebView implementation is needed.
 
 ```sh
 ./ocai map demos
 ./ocai show Switchyard demos
 ./ocai test demo
-DUNE_PROFILE=demos ./ocai refs demos/core/switchyard.ml 38:5
+DUNE_PROFILE=demos ./ocai refs demos/core/trip.ml 5:5
 ```
 
 The browser target needs Binaryen 119+ on `PATH` (tested with 134.a), [wasm_of_ocaml](https://ocsigen.org/js_of_ocaml/latest/manual/wasm_overview) and a WebAssembly GC browser:
@@ -68,8 +86,10 @@ Open <http://127.0.0.1:8080/>. The JavaScript loader and `.wasm` assets must be 
 | `./ocai demo macos` | `Switchyard.app` | macOS |
 | `./ocai demo ios` | `Switchyard-iOS.app` | iOS Simulator, not a signed device build |
 
+For downloaded Apple builds, see [installation instructions](demos/apple/README.md). `Switchyard-iOS.app` must run inside Xcode Simulator, not directly in macOS Finder.
+
 `./ocai verify` checks the active Dune profile, not all SDKs. See [Actions](https://github.com/SoftwareDeployed/ocaml-ai-experiment/actions) for CI logs and artifacts.
 
 ## Run a comparison
 
-The [fixture](example/lib/user_service.mli) deliberately starts with case-sensitive keys. Keep that behavior on the starting branch. Use separate copies for the two attempts, and give only the enhanced agent the [skill](skills/ocai/SKILL.md) and CLI. See the [operator protocol](experiments/README.md) for the exact prompt, grading procedure, and metrics.
+The [fixture](example/lib/user_service.mli) deliberately starts with case-sensitive keys. Keep that behavior on the starting branch. Use separate copies for the two attempts, and give only the enhanced agent the [usage skill](consumer/SKILL.md) and CLI. See the [operator protocol](experiments/README.md) for the exact prompt, grading procedure, and metrics.

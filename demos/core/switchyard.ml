@@ -1,37 +1,26 @@
 open Surface
+open Trip
 
 type endpoint = Origin | Destination
-type t = { origin : int; dest : int; step_free : bool; picking : endpoint option }
+type t = { trip : Trip.t; picking : endpoint option }
 
 let width, height = (360, 600)
-let initial = { origin = 0; dest = 7; step_free = false; picking = None }
-let name = List.nth Network.stops
-let route s =
-  (* The demo network is connected in both modes; the tests check every pair. *)
-  Option.get (Router.shortest s.origin s.dest ~step_free:s.step_free)
-
-let duration legs = List.fold_left (fun n leg -> n + leg.Network.minutes) 0 legs
-let summary s =
-  let legs = route s in
-  let stops = name s.origin :: List.map (fun leg -> name leg.Network.dst) legs in
-  Printf.sprintf "%s. %d minutes. %s" (String.concat " to " stops) (duration legs)
-    (if s.step_free then "Step-free" else "Fastest")
+let initial = { trip = Trip.initial; picking = None }
+let summary s = Trip.summary s.trip
 
 (* Drawing, pointer hit tests and keyboard controls use the same rectangles. *)
 let buttons s =
+  let apply action = { trip = Trip.update action s.trip; picking = None } in
   match s.picking with
   | None ->
-      [ ("From: " ^ name s.origin, 12, 64, 140, 54, {s with picking = Some Origin});
-        ("Swap stations", 154, 64, 52, 54, {s with origin = s.dest; dest = s.origin});
-        ("To: " ^ name s.dest, 208, 64, 140, 54, {s with picking = Some Destination});
-        ("Step-free only", 12, 124, 336, 46, {s with step_free = not s.step_free}) ]
+      [ ("From: " ^ name s.trip.origin, 12, 64, 140, 54, {s with picking = Some Origin});
+        ("Swap stations", 154, 64, 52, 54, apply Swap);
+        ("To: " ^ name s.trip.dest, 208, 64, 140, 54, {s with picking = Some Destination});
+        ("Step-free only", 12, 124, 336, 46, apply Toggle_step_free) ]
   | Some endpoint ->
       ("Cancel", 12, 532, 336, 52, {s with picking = None}) ::
       List.mapi (fun i label ->
-        let state = match endpoint with
-          | Origin -> {s with origin = i; picking = None}
-          | Destination -> {s with dest = i; picking = None}
-        in
+        let state = apply (match endpoint with Origin -> From i | Destination -> To i) in
         (label, 12, 76 + (i * 56), 336, 52, state)) Network.stops
 
 let controls s = List.map (fun (l,x,y,w,h,_) -> (l,x,y,w,h)) (buttons s)
@@ -43,7 +32,6 @@ let tap s px py =
 
 let ink, paper, white = (0x103538, 0xf7f5e9, 0xffffff)
 let muted, faint, amber = (0x456163, 0xd7dfd7, 0xffcb52)
-let color = function "Coral" -> 0xe04331 | "Jade" -> 0x008363 | _ -> 0x5452c4
 let centered image x y scale fg label =
   text image (x - text_width scale label / 2) y scale fg label
 
@@ -115,9 +103,9 @@ let render s =
   List.iteri (fun i line_name -> rect image (282 + i * 23) 16 17 17 (color line_name))
     ["Coral"; "Jade"; "Indigo"];
   (match s.picking with
-   | None -> draw_trip image s
+   | None -> draw_trip image s.trip
    | Some endpoint ->
-       let selected = if endpoint = Origin then s.origin else s.dest in
+       let selected = if endpoint = Origin then s.trip.origin else s.trip.dest in
        List.iter (fun (label,x,y,w,h,_) ->
          let active = label = name selected in
          rect image x y w h (if active then amber else if label = "Cancel" then ink else white);

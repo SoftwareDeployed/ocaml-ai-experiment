@@ -1,10 +1,20 @@
 # Workflow improvements from real tasks
 
+## Installing the workflow in other projects
+
+Copying the development tree brought in project-specific tasks and instructions, including instructions to change the tools during ordinary work. `./ocai bootstrap PROJECT` now copies an explicit file list and a [usage-only skill](../consumer/SKILL.md). The parser builds in the skill's own [Dune root](https://manpages.debian.org/testing/ocaml-dune/dune-exec.1.en.html), under a [normally ignored directory](https://dune.readthedocs.io/en/stable/reference/dune/dirs.html). See the [Agent Skills directory format](https://agentskills.io/specification). `sh scripts/test-bootstrap.sh` verified project-relative queries, repeat installation, conflict handling and isolated trial setup on Dune 3.25.0. The parser still requires OCaml 5.3.
+
+## Switchyard: Apple artifacts and launch checks
+
+Both the outer and inner ZIPs in the original macOS download passed CRC checks, but GitHub wrapped the signed app archive in another `macOS.zip`. Use [single-file uploads](https://github.blog/changelog/2026-02-26-github-actions-now-supports-uploading-and-downloading-non-zipped-artifacts/) with `archive: false` and verify the extracted bundle, including execute permissions. This does not change old artifacts.
+
+A Mac launching an iOS simulator app directly aborts in `dyld` before OCaml starts. The original artifact's Mach-O platform was 7 (`iOS Simulator`), not macOS. Use [Xcode Simulator](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices) via `sh demos/apple/simulator.sh PATH`. Check the actual controls on each platform, not just compilation: the Apple workflow requires a successful `--smoke-test` before uploading an app. Linux-side CLI mocks can check archive handling and invocation, not the UI.
+
 ## Switchyard: missing callers in Merlin
 
 `./ocai refs` on `Switchyard.tap` originally found neither app entry point. The native callback was compiled by a separate shell script and the Wasm executable is enabled only in the `demos` profile. Dune's [project index](https://dune.readthedocs.io/en/stable/reference/aliases/ocaml-index.html) indexes build targets, not every source on disk. See [executable settings](https://dune.readthedocs.io/en/stable/reference/dune/executable.html) and `dune build --help` for `enabled_if` and `DUNE_PROFILE`.
 
-**Fix:** give the native entry a Dune stanza, run cross-target queries under `DUNE_PROFILE=demos`, and check both callers with `./ocai selftest`. Verified on OCaml 5.3.0, Dune 3.25.0, Merlin and ocaml-index 5.6-503. The default profile still omits the optional browser bridge. The C and Objective-C hosts look up the callback by string; check them separately with `rg switchyard_frame demos`.
+**Fix:** give the native entry a Dune stanza, run cross-target queries under `DUNE_PROFILE=demos`, and check both callers with `./ocai selftest`. Verified on OCaml 5.3.0, Dune 3.25.0, Merlin and ocaml-index 5.6-503. The default profile still omits the optional browser bridge. The C and Objective-C hosts look up callbacks by string; check them separately with `rg 'switchyard_(frame|window)' demos`. The Apple entry now uses `Apple_screen.view` rather than pixel taps.
 
 ## Switchyard: Android partial linking
 

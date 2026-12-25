@@ -20,6 +20,8 @@ expect() {
     fi
 }
 
+sh scripts/test-bootstrap.sh
+
 export DUNE_PROFILE=demos
 ./ocai check
 api=$(./ocai show Switchyard.tap demos)
@@ -36,6 +38,13 @@ for client in demos/native/entry.ml demos/bridge/bridge.ml; do
     expect "$location" "$source:$pos"
 done
 expect "$uses" 'demos/core_test/test_transit.ml:'
+# Apple controls dispatch actions rather than synthetic screen taps.
+apple=demos/core/apple_screen.ml
+views=$(./ocai refs "$apple" "$(position "$apple" 'view ~compact')")
+expect "$views" 'demos/native/apple_entry.ml:'
+updates=$(./ocai refs demos/core/trip.ml "$(position demos/core/trip.ml 'update action')")
+expect "$updates" "$apple:"
+expect "$updates" "$source:"
 if ./ocai type "$source" 0:1 >/dev/null 2>&1; then
     echo 'Invalid line number was accepted' >&2; exit 1
 fi

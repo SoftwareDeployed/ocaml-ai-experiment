@@ -7,6 +7,26 @@
 
 enum { FRAME_BYTES = 360 * 600 * 4 };
 
+// Match the widget tags and screen fields consumed by the Apple adapter.
+static int check_window(void) {
+    CAMLparam0();
+    CAMLlocal3(mac, phone, model);
+    const value *start = caml_named_value("switchyard_window");
+    if (!start) CAMLreturn(1);
+    mac = caml_callback(*start, Val_false);
+    phone = caml_callback(*start, Val_true);
+    model = caml_callback2(mac, Val_int(-1), Val_int(0));
+    if (Wosize_val(model) != 9 || Wosize_val(Field(model, 1)) != 8 ||
+        strcmp(String_val(Field(model, 6)), "12 min")) CAMLreturn(1);
+    model = caml_callback2(mac, Val_int(3), Val_int(1));
+    if (strcmp(String_val(Field(model, 6)), "14 min") ||
+        Wosize_val(Field(model, 8)) != 4) CAMLreturn(1);
+    model = caml_callback2(phone, Val_int(1), Val_int(0));
+    if (strcmp(String_val(Field(model, 6)), "12 min") ||
+        Int_val(Field(Field(Field(Field(model, 2), 0), 0), 2)) != 7) CAMLreturn(1);
+    CAMLreturn(0);
+}
+
 static int check(void) {
     CAMLparam0();
     CAMLlocal3(first, second, restored);
@@ -28,5 +48,5 @@ static int check(void) {
 int main(int argc, char **argv) {
     (void)argc;
     caml_startup(argv);
-    return check();
+    return check_window() || check();
 }

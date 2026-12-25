@@ -1,13 +1,23 @@
 # Switchyard on macOS and iOS Simulator
 
-OCaml draws the entire 360 × 600 RGBA frame and handles every interaction.
-The AppKit/UIKit host copies the frame, centers it inside the safe area and
-scales it without interpolation. Clicks and taps outside the image are ignored.
-The first call to `switchyard_frame` uses `(-1, -1)`; subsequent calls use
-pixel coordinates measured from the top left.
+## Run a downloaded build
 
-Use a Mac with Xcode selected and run these commands from the repository root.
-Both builds use the Mac’s architecture and ad hoc signing for local use.
+Download the ZIP for your target from the [Apple workflow](https://github.com/SoftwareDeployed/ocaml-ai-experiment/actions/workflows/apple.yml). The hosted builds target Apple Silicon. They are ad hoc signed development builds, not notarized releases or physical iPhone builds.
+
+- **Mac:** extract `Switchyard-macOS.zip` and open `Switchyard.app`. For the older nested `macOS.zip`, unzip the outer file into a separate folder and extract the inner `macOS.zip` there.
+- **iPhone Simulator:** install Xcode and an iOS 16+ runtime in Xcode Settings → Components. Open Xcode → Open Developer Tool → Simulator and boot an iPhone. Drag the extracted `Switchyard-iOS.app` onto the simulated Home Screen, then tap its icon. **Do not double-click the iOS app in Finder.** `DYLD_ROOT_PATH not set for simulator program` means macOS tried to run the simulator executable directly. Simulator supplies that environment.
+
+From this repository, the launcher can also install and open the app from a ZIP or `.app` path. It reuses a booted iPhone or starts an available one. It accepts the older `iOS-simulator.zip` containing `simulator.zip` too.
+
+```sh
+sh demos/apple/simulator.sh "$HOME/Downloads/Switchyard-iOS-simulator.zip"
+```
+
+## How it works
+
+[Trip](../core/trip.ml) owns station selection, swapping and step-free routing. [Apple_screen](../core/apple_screen.ml) describes the controls, map geometry, active links and itinerary in OCaml. The [adapter](Switchyard.m) presents that description with AppKit pop-up buttons and a checkbox on macOS, or UIKit menus and a switch on iOS. Only the diagram is custom drawn. The `switchyard_window` callback creates independent OCaml state for each window. Apple builds don't link the software pixel renderer.
+
+To build locally, use a Mac with Xcode selected and run these commands from the repository root. The binaries target the build Mac's architecture.
 
 ## macOS 13+
 
@@ -42,13 +52,12 @@ ocamlfind -toolchain ios ocamlopt -version
 Use a native shell on Apple Silicon. The `conf-ios` package records the target
 and SDK at installation; use a separate switch for a different target.
 
-Boot one iPhone or iPad in Simulator, then run:
-
 ```sh
-sh demos/apple/build.sh ios
-xcrun simctl install booted demos/dist/Switchyard-iOS.app
-xcrun simctl launch booted org.ocai.Switchyard
+./ocai demo ios
+sh demos/apple/simulator.sh
 ```
+
+For the same control checks as CI, run `demos/dist/Switchyard.app/Contents/MacOS/Switchyard --smoke-test` or `sh demos/apple/simulator.sh demos/dist/Switchyard-iOS.app --smoke-test`. The app drives its controls, verifies the 12- and 14-minute trips, and exits.
 
 Both builds invoke `demos/native-object.sh` to compile the OCaml object,
 then link it with the matching `libasmrun.a` and the host. Rebuild after

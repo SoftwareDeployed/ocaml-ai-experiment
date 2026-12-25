@@ -19,11 +19,20 @@ jobs:
       - name: Build and verify the macOS app
         run: |
           opam exec -- ./ocai demo macos
-          ditto -c -k --keepParent demos/dist/Switchyard.app macOS.zip
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+          ditto -c -k --keepParent demos/dist/Switchyard.app Switchyard-macOS.zip
+          ditto -x -k Switchyard-macOS.zip "$RUNNER_TEMP/unpacked"
+          test -x "$RUNNER_TEMP/unpacked/Switchyard.app/Contents/MacOS/Switchyard"
+          codesign --verify --strict "$RUNNER_TEMP/unpacked/Switchyard.app"
+      - name: Exercise AppKit controls in the unpacked app
+        timeout-minutes: 2
+        run: |
+          "$RUNNER_TEMP/unpacked/Switchyard.app/Contents/MacOS/Switchyard" --smoke-test | tee macos.log
+          grep -F 'Switchyard native controls passed' macos.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macOS
-          path: macOS.zip
+          path: Switchyard-macOS.zip
+          archive: false
+          if-no-files-found: error
       - name: Install the simulator cross-compiler
         run: |
           opam repository add ios 'git+https://github.com/ocaml-cross/opam-cross-ios.git#b259ad82277f2c614bf4a6fab787daf96ad82a4b' -y
@@ -35,8 +44,17 @@ jobs:
       - name: Build and verify the iOS simulator app
         run: |
           opam exec -- ./ocai demo ios
-          ditto -c -k --keepParent demos/dist/Switchyard-iOS.app simulator.zip
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+          ditto -c -k --keepParent demos/dist/Switchyard-iOS.app Switchyard-iOS-simulator.zip
+          ditto -x -k Switchyard-iOS-simulator.zip "$RUNNER_TEMP/unpacked"
+          test -x "$RUNNER_TEMP/unpacked/Switchyard-iOS.app/Switchyard"
+          codesign --verify --strict "$RUNNER_TEMP/unpacked/Switchyard-iOS.app"
+      - name: Install the ZIP in an iPhone Simulator and exercise UIKit controls
+        timeout-minutes: 6
+        run: |
+          sh demos/apple/simulator.sh Switchyard-iOS-simulator.zip --smoke-test | tee ios.log
+          grep -F 'Switchyard native controls passed' ios.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: iOS-simulator
-          path: simulator.zip
+          path: Switchyard-iOS-simulator.zip
+          archive: false
+          if-no-files-found: error
