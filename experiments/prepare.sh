@@ -9,7 +9,7 @@ fi
 
 root=$(mktemp -d "${TMPDIR:-/tmp}/ocai-pair.XXXXXXXX")
 mkdir "$root/start"
-cp -R .gitignore dune-project ocaml_ai_experiment.opam example bin test ocai skills "$root/start/"
+cp -R .gitignore dune-project ocaml_ai_experiment.opam example bin test ocai scripts skills "$root/start/"
 cp -R "$root/start" "$root/baseline"
 cp -R "$root/start" "$root/enhanced"
 printf 'Start:    %s/start\nBaseline: %s/baseline\nEnhanced: %s/enhanced\n' "$root" "$root" "$root"

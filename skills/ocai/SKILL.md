@@ -12,9 +12,13 @@ Work from the repository root. Use the smallest command that answers your questi
 - `./ocai refs FILE LINE:COL` builds `@ocaml-index` and lists project occurrences, including definitions and declarations. Try `./ocai refs example/lib/user_service.ml 31:5` for `register`.
 - `./ocai holes FILE` lists expected types for expression holes (`_`), not wildcard patterns. No output means Merlin reported no holes.
 - `./ocai check` runs `dune build @check`.
-- `./ocai test` runs `dune runtest example/test`.
+- `./ocai test` runs `dune runtest example/test`. For Switchyard, use `./ocai test demo` for routing, screen and interaction tests.
 - `./ocai verify` runs `dune build @all && dune runtest`.
 
 Start with `map` and `show` to identify the public contract. Read the relevant implementation and tests before editing. Only `map` and `show` use the interface parser. The four Merlin commands read saved files and require Python 3 and Merlin. Positions use **1-based lines and 0-based byte columns**. Run `./ocai check` first to build dependencies; after inserting a hole, query it before rebuilding. `refs` requires ocaml-index and a buildable project. If the index cannot build, use file search for potential callers and verify them after fixing the build.
+
+For Switchyard, inspect `./ocai map demos` and `./ocai show Switchyard demos`. The native entry point is indexed by default. The optional WebAssembly bridge requires the `demos` profile and `js_of_ocaml`: run `DUNE_PROFILE=demos ./ocai check` and prefix `refs`, `type`, and `definition` with the same environment. `refs` finds OCaml identifiers, not string-based FFI registrations; check both hosts with `rg switchyard_frame demos`. Run `./ocai demo wasm`, `./ocai demo macos`, `./ocai demo ios` or `./ocai demo android` in the matching toolchain after testing. These are separate from `verify`. Distinguish a successful build from a device test.
+
+When tooling gets in the way, follow `skills/ocai-improve/SKILL.md` from the repository root. Use web search when available and permitted to check version-specific upstream documentation, releases and issues. Search only sanitized public terms. Cite the sources and confirm the fix locally; if offline, state that limitation. During a controlled trial follow the operator's network policy and defer tooling changes until after grading.
 
 Keep changes within the task's scope. Check the first relevant diagnostic, fix it, then rerun the failing command. Run the relevant tests and verify before handoff when possible. Report what ran, failures, and any skipped checks.

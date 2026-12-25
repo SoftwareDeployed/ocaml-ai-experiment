@@ -15,7 +15,8 @@ usage() {
         '  check                     Type-check the workspace' \
         '  test [demo]               Run registration or Switchyard tests' \
         '  demo wasm|android|macos|ios  Build a Switchyard target' \
-        '  verify                    Build all targets and run all tests'
+        '  verify                    Build and test the active Dune profile' \
+        '  selftest                  Check skills, Merlin coverage and native callback'
 }
 
 case ${1:-help} in
@@ -23,7 +24,7 @@ case ${1:-help} in
     map|show) exec dune exec bin/ocai.exe -- "$@" ;;
     type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
     holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
-    check|verify) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
+    check|verify|selftest) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
     test)
         if [ "$#" -eq 1 ]; then exec dune runtest example/test; fi
         if [ "$#" -eq 2 ] && [ "$2" = demo ]; then exec dune runtest demos/core_test; fi
@@ -43,4 +44,5 @@ case $1 in
     type|definition|refs|holes) exec python3 scripts/merlin_query.py "$@" ;;
     check) exec dune build @check ;;
     verify) dune build @all && exec dune runtest ;;
+    selftest) exec sh scripts/selftest.sh ;;
 esac
