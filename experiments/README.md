@@ -8,7 +8,16 @@ For each target, freeze one prompt, a minimal starting snapshot, a time budget a
 
 Time each fresh session from prompt delivery through its final handoff, including skill loading, exploration, coding, building, testing and fixes. Exclude common environment provisioning and independent grading. Count a time as successful only if that submission passes the same blind checks. Track timeouts and failures for both arms. For passing pairs report both times, **speedup = baseline time / enhanced time**, and seconds saved. Repeat with randomized order and report median paired speedup alongside pass rates. A faster failed build is not a win. Tokens, tool calls and compiler latency help explain results; they do not determine the winner.
 
-Use the controls and logging format below, substituting the project-specific snapshot and grader. The existing scripts only implement the smaller maintenance pilot, not a from-scratch project comparison.
+## Run an automated comparison
+
+The [invoice reconciliation benchmark](reconcile/README.md) launches fresh agents on the same CSV workflow, times them through a compiled executable and a public example, and grades their solutions independently. The [starter](reconcile/starter) provides the file readers, not a solution. Run the offline harness tests or supply a model to run paired trials:
+
+```sh
+python3 -B experiments/reconcile/test_benchmark.py -v
+python3 -B experiments/reconcile/run.py --out /tmp/reconcile-run --pairs 4 --seed 42 --pi openai-codex/gpt-6.3-astra
+```
+
+Use a disposable environment for generated executables. See the [protocol and adapter contract](reconcile/README.md) for limits, another agent CLI, and replay. The older `prepare.sh` and `grade.sh` below remain specific to the registration fixture.
 
 ## WebAssembly pilot: time through a compiled app
 
