@@ -1,5 +1,9 @@
 # Workflow improvements from real tasks
 
+## Switchyard pilot: verify standard-library names before writing code
+
+Both [connection-board submissions](README.md#switchyard-pilot-build-a-command-from-the-same-prompt) initially failed on `In_channel.iter_lines`. OCaml 5.3's [In_channel](https://ocaml.org/manual/5.3/api/In_channel.html) provides `input_line` and `fold_lines`, not `iter_lines`. The existing `show` command accepts the installed library directory from [`ocamlc -where`](https://ocaml.org/manual/5.3/comp.html). Both skills now show how to check that interface. On 5.3.0, `./ocai show In_channel.input_line "$(ocamlc -where)"` returned `t -> string option` in both the checkout and a fresh installation; querying `iter_lines` failed as expected. The bootstrap test now checks the installed lookup. Its effect on task time is unmeasured.
+
 ## Installing the workflow in other projects
 
 Copying the development tree brought in project-specific tasks and instructions, including instructions to change the tools during ordinary work. `./ocai bootstrap PROJECT` now copies an explicit file list and a [usage-only skill](../consumer/SKILL.md). The parser builds in the skill's own [Dune root](https://manpages.debian.org/testing/ocaml-dune/dune-exec.1.en.html), under a [normally ignored directory](https://dune.readthedocs.io/en/stable/reference/dune/dirs.html). See the [Agent Skills directory format](https://agentskills.io/specification). `sh scripts/test-bootstrap.sh` verified project-relative queries, repeat installation, conflict handling and isolated trial setup on Dune 3.25.0. The parser still requires OCaml 5.3.
@@ -20,7 +24,9 @@ A Mac launching an iOS simulator app directly aborts in `dyld` before OCaml star
 
 The [Android cross-compiler](https://github.com/ocaml-cross/opam-cross-android/tree/386b2b24b105188cb7b1ec7e82ef357a999626e2) built all OCaml modules but `-output-obj` failed at startup linking. `ocamlfind -toolchain android ocamlopt -config` showed `native_pack_linker: false -r -o`. The fix was to use `-output-complete-obj` with a `.so` output and the C adapter object, letting the cross-compiler link its matching runtime directly. See [OCaml's native compiler options](https://ocaml.org/manual/5.4/native.html).
 
-**Replay:** `./ocai demo android` built a signed, aligned APK with OCaml 5.4.1 and NDK r29. Its AArch64 library exports the NativeActivity entry point, OCaml startup and `Switchyard` functions. There is no `classes.dex`. This verifies packaging, not interaction on a device.
+**Replay:** `./ocai demo android` built a signed, aligned APK with OCaml 5.4.1 and NDK r29. Its AArch64 library exports the NativeActivity entry point, OCaml startup and `Switchyard` functions. There is no `classes.dex`. These checks verify packaging only.
+
+**Runtime check:** The [preview APK](https://github.com/SoftwareDeployed/ocaml-ai-experiment/releases/tag/switchyard-preview-076de88) installed byte for byte on an ARM64 Android 8.0 emulator. With no KVM, [software emulation](https://developer.android.com/studio/run/emulator-commandline) was slow. An Android System UI dialog obscured the first capture even though `am start -W` reported success. Check `adb shell dumpsys window windows` for the focused activity before comparing `adb exec-out screencap -p` with `Switchyard.render`. On the 360 × 648 display, the centered 360 × 600 image matched every pixel at launch and after seven taps, including both station pickers and the step-free toggle. A cold restart reset the 14-minute trip to 12 minutes. This was not a physical phone test.
 
 ## Limits of the experiment
 
