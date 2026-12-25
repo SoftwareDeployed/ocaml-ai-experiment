@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+skill=.agents/skills/ocai
+
+usage() {
+    printf '%s\n' 'Usage: ./ocai COMMAND' \
+        '  map [DIR]                 List declarations in .mli files' \
+        '  show MODULE[.symbol] [DIR] Show a declared interface or signature' \
+        '  type FILE LINE:COL        Show the innermost inferred type' \
+        '  definition FILE LINE:COL  Locate the implementation' \
+        '  refs FILE LINE:COL        Find project occurrences' \
+        '  holes FILE                List expression holes and expected types' \
+        '                            Lines start at 1, byte columns at 0' \
+        '  check                     Type-check the workspace' \
+        '  test                      Run workspace tests' \
+        '  verify                    Build and test the workspace'
+}
+
+case ${1:-help} in
+    help|-h|--help) usage; exit 0 ;;
+    map|show) exec dune exec --no-print-directory --root "$skill" ./bin/ocai.exe -- "$@" ;;
+    type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
+    holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
+    check|test|verify) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+case $1 in
+    type|definition|refs|holes) exec python3 "$skill/merlin_query.py" "$@" ;;
+    check) exec dune build @check ;;
+    test) exec dune runtest ;;
+    verify) dune build @all && exec dune runtest ;;
+esac

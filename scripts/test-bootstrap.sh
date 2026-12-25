@@ -1,0 +1,69 @@
+#!/bin/sh
+# Exercise an installed copy, not this repository's own Dune targets.
+set -eu
+repo=$PWD
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+app="$work/other project"
+mkdir -p "$app/lib" "$app/.agents/skills/local"
+cd "$app"
+echo 'Local policy' > AGENTS.md
+echo 'Other skill' > .agents/skills/local/SKILL.md
+echo '(lang dune 3.12)' > dune-project
+printf '%s\n' '(library (name counter) (modules counter))' \
+    '(test (name run) (modules run) (libraries counter))' > lib/dune
+echo 'val next : int -> int' > lib/counter.mli
+echo 'let next n = n + 1' > lib/counter.ml
+echo 'let () = assert (Counter.next 4 = 5)' > lib/run.ml
+
+"$repo/ocai" bootstrap .
+skill=.agents/skills/ocai/SKILL.md
+grep -qx 'name: ocai' "$skill"
+if grep -Ei 'ocai-improve|self-improv|experiment|Switchyard|selftest|example/' "$skill"; then
+    echo 'Repository-specific guidance leaked into the project' >&2; exit 1
+fi
+test ! -e .agents/skills/ocai-improve
+test "$(cat AGENTS.md)" = 'Local policy'
+test "$(cat .agents/skills/local/SKILL.md)" = 'Other skill'
+test "$(./ocai map lib)" = 'Counter (lib/counter.mli)  val next'
+test "$(./ocai show Counter.next)" = 'val next : int -> int'
+./ocai check
+test "$(./ocai type lib/counter.ml 1:5)" = 'int -> int'
+test "$(./ocai definition lib/run.ml 1:26)" = 'lib/counter.ml:1:4'
+refs=$(./ocai refs lib/counter.ml 1:5)
+printf '%s\n' "$refs" | grep -q '^lib/run.ml:'
+./ocai holes lib/counter.ml
+./ocai test
+./ocai verify
+"$repo/ocai" bootstrap "$app"
+
+# Refuse conflicts before installing anything; do not follow a shared skills link.
+reject() {
+    if "$repo/ocai" bootstrap "$1" 2>/dev/null; then
+        echo "Unexpectedly installed over a conflict in $1" >&2; exit 1
+    fi
+}
+echo 'Local edit' >> "$skill"
+reject .
+grep -qx 'Local edit' "$skill"
+mkdir "$work/conflict"
+echo 'Unrelated command' > "$work/conflict/ocai"
+reject "$work/conflict"
+test ! -e "$work/conflict/.agents"
+mkdir "$work/linked" "$work/shared"
+ln -s "$work/shared" "$work/linked/.agents"
+reject "$work/linked"
+test ! -e "$work/linked/ocai" && test ! -e "$work/shared/skills"
+# The application fixture stays identical; only the enhanced arm gets tools.
+cd "$repo"
+TMPDIR="$work" sh experiments/prepare.sh >/dev/null
+set -- "$work"/ocai-pair.*
+pair=$1
+diff -r "$pair/start" "$pair/baseline"
+for item in ocai .agents skills scripts bin test; do
+    test ! -e "$pair/start/$item"
+done
+diff -r "$pair/start/example" "$pair/enhanced/example"
+test -x "$pair/enhanced/ocai"
+test -f "$pair/enhanced/$skill"
+printf 'Verified standalone installation, project queries, conflicts and trial setup.\n'

@@ -1,5 +1,7 @@
 # OCaml AI experiment: working agreement
 
+The goal is to reduce **time from prompt to a working OCaml project**. Test each benchmark prompt with and without our tooling, using identical starting files and acceptance criteria. Treat a substantial speedup as the hypothesis, not an assumed result. Use the comparison to decide which bottleneck to fix next.
+
 Use the repository's own workflow to build this repository. This includes demos, platform ports, infrastructure, and changes to `ocai` itself. Apply it to new tasks, not just to the original pilot.
 
 1. **Start at the contract.** Read [the ocai skill](skills/ocai/SKILL.md) before implementing. From the project root run `./ocai map <area>` and `./ocai show Module.symbol <area>` for the relevant OCaml boundary. For shell, CI or docs work inspect the corresponding CLI command, tests and consumer instead of forcing an irrelevant symbol query.

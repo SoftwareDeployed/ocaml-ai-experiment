@@ -5,6 +5,7 @@ set -eu
 usage() {
     printf '%s\n' \
         'Usage: ./ocai COMMAND' \
+        '  bootstrap PROJECT         Install the standalone CLI and usage skill' \
         '  map [DIR]                 List public symbols declared in .mli files' \
         '  show MODULE[.symbol] [DIR] Show a declared interface or signature' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
@@ -21,6 +22,9 @@ usage() {
 
 case ${1:-help} in
     help|-h|--help) usage; exit 0 ;;
+    bootstrap)
+        [ "$#" -eq 2 ] && [ -n "$2" ] || { usage >&2; exit 2; }
+        exec python3 "$(dirname "$0")/scripts/bootstrap.py" "$2" ;;
     map|show) exec dune exec bin/ocai.exe -- "$@" ;;
     type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
     holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
