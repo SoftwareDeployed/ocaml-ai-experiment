@@ -107,14 +107,34 @@ let access_check () =
                                   "args", `Assoc [arg, `String value]] in
   let finish id error = event "tool_execution_end" ["toolCallId", `Int id; "isError", `Bool error] in
   let events calls = [header "one";system;user] @ calls @ [assistant;settled] in
-  let calls = [call 1 "read" "path" ".agents/skills/ocai/SKILL.md"; finish 1 false;
-               call 2 "bash" "command" "./ocai map && ./ocai show Feed,Money"] in
-  let valid = events (calls @ [finish 2 false]) in
+  let used events = get "workflow" (`Assoc (snd (parse ~arm:"ocai" events))) in
+  let brief = [call 1 "bash" "command" "./ocai brief"] in
+  let valid = events (brief @ [finish 1 false]) in
   let _, metadata = parse ~arm:"ocai" valid in
-  check (get "calls" (`Assoc metadata) = `Int 2);
+  check (get "calls" (`Assoc metadata) = `Int 1 && used valid = strings ["brief"]);
   rejects (fun () -> parse valid);
-  List.iter (fun events -> rejects (fun () -> parse ~arm:"ocai" events))
-    [events []; events calls; events (calls @ [finish 2 true])]
+  (* Later lookups are optional and recorded. *)
+  let more = [finish 1 false; call 2 "bash" "command" "./ocai show Feed.invoices,Money"; finish 2 false] in
+  check (used (events (brief @ more)) = strings ["brief"; "show"]);
+  (* The earlier skill-first sequence no longer follows the instructions. *)
+  let old = [call 1 "read" "path" ".agents/skills/ocai/SKILL.md"; finish 1 false;
+             call 2 "bash" "command" "./ocai map && ./ocai show Feed,Money"; finish 2 false] in
+  List.iter (fun events -> rejects ~reason:"workflow not followed" (fun () -> parse ~arm:"ocai" events))
+    [events []; events (brief @ [finish 1 true]); events old];
+  rejects ~reason:"unfinished tool call" (fun () -> parse ~arm:"ocai" (events brief))
+
+(* Archived runs are checked against the wording their agents received. *)
+let instructions () =
+  let hash ?ocai arm = request_for ?ocai (prompt ()) arm |> String.trim |> digest in
+  check (hash "plain" = "4abfce3ba28bdb210207ff1b91b3fb1e6c4b727069c0131719e683006f275b30");
+  check (hash ~ocai:skill_first "ocai" = "6670c6878fbdf919952d41ccd54c47fd42b37ff7db1633d9865e4796a58b624a");
+  check (hash "ocai" = hash ~ocai:brief_first "ocai" && hash "ocai" <> hash ~ocai:skill_first "ocai");
+  (* Both arms get the same task and protocol; only the final access line differs. *)
+  let shared arm =
+    let lines = String.split_on_char '\n' (request_for (prompt ()) arm) in
+    List.filteri (fun i _ -> i < List.length lines - 2) lines in
+  check (shared "plain" = shared "ocai" && List.length (shared "ocai") > 5);
+  check (contains brief_first "./ocai brief" && not (contains brief_first "SKILL.md"))
 
 let deadline () =
   let start = Process.now () in
@@ -257,7 +277,8 @@ let replays () =
 let () =
   let tests = ["matching starts", matching_starts; "answers", answers;
                "child isolation", child_isolation; "clean Pi sessions", clean_pi_sessions;
-               "workflow checks", access_check; "deadline and streams", deadline;
+               "workflow checks", access_check; "archived instructions", instructions;
+               "deadline and streams", deadline;
                "paired statistics", statistics; "original corpus and oracle", frozen_corpus;
                "sample is not acceptance", sample_only; "new run and replay", new_run;
                "changed starters", rejected_edits; "identical conditions", conditions;

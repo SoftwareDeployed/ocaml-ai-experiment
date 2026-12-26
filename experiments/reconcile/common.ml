@@ -51,7 +51,19 @@ let copy_starter project =
 
 let prompt () = read (here / "prompt.md")
 
-let request_for prompt arm =
+(* What the enhanced arm is told. Archived runs keep the wording they received. *)
+let skill_first =
+  "Use the same ordinary tools plus the local ./ocai CLI. First read \
+   .agents/skills/ocai/SKILL.md and use ./ocai map and ./ocai show \
+   to inspect the supplied APIs. No other skills."
+
+let brief_first =
+  "Use the same ordinary tools plus the local ./ocai CLI. Start with \
+   ./ocai brief, which prints the sources, Dune files and interfaces in one \
+   call. Work from those interfaces and use ./ocai show Module.symbol only \
+   if you need another declaration. No skills."
+
+let request_for ?(ocai = brief_first) prompt arm =
   let protocol = {|
 Return only the complete main.ml in one fenced ocaml block. Work in the current
 project only. No network, outside files, project edits or additional packages.
@@ -60,10 +72,7 @@ answer and checks the example immediately; there is no second submission.
 |} in
   let access = match arm with
     | "plain" -> "Use only ordinary file, shell, OCaml and Dune tools. No skills."
-    | "ocai" ->
-        "Use the same ordinary tools plus the local ./ocai CLI. First read \
-         .agents/skills/ocai/SKILL.md and use ./ocai map and ./ocai show \
-         to inspect the supplied APIs. No other skills."
+    | "ocai" -> ocai
     | _ -> invalid_arg "unknown arm"
   in
   prompt ^ protocol ^ access ^ "\n"

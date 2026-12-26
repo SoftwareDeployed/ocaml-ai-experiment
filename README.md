@@ -11,14 +11,14 @@ From this checkout, with OCaml 5.3 and Dune 3.12+ on `PATH`:
 ```sh
 ./ocai bootstrap /path/to/my-project
 cd /path/to/my-project
-./ocai map
+./ocai brief
 ./ocai check
 ./ocai test
 ```
 
 This installs a local `./ocai` and one [usage-only skill](consumer/SKILL.md) with its support files under `.agents/skills/ocai/`. It leaves `AGENTS.md`, build files and other skills alone. It does **not** install the self-improvement instructions, demos or experiment. Rerunning it is safe with identical files; conflicting files and symlinked skill directories are rejected. No dependency installs or global configuration changes are made.
 
-`map` and `show` use the [OCaml interface parser](bin/ocai.ml). For `type`, `definition`, `refs` and `holes`, install `merlin` and `yojson` in the same switch. The [OCaml adapter](bin/merlin_query.ml) runs Merlin and formats its JSON responses. `refs` also needs `ocaml-index`. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
+`brief`, `map` and `show` use the [OCaml interface parser](bin/ocai.ml). For `type`, `definition`, `refs` and `holes`, install `merlin` and `yojson` in the same switch. The [OCaml adapter](bin/merlin_query.ml) runs Merlin and formats its JSON responses. `refs` also needs `ocaml-index`. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
 
 ## Try it in this repository
 
@@ -29,12 +29,15 @@ opam switch create . ocaml-base-compiler.5.3.0 --no-install
 eval "$(opam env)"
 opam install . --deps-only --with-test
 
+./ocai brief example
 ./ocai map example/lib
 ./ocai show User_service.register
 ./ocai check
 ./ocai test
 ./ocai verify
 ```
+
+`brief` is the starting point for an agent. One call lists the Dune and OCaml sources with sizes, then prints the Dune files, interfaces and modules without an interface in full, up to 8 KB. Interfaces over that budget are summarized by symbol, and implementations behind an interface are listed but not printed. Hidden directories, build output and links are skipped.
 
 `map` lists top-level names in `.mli` files. `show` prints a module interface or the declaration containing one name. To inspect several at once, run `./ocai show User,User_service.register example/lib`. Batch queries share a directory scan and label each result with its source file. A missing or ambiguous name fails the whole batch. Both use the OCaml parser, not regular expressions. They don't infer signatures from `.ml`, expand includes, or resolve dependencies. Pass a directory to narrow the search when modules share a name.
 

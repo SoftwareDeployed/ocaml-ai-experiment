@@ -4,6 +4,7 @@ skill=.agents/skills/ocai
 
 usage() {
     printf '%s\n' 'Usage: ./ocai COMMAND' \
+        '  brief [DIR]               Print sources, Dune files and interfaces in one call' \
         '  map [DIR]                 List declarations in .mli files' \
         '  show QUERY[,QUERY...] [DIR]  Show modules or Module.symbol declarations' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
@@ -18,7 +19,7 @@ usage() {
 
 case ${1:-help} in
     help|-h|--help) usage; exit 0 ;;
-    map|show) exec dune exec --no-print-directory --root "$skill" ./bin/ocai.bc -- "$@" ;;
+    brief|map|show) exec dune exec --no-print-directory --root "$skill" ./bin/ocai.bc -- "$@" ;;
     type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
     holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
     check|test|verify) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;

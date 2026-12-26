@@ -19,27 +19,44 @@ let is_hex len s =
   String.length s = len &&
   String.for_all (function '0'..'9' | 'a'..'f' -> true | _ -> false) s
 
-let verify_inputs record =
-  let hash = string "runner_sha256" record in
-  let seed = J.member "seed" record |> J.to_int in
-  let first, grader =
-    if hash = legacy || hash = audited then (
-      verify_historical_oracle ();
-      (* Preserve both the old default and the published seed without
-         embedding a second language's random number generator. *)
-      let first = match seed with
-        | 42 -> 0 | 0 -> 1
-        | _ -> failwith "use the original checkout for other historical seeds"
-      in
-      first, old_grader)
-    else (
-      require (hash = Run.runner_hash ()) "runner hash mismatch; use the original checkout";
-      first_arm seed, Run.grader_hash ())
+(* How a run was produced. Archived runs are checked against the order rule,
+   grader fingerprint and enhanced-arm instructions they were made with. *)
+type protocol = {
+  first : int;                     (* index of the arm that ran first *)
+  grader : string;
+  audit : bool;                    (* fresh-session evidence was recorded *)
+  guide : string;                  (* what the enhanced arm was told *)
+  followed : string list -> bool;  (* evidence that it did so *)
+}
+
+let protocol hash seed =
+  let skill_first_run ~audit =
+    verify_historical_oracle ();
+    (* Preserve both the old default and the published seed without
+       embedding a second language's random number generator. *)
+    let first = match seed with
+      | 42 -> 0 | 0 -> 1
+      | _ -> failwith "use the original checkout for other historical seeds"
+    in
+    { first; grader = old_grader; audit; guide = skill_first;
+      followed = (fun used -> used = [ "map"; "show"; "skill" ]) }
   in
-  require (string "grader_sha256" record = grader) "grader hash mismatch";
+  let brief_first_run grader =
+    { first = first_arm seed; grader; audit = true; guide = brief_first;
+      followed = List.mem "brief" }
+  in
+  if hash = legacy then skill_first_run ~audit:false
+  else if hash = audited then skill_first_run ~audit:true
+  else (
+    require (hash = Run.runner_hash ()) "runner hash mismatch; use the original checkout";
+    brief_first_run (Run.grader_hash ()))
+
+let verify_inputs record =
+  let p = protocol (string "runner_sha256" record) (J.member "seed" record |> J.to_int) in
+  require (string "grader_sha256" record = p.grader) "grader hash mismatch";
   require (digest (prompt ()) = string "prompt_sha256" record) "prompt hash mismatch";
   require (Json.equal (snapshot starter) (J.member "starter" record)) "starter files changed";
-  first, hash <> legacy
+  p
 
 let verify_source folder seen row =
   let id = string "id" row in
@@ -54,7 +71,7 @@ let verify_source folder seen row =
 
 (* Validate every row, fingerprint, statistic and source before running code. *)
 let validate folder record =
-  let first, audit = verify_inputs record in
+  let p = verify_inputs record in
   let pairs = J.member "pairs" record |> J.to_list in
   require (pairs <> []) "no recorded pairs";
   let model = J.member "pi" record |> J.to_string_option in
@@ -73,28 +90,32 @@ let validate folder record =
     | None ->
         if not no_evidence || J.member "model" row <> `Null then reject "missing Pi model"
     | Some name ->
-        let expected = if arm = "plain" then [] else [ "map"; "show"; "skill" ] in
-        if string "model" row <> name || J.member "workflow" row <> strings expected then
+        let used = match J.member "workflow" row with
+          | `List names -> List.filter_map J.to_string_option names
+          | _ -> reject "model or workflow mismatch"
+        in
+        if string "model" row <> name || J.member "workflow" row <> strings used
+           || not (if arm = "plain" then used = [] else p.followed used) then
           reject "model or workflow mismatch";
-        if not audit then require no_evidence "unexpected context audit for legacy runner"
+        if not p.audit then require no_evidence "unexpected context audit for legacy runner"
         else (
           let key = J.to_string evidence in
           if not (is_hex 64 key) || Hashtbl.mem sessions key then reject "missing or reused session";
           Hashtbl.add sessions key ();
           let system = string "system_sha256" record in
-          let request = request_for (prompt ()) arm |> String.trim |> digest in
+          let request = request_for ~ocai:p.guide (prompt ()) arm |> String.trim |> digest in
           if not (is_hex 64 system) || string "system_sha256" row <> system
              || string "request_sha256" row <> request then reject "context mismatch")
   in
   List.iteri (fun i pair ->
-      if J.member "order" pair <> strings (order first i) then fail "pair %d: invalid run order" (i+1);
+      if J.member "order" pair <> strings (order p.first i) then fail "pair %d: invalid run order" (i+1);
       List.iter (check_row i pair) arms;
       List.iter (fun (key, expected) ->
           if J.member key pair <> expected then fail "pair %d: pair statistics mismatch" (i+1))
         (pair_stats pair)) pairs;
   let stats = summary pairs in
   require (Json.equal stats (J.member "summary" record)) "summary mismatch";
-  List.iter (fun p -> List.iter (fun arm -> verify_source folder ids (J.member arm p)) arms) pairs;
+  List.iter (fun pair -> List.iter (fun arm -> verify_source folder ids (J.member arm pair)) arms) pairs;
   pairs, stats, Hashtbl.length sessions
 
 let replay folder =

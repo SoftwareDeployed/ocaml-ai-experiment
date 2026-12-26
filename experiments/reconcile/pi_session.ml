@@ -74,8 +74,8 @@ let prompt msg =
   | _ -> failwith "unexpected user prompt"
 
 (* As in the original runner, successful shell commands are usage evidence,
-   not a sandbox. A single command can account for both lookups. *)
-let lookup = Str.regexp "\\./ocai[ \t\r\n]+\\(map\\|show\\)\\b"
+   not a sandbox. A single command can account for several lookups. *)
+let lookup = Str.regexp "\\./ocai[ \t\r\n]+\\(brief\\|map\\|show\\)\\b"
 
 let workflow tool args =
   let rec lookups command pos acc =
@@ -182,7 +182,9 @@ let parse ~project ~request ~model ~arm ~sessions raw : string * (string * Yojso
   | Some id, Some context, Some answer when !settled && String.trim answer <> "" ->
       require (Hashtbl.to_seq_values calls |> Seq.for_all Option.is_none) "unfinished tool call";
       let used = List.sort_uniq String.compare !used in
-      require ((arm = "plain" && used = []) || (arm = "ocai" && used = [ "map"; "show"; "skill" ]))
+      (* The enhanced arm must have started from the one-call summary. Reading
+         the skill or further lookups are optional and recorded. *)
+      require ((arm = "plain" && used = []) || (arm = "ocai" && List.mem "brief" used))
         "workflow not followed";
       answer,
       [ "session_sha256", `String id; "request_sha256", `String (Common.digest expected);

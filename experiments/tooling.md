@@ -1,5 +1,17 @@
 # Workflow improvements from real tasks
 
+## Invoice reconciliation: discovery took extra model turns
+
+In all four [paired runs](reconcile/README.md#measured-results) the enhanced agents reached a working program a median 1.3–3.4 s later. Timestamped Pi events for two diagnostic pairs (all four answers passed 48/48) showed where. The plain agent used three model turns: `ls`, one parallel batch of six reads, then the program. The enhanced agent used four or five: read the skill, run `map` and `show`, then go back for `dune`, a listing or the implementations. Each of those turns cost 1.2–4.3 s of model time, even when the action took 5 ms to run. Writing the program took about 15 s in both arms, and the cold lookup itself 0.55–0.60 s.
+
+Cached-token totals put 16 of 17 saved plain attempts at three turns (median handoff 23.5 s). Enhanced attempts took a median 25.4 s with four turns (6 runs) and 27.0 s with five (9 runs). The lookup replaced two `.mli` reads that cost the plain agent nothing extra, and the skill had to be read before the CLI could be used.
+
+**Change:** `./ocai brief [DIR]` lists the sources with sizes and prints the Dune files, interfaces and modules without an interface in one call, up to 8 KB. Interfaces over the budget are summarized by symbol. Implementations behind an interface are listed, not printed. The [usage skill](../consumer/SKILL.md)'s description now names this first command, so an agent with skill discovery has it before opening the file. In the benchmark the [enhanced request](reconcile/common.ml) carries the same two lines instead of asking the agent to read the skill. Earlier runs are still replayed against the instructions they received.
+
+[Dune's `describe workspace`](https://dune.readthedocs.io/en/stable/reference/cli.html) already reports modules and artifact paths (28 ms and 1,085 bytes for this starter) but prints neither stanzas nor interfaces. The budgeted digest follows [Aider's repository map](https://aider.chat/docs/repomap.html). `dune test test` covers links, hidden and build directories, the budget and the 200-file listing limit. `sh scripts/test-bootstrap.sh` covers an installed copy. Replaying the task before freezing the change, two enhanced sessions each used two turns: `./ocai brief`, then the program. They finished in 18.1 s and 19.6 s and passed 48/48.
+
+**Planned check:** one four-pair run with the unchanged task, starter, grader, model, seed and limit, reported whatever the outcome. `brief` still pays the cold parser build, and `show` still reprints doc comments as attributes (915 bytes for 618 bytes of interface here).
+
 ## Removing the interpreter dependency
 
 Blocking the Python executable used to break both installation and benchmark startup. The [installer](../bin/bootstrap.ml) and [Merlin adapter](../bin/merlin_query.ml) now build as OCaml bytecode. Only the adapter needs Yojson. When forwarding a saved source file to Merlin, reset the file descriptor with [Unix.lseek](https://ocaml.org/manual/5.3/api/Unix.html): seeking inside a buffered channel left the inherited descriptor at EOF. The bootstrap test covers a project path with spaces, byte columns, CRLF, conflicts and all four queries with both interpreter names blocked.

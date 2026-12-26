@@ -10,6 +10,7 @@ usage() {
         '  benchmark run ARGS...     Time new plain vs ocai trials (see run --help)' \
         '  benchmark grade EXE       Check a compiled invoice implementation' \
         '  benchmark test            Run offline benchmark regressions' \
+        '  brief [DIR]               Print sources, Dune files and interfaces in one call' \
         '  map [DIR]                 List public symbols declared in .mli files' \
         '  show QUERY[,QUERY...] [DIR]  Show modules or Module.symbol declarations' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
@@ -42,7 +43,7 @@ case ${1:-help} in
         exe=experiments/reconcile/$target.exe
         dune build "$exe"
         exec "${DUNE_BUILD_DIR:-_build}/default/$exe" "$@" ;;
-    map|show) exec dune exec bin/ocai.exe -- "$@" ;;
+    brief|map|show) exec dune exec bin/ocai.exe -- "$@" ;;
     type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
     holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
     check|verify|selftest) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;

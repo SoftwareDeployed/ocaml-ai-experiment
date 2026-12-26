@@ -33,6 +33,15 @@ test ! -e .agents/skills/ocai-improve
 test "$(cat AGENTS.md)" = 'Local policy'
 test "$(cat .agents/skills/local/SKILL.md)" = 'Other skill'
 test "$(./ocai map lib)" = 'Counter (lib/counter.mli)  val next'
+# One call covers the listing, build files, interfaces and the test entry point.
+brief=$(./ocai brief)
+for line in '== dune-project' '== lib/dune' '== lib/counter.mli' 'val next : int -> int' \
+    '== lib/run.ml' '(library (name counters) (wrapped false) (modules counter))'; do
+    printf '%s\n' "$brief" | grep -Fxq -- "$line" || { echo "brief lacks: $line" >&2; exit 1; }
+done
+if printf '%s\n' "$brief" | grep -Eq 'let next n|AGENTS|Local policy|agents/|Other skill'; then
+    echo 'brief printed a hidden implementation, instructions or skill files' >&2; exit 1
+fi
 # A cold CLI lookup must not need a native link or build the user's app.
 test -f .agents/skills/ocai/_build/default/bin/ocai.bc
 test ! -f .agents/skills/ocai/_build/default/bin/ocai.exe
