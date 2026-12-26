@@ -127,12 +127,13 @@ The launcher finds Device Hub (Xcode 27) or Simulator (earlier Xcodes), boots an
 
 ## Run a comparison
 
-The [invoice reconciliation benchmark](experiments/reconcile/README.md) times two fresh agents implementing the same OCaml CLI with and without the tooling. It builds each submission, runs a public example and checks 48 reports independently. The [latest four pairs](experiments/reconcile/README.md#verified-fresh-sessions) used eight verified, independent Pi sessions. All eight programs passed, but the tooling took a median **3.24 seconds longer** per pair. The [earlier runs](experiments/reconcile/README.md#measured-results) are also available.
+The [invoice reconciliation benchmark](experiments/reconcile/README.md) times two fresh agents implementing the same OCaml CLI with and without the tooling. It builds each submission, runs a public example and checks 48 reports independently. In the [latest four pairs](experiments/reconcile/README.md#starting-from-one-call) the tooling was faster every time, by a median **2.76 seconds** per pair (1.128×). That followed a change that [cut discovery to one `./ocai brief` call](experiments/tooling.md#invoice-reconciliation-discovery-took-extra-model-turns). All eight programs passed in verified, independent Pi sessions. In the [four earlier runs](experiments/reconcile/README.md#measured-results) the tooling took a median 1.3–3.4 seconds longer. This is one small task and four pairs: a confirmed fix, not a general speedup.
 
 ```sh
-./ocai benchmark replay experiments/reconcile/audited  # fresh-session run, offline
+./ocai benchmark replay experiments/reconcile/brief    # latest run, offline
+./ocai benchmark replay experiments/reconcile/audited  # last run with the earlier tooling
 ./ocai benchmark replay                               # original run, offline
-./ocai benchmark test                                 # offline regressions, all four archives
+./ocai benchmark test                                 # offline regressions, all five archives
 ./ocai benchmark run --help                           # configure new timed pairs
 ```
 

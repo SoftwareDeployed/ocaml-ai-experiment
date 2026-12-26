@@ -10,7 +10,7 @@ Cached-token totals put 16 of 17 saved plain attempts at three turns (median han
 
 [Dune's `describe workspace`](https://dune.readthedocs.io/en/stable/reference/cli.html) already reports modules and artifact paths (28 ms and 1,085 bytes for this starter) but prints neither stanzas nor interfaces. The budgeted digest follows [Aider's repository map](https://aider.chat/docs/repomap.html). `dune test test` covers links, hidden and build directories, the budget and the 200-file listing limit. `sh scripts/test-bootstrap.sh` covers an installed copy. Replaying the task before freezing the change, two enhanced sessions each used two turns: `./ocai brief`, then the program. They finished in 18.1 s and 19.6 s and passed 48/48.
 
-**Planned check:** one four-pair run with the unchanged task, starter, grader, model, seed and limit, reported whatever the outcome. `brief` still pays the cold parser build, and `show` still reprints doc comments as attributes (915 bytes for 618 bytes of interface here).
+**Result:** the planned check was one four-pair run from the frozen change with the unchanged task, starter, acceptance cases, model, seed and limit, reported whatever the outcome. In that [matched run](reconcile/README.md#starting-from-one-call) the enhanced agent made one call per attempt and finished a median 2.76 s sooner (1.128×), faster in all four pairs. This confirms the fix on the task it was diagnosed on. Four pairs on one small starter do not show a general speedup, and about 15 s of each attempt is the model writing the program. `brief` still pays the cold parser build (0.5–0.7 s here), and `show` still reprints doc comments as attributes (915 bytes for 618 bytes of interface here).
 
 ## Removing the interpreter dependency
 

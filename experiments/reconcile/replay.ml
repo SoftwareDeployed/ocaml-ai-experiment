@@ -6,6 +6,11 @@ let legacy = "959a902d11e551c1eccbc31832cb727b961884f66e25dc4967c4c9b342ab9fcb"
 let audited = "61b75de8d51b98ef1de3070c06b160971bf164381a8c69d3aac9eee9b69755e2"
 let old_grader = "c19da94764ea88cf8ec2b21d5bae61a34cbae862a87ef1c8e0999cd255914de6"
 
+(* The first archived run from this operator: brief-first instructions and the
+   OCaml grader. Recognized by fingerprint so it outlives later tooling changes. *)
+let brief = "3c2023d05489d62576a09f32d257fa648e9ba0975f71a900babe8986d937b3ff"
+let brief_grader = "40c7c904818140865e84fdcb2c381d8bb9a3e2e0daf1ed12e9290e2a559f8d42"
+
 let verify_historical_oracle () =
   (* Each case is invoice CSV, payment CSV and expected output, separated
      and terminated by NUL. The digest was recorded before the migration. *)
@@ -47,6 +52,9 @@ let protocol hash seed =
   in
   if hash = legacy then skill_first_run ~audit:false
   else if hash = audited then skill_first_run ~audit:true
+  else if hash = brief then (
+    verify_historical_oracle ();
+    brief_first_run brief_grader)
   else (
     require (hash = Run.runner_hash ()) "runner hash mismatch; use the original checkout";
     brief_first_run (Run.grader_hash ()))

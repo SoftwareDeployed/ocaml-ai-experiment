@@ -1,4 +1,4 @@
-(data_only_dirs starter pilot batched no-ide audited ocaml sample cases)
+(data_only_dirs starter pilot batched no-ide audited brief sample cases)
 
 ; Compile the two different algorithms from pilot pair 2, not copies maintained
 ; by hand. Keep all generated .ml files in the build directory.

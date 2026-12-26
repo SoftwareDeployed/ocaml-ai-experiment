@@ -199,15 +199,20 @@ let rejected_edits () = with_temp (fun dir ->
 
 let archived name = record (here / name)
 let conditions () =
-  let pinned r =
+  let pinned ?(drop=[]) r =
     let fields = List.fold_left (fun xs key -> List.remove_assoc key xs) (J.to_assoc r)
-        ["pairs"; "summary"; "runner_sha256"; "system_sha256"] in
+        (["pairs"; "summary"; "runner_sha256"; "system_sha256"] @ drop) in
     `Assoc (("order", `List (List.map (get "order") (pairs r))) :: fields) in
   let original = archived "pilot" in
   List.iter (fun name -> check (Json.equal (pinned original) (pinned (archived name))))
     ["batched"; "no-ide"; "audited"];
   check (string "runner_sha256" (archived "audited") = Replay.audited);
-  check (string "runner_sha256" original = Replay.legacy)
+  check (string "runner_sha256" original = Replay.legacy);
+  (* The OCaml operator fingerprints its own grader. Everything else matches. *)
+  let latest = archived "brief" and drop = ["grader_sha256"] in
+  check (Json.equal (pinned ~drop original) (pinned ~drop latest));
+  check (string "runner_sha256" latest = Replay.brief);
+  check (string "grader_sha256" latest = Replay.brief_grader)
 
 let bad_evidence () = with_temp (fun dir ->
     let audited = archived "audited" in
@@ -217,6 +222,12 @@ let bad_evidence () = with_temp (fun dir ->
     List.iter (fun field -> reject "context mismatch" (change_plain audited field (`String (digest "wrong"))))
       ["system_sha256";"request_sha256"];
     reject "unexpected context audit" (set "runner_sha256" (`String Replay.legacy) audited);
+    (* Each run is held to the instructions its enhanced agents received. *)
+    let enhanced workflow r =
+      let p = first r in
+      change_pair r (set "ocai" (set "workflow" (strings workflow) (get "ocai" p)) p) in
+    reject "model or workflow mismatch" (enhanced ["map"; "show"; "skill"] (archived "brief"));
+    reject "model or workflow mismatch" (enhanced ["brief"] audited);
     let r = archived "pilot" in
     let p = first r in
     let row = get "plain" p in
@@ -268,11 +279,12 @@ let replays () =
       let lines = String.split_on_char '\n' result in
       check (List.length (List.filter (fun s -> contains s "48/48 reports passed") lines) = 8);
       check (contains result "4/4 comparable pairs" && contains result ratio);
-      check (contains result (delta ^ " s longer"));
-      check (contains result "8 distinct session fingerprints" = (name = "audited"));
+      check (contains result delta);
+      check (contains result "8 distinct session fingerprints" = List.mem name ["audited"; "brief"]);
       check (before = snapshot folder))
-    ["pilot","0.8755x","3.35"; "batched","0.8830x","3.34";
-     "no-ide","0.9469x","1.32"; "audited","0.8802x","3.24"]
+    ["pilot","0.8755x","3.35 s longer"; "batched","0.8830x","3.34 s longer";
+     "no-ide","0.9469x","1.32 s longer"; "audited","0.8802x","3.24 s longer";
+     "brief","1.1282x","2.76 s shorter"]
 
 let () =
   let tests = ["matching starts", matching_starts; "answers", answers;
@@ -283,7 +295,7 @@ let () =
                "sample is not acceptance", sample_only; "new run and replay", new_run;
                "changed starters", rejected_edits; "identical conditions", conditions;
                "bad evidence", bad_evidence;
-               "invoice demo", invoice_demo; "four archived comparisons", replays] in
+               "invoice demo", invoice_demo; "five archived comparisons", replays] in
   Printexc.record_backtrace true;
   with_temp (fun dir ->
       (* Exercise the installed and operator commands with both interpreters blocked. *)

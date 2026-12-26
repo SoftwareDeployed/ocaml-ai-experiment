@@ -14,11 +14,11 @@ The [invoice reconciliation benchmark](reconcile/README.md) launches fresh agent
 
 ```sh
 ./ocai demo reconcile
-./ocai benchmark replay experiments/reconcile/audited
+./ocai benchmark replay experiments/reconcile/brief
 ./ocai benchmark run --out /tmp/reconcile-run --pairs 4 --seed 42 --pi openai-codex/gpt-6.3-astra
 ```
 
-In the [latest four pairs](reconcile/README.md#verified-fresh-sessions) eight fresh Pi subagents passed all 48 reports each. The tooling took a median 3.24 seconds longer per pair (0.880×). [Earlier runs](reconcile/README.md#measured-results) are separate; they used fresh processes but didn't record session fingerprints. The [demo](reconcile/README.md#try-both-implementations) compares the original [plain](reconcile/pilot/9ef0a13bd3bc.ml) and [enhanced](reconcile/pilot/d9d2194fd43f.ml) implementations from pair 2.
+In the [latest four pairs](reconcile/README.md#starting-from-one-call) eight fresh Pi subagents passed all 48 reports each, and the tooling was faster in every pair: a median 2.76 seconds shorter (1.128×). That run followed a change that cut discovery to one `./ocai brief` call. The [four earlier runs](reconcile/README.md#measured-results) are separate. There the tooling took a median 1.3–3.4 seconds longer, and only the last of them recorded session fingerprints. The [demo](reconcile/README.md#try-both-implementations) compares the original [plain](reconcile/pilot/9ef0a13bd3bc.ml) and [enhanced](reconcile/pilot/d9d2194fd43f.ml) implementations from pair 2.
 
 Use a disposable environment for generated executables. See the [protocol and adapter contract](reconcile/README.md) for limits, another agent CLI, and replay. The older `prepare.sh` and `grade.sh` below remain specific to the registration fixture.
 

@@ -29,7 +29,24 @@ OPEN,,B,USD,35.50
 
 ## Measured results
 
-**The tools did not reduce median time to a working program in any of the four runs.** All 32 submissions passed 48 reports each. The runs used the same prompt, starter, grader, model, toolchain, seed, order and 240-second limit. Times include compiling and running the public example. Speedup is the median of plain time divided by enhanced time within each pair; below 1 means the tools took longer.
+**In the latest run the tools reduced time to a working program in all four pairs, by a median 2.76 s (1.128×). In the four runs before that change they took a median 1.3–3.4 s longer.** All 40 submissions passed 48 reports each. The runs used the same task, starter, acceptance cases, model, toolchain, seed, order and 240-second limit. The latest run changed the tooling and the enhanced arm's instructions, and used the OCaml port of the runner and grader. Times include compiling and running the public example. Speedup is the median of plain time divided by enhanced time within each pair; below 1 means the tools took longer.
+
+### Starting from one call
+
+[Timestamped traces](../tooling.md#invoice-reconciliation-discovery-took-extra-model-turns) showed that the earlier gap was extra model turns, not tool run time. The [revised tooling](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/f8f60abe10f71b53485695d6248182ddb054c94d) adds `./ocai brief`, which prints the source list, Dune files and interfaces in one call. The enhanced request now names that command instead of asking the agent to read the skill first. The task, starter, acceptance cases, model, seed and limit are unchanged, and the plain request is byte-identical to the earlier runs.
+
+| Pair | First | Plain | CLI with `brief` | Time saved with ocai | Calls, plain / ocai |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | plain | [24.889 s](brief/eb5da9c2a801.ml) | [22.522 s](brief/ae10200da7a0.ml) | 2.367 s | 7 / 1 |
+| 2 | ocai | [23.561 s](brief/672bf77bb306.ml) | [21.931 s](brief/e9f8a6bd9668.ml) | 1.630 s | 7 / 1 |
+| 3 | plain | [23.943 s](brief/b89ef89f2985.ml) | [20.796 s](brief/66a4d7bbe3cf.ml) | 3.147 s | 7 / 1 |
+| 4 | ocai | [25.081 s](brief/61e7b0ffcaec.ml) | [20.428 s](brief/8c565d170b03.ml) | 4.653 s | 7 / 1 |
+
+[Raw results](brief/results.json) · [All eight programs](brief)
+
+Median elapsed time was **24.42 s plain vs 21.36 s with ocai**. The median of the four differences was **2.76 s shorter** with ocai (**1.128×**), and ocai was faster in every pair. The enhanced agent made one call before writing the program; the plain agent made seven. All eight sessions had distinct fingerprints and the same system instructions.
+
+Read this as a fix confirmed on the task it was diagnosed on, not a general result. The change was designed from traces of this same task, and the run has four pairs. About 15 s of each attempt is the model writing the program, which the tooling does not touch, so the possible gain here is a few seconds. The enhanced arm's instructions also changed, so the runs below stay separate.
 
 ### Verified fresh sessions
 
@@ -109,6 +126,7 @@ From the repository root:
 ./ocai benchmark replay experiments/reconcile/batched  # revised tooling
 ./ocai benchmark replay experiments/reconcile/no-ide   # same runner without IDE variables
 ./ocai benchmark replay experiments/reconcile/audited  # verified child sessions
+./ocai benchmark replay experiments/reconcile/brief    # one-call summary, latest
 
 # Real runs: supply a provider/model already configured in Pi.
 ./ocai benchmark run --out /tmp/reconcile-run \
@@ -129,7 +147,7 @@ New Pi results store hashes of the session ID, system sections and full user req
 
 ## Replay saved results
 
-The four published comparisons predate the OCaml operator. [Replay](replay.ml) recognizes their two historical runner hashes and original grader hash and checks their seed-42 order. The [40 mixed batches](cases/batches.json) are frozen **inputs**, not expected answers. The [grader](grade.ml) computes reports from scratch, without linking the implementation under test. The [regression suite](test_benchmark.ml) checks the digest of every input and expected report against the pre-port oracle. Each archived run is also checked against the [instructions](common.ml) its enhanced agents received. The historical timing files and submissions are unchanged.
+The first four published comparisons predate the OCaml operator. [Replay](replay.ml) recognizes their two historical runner hashes and original grader hash and checks their seed-42 order. The [fifth](brief) came from the OCaml operator at [f8f60ab](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/f8f60abe10f71b53485695d6248182ddb054c94d); its runner and grader fingerprints are recognized the same way, so it stays replayable after later tooling changes. The [40 mixed batches](cases/batches.json) are frozen **inputs**, not expected answers. The [grader](grade.ml) computes reports from scratch, without linking the implementation under test. The [regression suite](test_benchmark.ml) checks the digest of every input and expected report against the pre-port oracle. Each archived run is also checked against the [instructions](common.ml) its enhanced agents received. The historical timing files and submissions are unchanged.
 
 New runs use OCaml's seeded random state for the first arm, then alternate. They fingerprint the runner and installed tooling together, and the grader and input batches together. Use the same checkout to replay those runs. For historical runs with seeds other than 0 or 42 use the [original checkout](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/a8312ac/experiments/reconcile).
 
