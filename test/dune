@@ -1,2 +1,7 @@
 (cram
  (deps ../bin/ocai.exe))
+
+; Reason sources need refmt, which is a test dependency.
+(cram
+ (applies_to reason)
+ (enabled_if %{bin-available:refmt}))

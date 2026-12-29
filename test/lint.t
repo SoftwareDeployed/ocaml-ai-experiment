@@ -42,7 +42,7 @@ are exempt. A line holding only ~ stands for a blank line in the fixtures.
   > let size t = if Hashtbl.length t < 0 then failwith "corrupt" else Hashtbl.length t
   > EOF
   $ ../bin/ocai.exe lint app
-  app/lib/store.ml:8: Store uses In_channel.with_open_bin directly. Take it as an argument, or mark the module [@@@ocai.edge].
+  app/lib/store.ml:8: Store uses In_channel.with_open_bin directly. Take it as an argument, or mark the module as an edge with [@@@ocai.edge]
   app/lib/store.mli:8: Store.get can raise (Hashtbl.find) but its documentation does not say so. Return an option or result, or document it.
   app/lib/store.mli:14: Store.load has no documentation.
   app/lib/store.mli:16: Store.drop has no documentation; it can raise (invalid_arg).

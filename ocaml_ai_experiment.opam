@@ -12,6 +12,7 @@ depends: [
   "digestif" {>= "1.2"}
   "mtime" {>= "2.0"}
   "qcheck" {with-test}
+  "reason" {with-test}
 ]
 build: [
   ["dune" "build" "-p" name "-j" jobs]

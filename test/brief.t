@@ -40,8 +40,9 @@ The default directory is the current one.
   (** Next integer. *)
   val next : int -> int
 
-Summarize what does not fit: an interface by its symbols, other files by size.
-Smaller files after it are still printed.
+Summarize what does not fit: an interface by its symbols, other files by a
+count, since their names and sizes are already listed. Smaller files after it
+are still printed.
 
   $ { printf '(* '; head -c 8000 /dev/zero | tr '\0' x; printf ' *)\nval big : int\n'; } > app/lib/big.mli
   $ head -c 9000 /dev/zero | tr '\0' ' ' > app/tool.ml
@@ -63,15 +64,37 @@ Smaller files after it are still printed.
   let () = print_int (Counters.Counter.next 1)
   Not shown, over the budget. Use ./ocai show MODULE or ./ocai brief DIR:
     Big (app/lib/big.mli)  val big
-    app/tool.ml 9000
+    1 other file
 
-Above 200 sources, give per-directory totals instead of every name.
+Above 200 sources, give totals two directory levels down and only this
+directory's own build files. The caller narrows from there.
 
-  $ mkdir many && for i in $(seq 201); do echo "let x = $i" > many/m$i.ml; done
-  $ ../bin/ocai.exe brief many | head -n 3
+  $ mkdir -p many/x/y/z && for i in $(seq 201); do echo "let x = $i" > many/m$i.ml; done
+  $ echo '(lang dune 3.12)' > many/dune-project
+  $ echo 'let q = 1' > many/x/y/z/q.ml
+  $ ../bin/ocai.exe brief many/
   Sources in bytes (hidden and build directories skipped):
-    many/  201 files, 2304 bytes
-  In full below, up to 8000 bytes: Dune files, interfaces, modules without an interface. Other implementations are listed only.
+    many/  202 files, 2321 bytes
+    many/x/y/  1 file, 10 bytes
+  203 sources, 0 of them interfaces: too many to print. Below are this directory's own Dune files. Run ./ocai brief DIR on a directory above, or ./ocai map DIR for interface symbols.
+  == many/dune-project
+  (lang dune 3.12)
+
+Directories that Dune ignores are ignored here too, unless one is asked for.
+
+  $ mkdir -p ws/lib/fixtures ws/vendor ws/tools
+  $ printf '%s\n' '; only the library is built' '(dirs lib)' > ws/dune
+  $ printf '%s\n' '(library (name l))' '(data_only_dirs fixtures)' > ws/lib/dune
+  $ echo 'let a = 1' > ws/lib/a.ml
+  $ echo 'let sample = 1' > ws/lib/fixtures/sample.ml
+  $ echo 'let v = 1' > ws/vendor/v.ml
+  $ echo 'let t = 1' > ws/tools/t.ml
+  $ ../bin/ocai.exe brief ws | head -n 3
+  Sources in bytes (hidden and build directories skipped):
+    ws/  dune 39
+    ws/lib/  a.ml 10  dune 45
+  $ ../bin/ocai.exe brief ws/vendor | sed -n '2p'
+    ws/vendor/  v.ml 10
 
 Fail clearly on a tree without sources or a wrong directory.
 

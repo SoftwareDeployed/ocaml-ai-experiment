@@ -1,0 +1,96 @@
+Reason sources are read like OCaml ones: an .rei file is an interface, an .re
+file an implementation, and refmt supplies the syntax tree. A line holding only
+~ stands for a blank line.
+
+  $ mkdir -p app/js
+  $ echo '(library (name auth_js))' > app/js/dune
+  $ sed 's/^~$//' > app/js/Auth.rei <<'EOF'
+  > /** Sign-in state shared by server and client. */;
+  > ~
+  > /** A signed-in person. */
+  > type user = {
+  >   id: string,
+  >   role: string,
+  > };
+  > ~
+  > type t;
+  > ~
+  > /** The current user, if any. */
+  > let user: t => option(user);
+  > ~
+  > let require: t => user;
+  > EOF
+  $ cat > app/js/Auth.re <<'EOF'
+  > type user = {id: string, role: string};
+  > type t = option(user);
+  > let user = t => t;
+  > let require = t =>
+  >   switch (t) {
+  >   | Some(u) => u
+  >   | None => failwith("anonymous")
+  >   };
+  > let greet = t => print_endline(require(t).id);
+  > EOF
+
+The brief prints the interface as written and only lists the implementation
+behind it.
+
+  $ ../bin/ocai.exe brief app | sed 's/^$/~/'
+  Sources in bytes (hidden and build directories skipped):
+    app/js/  Auth.re 219  Auth.rei 223  dune 25
+  In full below, up to 8000 bytes: Dune files, interfaces, modules without an interface. Other implementations are listed only.
+  == app/js/dune
+  (library (name auth_js))
+  == app/js/Auth.rei
+  /** Sign-in state shared by server and client. */;
+  ~
+  /** A signed-in person. */
+  type user = {
+    id: string,
+    role: string,
+  };
+  ~
+  type t;
+  ~
+  /** The current user, if any. */
+  let user: t => option(user);
+  ~
+  let require: t => user;
+
+Declarations are listed by name and shown in Reason syntax with their
+documentation comments.
+
+  $ ../bin/ocai.exe map app
+  Auth (app/js/Auth.rei)  type user  type t  val user  val require
+  $ ../bin/ocai.exe show Auth.user app
+  /** A signed-in person. */
+  type user = {
+    id: string,
+    role: string,
+  };
+  /** The current user, if any. */
+  let user: t => option(user);
+  $ ../bin/ocai.exe show Auth.require,Auth.t app
+  /* Auth.require: app/js/Auth.rei */
+  let require: t => user;
+  /* Auth.t: app/js/Auth.rei */
+  type t;
+
+The lint applies the same rules and names the edge marker in Reason syntax.
+
+  $ ../bin/ocai.exe lint app
+  app/js/Auth.re:9: Auth uses print_endline directly. Take it as an argument, or mark the module as an edge with [@ocai.edge];
+  app/js/Auth.rei:14: Auth.require has no documentation; it can raise (failwith).
+  [1]
+  $ { echo '[@ocai.edge];'; cat app/js/Auth.re; } > Auth.tmp && mv Auth.tmp app/js/Auth.re
+  $ sed 's|^let require: t => user;|/** The user. Raises [Failure] when nobody is signed in. */\nlet require: t => user;|' app/js/Auth.rei > Auth.tmp && mv Auth.tmp app/js/Auth.rei
+  $ ../bin/ocai.exe lint app
+  ocai lint: 1 interface, no findings
+
+A file refmt cannot parse stops the command.
+
+  $ echo 'let x: = ;' > app/js/Bad.rei
+  $ ../bin/ocai.exe map app 2>&1 | tail -n 1
+  ocai: app/js/Bad.rei: invalid Reason syntax
+  $ ../bin/ocai.exe map app 2> /dev/null
+  [1]

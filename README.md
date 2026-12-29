@@ -6,7 +6,7 @@ The primary metric is elapsed time from prompt to a working submission that pass
 
 ## Add the tools to another project
 
-From this checkout, with OCaml 5.3 and Dune 3.12+ on `PATH`:
+From this checkout, with OCaml 5.3 and Dune 3.12+ on `PATH`. The installed copy then builds with the target project's own compiler, OCaml 5.3 to 5.5:
 
 ```sh
 ./ocai bootstrap /path/to/my-project
@@ -22,11 +22,11 @@ This installs a local `./ocai` and one [usage-only skill](consumer/SKILL.md) wit
 
 `sync` is the one command that touches `AGENTS.md`, and only when you run it. It writes the `brief` into a generated block, where agents load it without a call, and leaves the rest of the file alone. `./ocai verify` then fails while that block is stale.
 
-`brief`, `map`, `show`, `lint` and `sync` use the [OCaml parser](bin/ocai.ml). For `type`, `definition`, `refs` and `holes`, install `merlin` and `yojson` in the same switch. The [OCaml adapter](bin/merlin_query.ml) runs Merlin and formats its JSON responses. `refs` also needs `ocaml-index`. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
+`brief`, `map`, `show`, `lint` and `sync` use the [OCaml parser](bin/ocai.ml). They read Reason sources (`.re`, `.rei`) the same way as OCaml ones; `map`, `show` and `lint` then need `refmt` on `PATH`, and `show` prints Reason declarations as written. Directories that Dune ignores through `(dirs ...)`, `(data_only_dirs ...)` or `(vendored_dirs ...)` are skipped unless you name one. For `type`, `definition`, `refs` and `holes`, install `merlin` and `yojson` in the same switch. The [OCaml adapter](bin/merlin_query.ml) runs Merlin and formats its JSON responses. `refs` also needs `ocaml-index`. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
 
 ## Try it in this repository
 
-Use OCaml 5.3 (the CLI depends on that compiler's `compiler-libs` API). From this directory, with opam initialized:
+Use OCaml 5.3 for this repository; its benchmark and demos are tested only there. From this directory, with opam initialized:
 
 ```sh
 opam switch create . ocaml-base-compiler.5.3.0 --no-install
@@ -41,7 +41,7 @@ opam install . --deps-only --with-test
 ./ocai verify
 ```
 
-`brief` is the starting point for an agent. One call lists the Dune and OCaml sources with sizes, then prints the Dune files, interfaces and modules without an interface in full, up to 8 KB. Interfaces over that budget are summarized by symbol, and implementations behind an interface are listed but not printed. Hidden directories, build output and links are skipped.
+`brief` is the starting point for an agent. One call lists the Dune and OCaml sources with sizes, then prints the Dune files, interfaces and modules without an interface in full, up to 8 KB. Interfaces over that budget are summarized by symbol, and implementations behind an interface are listed but not printed. Hidden directories, build output and links are skipped. Above 200 sources it prints totals two directory levels down and only that directory's own Dune files, so you narrow with `./ocai brief DIR`.
 
 `lint` checks that interfaces are sufficient on their own, so an agent has no reason to open an implementation. It reports a public value without documentation, a value that can raise without saying so, and a module behind an interface that uses the file system, clock, randomness or standard streams directly. Fix the last by taking the service as an argument, or mark the one module that owns it with `[@@@ocai.edge]`. The check reads syntax, one module at a time. It follows helpers in the same file, not calls into other modules.
 

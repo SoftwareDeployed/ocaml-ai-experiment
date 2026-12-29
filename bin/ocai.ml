@@ -6,10 +6,12 @@ let usage = {|Usage: ocai brief [DIR]
        ocai lint [DIR]
        ocai sync [--check] [FILE]
 
-brief lists the Dune and OCaml sources under DIR (default: .) with their sizes,
+OCaml (.ml, .mli) and Reason (.re, .rei) sources are read alike. map, show and
+lint need refmt on PATH for Reason files.
+brief lists the Dune, OCaml and Reason sources under DIR (default: .) with sizes,
 then prints Dune files, interfaces and modules without an interface in full,
 up to 8000 bytes. What does not fit is summarized.
-map lists top-level declarations in .mli files under DIR (default: .).
+map lists top-level declarations in interfaces under DIR (default: .).
 show prints a parsed interface or declaration group per query, e.g. Foo.t,Bar.
 lint reports public values without documentation, values that can raise without
 saying so, and modules behind an interface that use the file system, clock,
@@ -21,10 +23,81 @@ Module names come from filenames. Includes are not expanded or type-checked.|}
 let fail fmt =
   Printf.ksprintf (fun msg -> Printf.eprintf "ocai: %s\n%!" msg; exit 1) fmt
 
+(* Subdirectories that Dune itself ignores from [dir]: those left out by a
+   (dirs ...) stanza and those named in (data_only_dirs ...) or
+   (vendored_dirs ...). Plain names, :standard and \ are understood. Any other
+   form keeps every directory. *)
+let dune_skips dir =
+  let text =
+    match In_channel.with_open_bin (Filename.concat dir "dune") In_channel.input_all with
+    | text -> text
+    | exception Sys_error _ -> ""
+  in
+  (* Atoms and parentheses. A comment runs to the end of its line. *)
+  let tokens =
+    let atom = Buffer.create 16 and found = ref [] and comment = ref false in
+    let flush () =
+      if Buffer.length atom > 0 then (
+        found := Buffer.contents atom :: !found;
+        Buffer.clear atom)
+    in
+    String.iter (fun c ->
+        if !comment then (if c = '\n' then comment := false)
+        else
+          match c with
+          | ';' -> flush (); comment := true
+          | '(' | ')' -> flush (); found := String.make 1 c :: !found
+          | ' ' | '\t' | '\n' | '\r' -> flush ()
+          | c -> Buffer.add_char atom c)
+      text;
+    flush ();
+    List.rev !found
+  in
+  let rec scan depth acc = function
+    | "(" :: (("dirs" | "data_only_dirs" | "vendored_dirs") as kind) :: rest when depth = 0 ->
+        let rec names taken = function
+          | ")" :: rest -> scan 0 ((kind, Some (List.rev taken)) :: acc) rest
+          | "(" :: _ | [] -> (kind, None) :: acc
+          | name :: rest -> names (name :: taken) rest
+        in
+        names [] rest
+    | "(" :: rest -> scan (depth + 1) acc rest
+    | ")" :: rest -> scan (max 0 (depth - 1)) acc rest
+    | _ :: rest -> scan depth acc rest
+    | [] -> acc
+  in
+  let stanzas = scan 0 [] tokens in
+  let plain =
+    List.for_all (fun name ->
+        name = ":standard" || name = "\\"
+        || not (String.contains name '*' || name.[0] = ':' || name.[0] = '%'))
+  in
+  let named kind = List.filter_map (fun (k, names) -> if k = kind then Some names else None) stanzas in
+  let excluded =
+    List.concat_map (function Some names when plain names -> names | _ -> [])
+      (named "data_only_dirs" @ named "vendored_dirs")
+  in
+  let allowed =
+    match named "dirs" with
+    | [ Some names ] when plain names ->
+        let rec split kept = function
+          | "\\" :: minus -> (kept, minus)
+          | name :: rest -> split (name :: kept) rest
+          | [] -> (kept, [])
+        in
+        let kept, minus = split [] names in
+        fun entry ->
+          (List.mem ":standard" kept || List.mem entry kept) && not (List.mem entry minus)
+    | _ -> fun _ -> true
+  in
+  fun entry -> List.mem entry excluded || not (allowed entry)
+
 (* Regular files under [dir] whose name satisfies [keep], with their sizes.
-   Skip hidden entries, build output and installed packages. Never follow links. *)
+   Skip hidden entries, build output, installed packages and directories that
+   Dune ignores. Never follow links. *)
 let files keep dir =
   let rec walk dir acc =
+    let skip = dune_skips dir in
     Array.fold_left
       (fun acc entry ->
         if String.starts_with ~prefix:"." entry || entry = "_build" || entry = "_opam"
@@ -32,7 +105,7 @@ let files keep dir =
         else
           let path = Filename.concat dir entry in
           match Unix.lstat path with
-          | { Unix.st_kind = Unix.S_DIR; _ } -> walk path acc
+          | { Unix.st_kind = Unix.S_DIR; _ } -> if skip entry then acc else walk path acc
           | { Unix.st_kind = Unix.S_REG; st_size; _ } when keep entry ->
               (path, st_size) :: acc
           | _ -> acc)
@@ -41,11 +114,22 @@ let files keep dir =
   if not (Sys.is_directory dir) then fail "not a directory: %s" dir;
   List.sort compare (walk dir [])
 
+(* OCaml and Reason sources are treated alike: .mli and .rei are interfaces,
+   .ml and .re implementations. *)
+let ends path suffixes = List.exists (Filename.check_suffix path) suffixes
+let is_interface path = ends path [ ".mli"; ".rei" ]
+let is_implementation path = ends path [ ".ml"; ".re" ]
+let is_reason path = ends path [ ".re"; ".rei" ]
+
+(* The interface of an implementation or the other way round, existing or not. *)
+let sibling path =
+  if is_interface path then String.sub path 0 (String.length path - 1) else path ^ "i"
+
 let module_name path =
-  String.capitalize_ascii (Filename.chop_suffix (Filename.basename path) ".mli")
+  String.capitalize_ascii (Filename.remove_extension (Filename.basename path))
 
 let interfaces dir =
-  files (fun entry -> Filename.check_suffix entry ".mli") dir
+  files is_interface dir
   |> List.map (fun (path, _) -> (module_name path, path))
   |> List.sort compare
 
@@ -59,7 +143,31 @@ let parse_with parser kind path =
           fail "%s:%d:%d: invalid %s syntax" path pos.pos_lnum
             (pos.pos_cnum - pos.pos_bol + 1) kind)
 
-let parse = parse_with Parse.interface "interface"
+(* Reason goes through refmt, which hands back the compiler's own syntax tree. *)
+let read_reason (type a) (kind : a Pparse.ast_kind) path : a =
+  let tree = Filename.temp_file "ocai" ".ast" in
+  let command =
+    Filename.quote_command "refmt" ~stdout:tree
+      [ "--parse"; "re"; "--print"; "binary"; "--interface";
+        string_of_bool (is_interface path); path ]
+  in
+  let result =
+    match Sys.command command with
+    | 0 -> (try Ok (Pparse.read_ast kind tree) with _ -> Error "cannot read the tree refmt printed")
+    | 127 -> Error "reading Reason needs refmt on PATH (opam install reason)"
+    | _ -> Error "invalid Reason syntax"
+  in
+  (* Pparse.read_ast deletes the file it has read. *)
+  (try Sys.remove tree with Sys_error _ -> ());
+  match result with Ok tree -> tree | Error reason -> fail "%s: %s" path reason
+
+let parse path =
+  if is_reason path then read_reason Pparse.Signature path
+  else parse_with Parse.interface "interface" path
+
+let parse_implementation path =
+  if is_reason path then read_reason Pparse.Structure path
+  else parse_with Parse.implementation "implementation" path
 
 let label path =
   if String.starts_with ~prefix:"./" path
@@ -91,7 +199,8 @@ let summary (name, path) =
     (Printf.sprintf "%s (%s)" name path
      :: List.map (fun (kind, id) -> Printf.sprintf "  %s %s" kind id) entries)
 
-let map dir = List.iter (fun item -> print_endline (summary item)) (interfaces dir)
+(* Read everything first, so a file that cannot be parsed prints nothing. *)
+let map dir = interfaces dir |> List.map summary |> List.iter print_endline
 
 (* Orientation in one call: what exists, how it builds and the public contract.
    Implementations behind an interface are listed, never printed. *)
@@ -100,34 +209,74 @@ let budget = 8000
 let brief_text dir =
   let source entry =
     List.mem entry [ "dune"; "dune-project"; "dune-workspace" ]
-    || Filename.check_suffix entry ".ml" || Filename.check_suffix entry ".mli"
+    || is_interface entry || is_implementation entry
+  in
+  let dir =
+    let n = String.length dir in
+    if n > 1 && dir.[n - 1] = '/' then String.sub dir 0 (n - 1) else dir
   in
   let sources = files source dir in
   if sources = [] then fail "no Dune or OCaml sources under %s" dir;
   let out = Buffer.create 4096 in
+  let print path =
+    let text = In_channel.with_open_bin path In_channel.input_all in
+    Printf.bprintf out "== %s\n%s" (label path) text;
+    if not (String.ends_with ~suffix:"\n" text) then Buffer.add_char out '\n'
+  in
+  (* Build files first, then interfaces, then modules that have none. *)
+  let rank path =
+    if is_interface path then Some 1
+    else if not (is_implementation path) then Some 0
+    else if List.mem_assoc (sibling path) sources then None
+    else Some 2
+  in
   Buffer.add_string out "Sources in bytes (hidden and build directories skipped):\n";
-  let listed = List.length sources <= 200 in
+  if List.length sources > 200 then (
+    (* A large tree: totals two levels down and this directory's own build
+       files. The caller narrows from there. *)
+    let group path =
+      let folder = Filename.dirname path and prefix = String.length dir + 1 in
+      if String.length folder <= prefix then dir
+      else
+        match
+          String.split_on_char '/' (String.sub folder prefix (String.length folder - prefix))
+        with
+        | first :: second :: _ -> String.concat "/" [ dir; first; second ]
+        | parts -> String.concat "/" (dir :: parts)
+    in
+    let totals = Hashtbl.create 64 in
+    List.iter (fun (path, size) ->
+        let key = group path in
+        let files, bytes = Option.value ~default:(0, 0) (Hashtbl.find_opt totals key) in
+        Hashtbl.replace totals key (files + 1, bytes + size))
+      sources;
+    Hashtbl.fold (fun key total rest -> (key, total) :: rest) totals []
+    |> List.sort compare
+    |> List.iter (fun (key, (files, bytes)) ->
+           Printf.bprintf out "  %s/  %d file%s, %d bytes\n" (label key) files
+             (if files = 1 then "" else "s") bytes);
+    Printf.bprintf out
+      "%d sources, %d of them interfaces: too many to print. Below are this \
+       directory's own Dune files. Run ./ocai brief DIR on a directory above, or \
+       ./ocai map DIR for interface symbols.\n"
+      (List.length sources)
+      (List.length (List.filter (fun (path, _) -> is_interface path) sources));
+    List.iter (fun (path, size) ->
+        if Filename.dirname path = dir && rank path = Some 0 && size > 0 && size <= budget
+        then print path)
+      sources;
+    Buffer.contents out)
+  else (
   List.sort_uniq compare (List.map (fun (path, _) -> Filename.dirname path) sources)
   |> List.iter (fun folder ->
          let here = List.filter (fun (path, _) -> Filename.dirname path = folder) sources in
          Printf.bprintf out "  %s/" (label folder);
-         if listed then
-           List.iter (fun (path, size) ->
-               Printf.bprintf out "  %s %d" (Filename.basename path) size) here
-         else
-           Printf.bprintf out "  %d files, %d bytes" (List.length here)
-             (List.fold_left (fun sum (_, size) -> sum + size) 0 here);
+         List.iter (fun (path, size) ->
+             Printf.bprintf out "  %s %d" (Filename.basename path) size) here;
          Buffer.add_char out '\n');
   Printf.bprintf out
     "In full below, up to %d bytes: Dune files, interfaces, modules without an \
      interface. Other implementations are listed only.\n" budget;
-  (* Build files first, then interfaces, then modules that have none. *)
-  let rank path =
-    if Filename.check_suffix path ".mli" then Some 1
-    else if not (Filename.check_suffix path ".ml") then Some 0
-    else if List.mem_assoc (path ^ "i") sources then None
-    else Some 2
-  in
   let candidates =
     List.filter_map (fun (path, size) ->
         if size = 0 then None else Option.map (fun rank -> (rank, path, size)) (rank path))
@@ -141,20 +290,27 @@ let brief_text dir =
         else (shown, file :: omitted, left))
       ([], [], budget) candidates
   in
-  List.iter (fun (_, path, _) ->
-      let text = In_channel.with_open_bin path In_channel.input_all in
-      Printf.bprintf out "== %s\n%s" (label path) text;
-      if not (String.ends_with ~suffix:"\n" text) then Buffer.add_char out '\n')
-    (List.rev shown);
+  List.iter (fun (_, path, _) -> print path) (List.rev shown);
   if omitted <> [] then (
     Buffer.add_string out
       "Not shown, over the budget. Use ./ocai show MODULE or ./ocai brief DIR:\n";
-    List.iter (fun (rank, path, size) ->
-        if rank = 1 then
-          Printf.bprintf out "  %s\n" (summary (module_name path, label path))
-        else Printf.bprintf out "  %s %d\n" (label path) size)
-      (List.rev omitted));
-  Buffer.contents out
+    (* Interfaces keep their symbols while a second budget lasts. Other files
+       are only counted: their names and sizes are in the list above. *)
+    let hidden, others, _ =
+      List.fold_left (fun (hidden, others, left) (rank, path, _) ->
+          if rank <> 1 then (hidden, others + 1, left)
+          else
+            let line = summary (module_name path, label path) in
+            if String.length line <= left then (
+              Printf.bprintf out "  %s\n" line;
+              (hidden, others, left - String.length line))
+            else (hidden + 1, others, 0))
+        (0, 0, budget) (List.rev omitted)
+    in
+    let count n what = Printf.sprintf "%d %s%s" n what (if n = 1 then "" else "s") in
+    if hidden > 0 then Printf.bprintf out "  %s (./ocai map DIR)\n" (count hidden "more interface");
+    if others > 0 then Printf.bprintf out "  %s\n" (count others "other file"));
+  Buffer.contents out)
 
 (* Nothing is printed if an interface cannot be parsed. *)
 let brief dir = print_string (brief_text dir)
@@ -190,16 +346,13 @@ let ambient name =
 (* Value names used below a syntax node, with the line of each use. *)
 let uses (visit : Ast_iterator.iterator -> unit) =
   let found = ref [] in
-  let rec name = function
-    | Longident.Lident s -> Some s
-    | Longident.Ldot (path, s) -> Option.map (fun p -> p ^ "." ^ s) (name path)
-    | Longident.Lapply _ -> None
-  in
   let expr self (e : expression) =
     let line = e.pexp_loc.Location.loc_start.Lexing.pos_lnum in
     (match e.pexp_desc with
      | Pexp_ident { txt; _ } ->
-         Option.iter (fun n -> found := (n, line) :: !found) (name txt)
+         (* Printed rather than matched: the shape of Longident.t differs
+            between compiler releases. *)
+         found := (Format.asprintf "%a" Pprintast.longident txt, line) :: !found
      | Pexp_assert { pexp_desc = Pexp_construct ({ txt = Lident "false"; _ }, None); _ } ->
          found := ("assert false", line) :: !found
      | _ -> ());
@@ -261,10 +414,9 @@ let doc (attributes : attributes) =
     attributes
 
 let lint_interface mli =
-  let modname = module_name mli and ml = Filename.chop_suffix mli "i" in
+  let modname = module_name mli and ml = sibling mli in
   let implementation =
-    if Sys.file_exists ml
-    then Some (parse_with Parse.implementation "implementation" ml) else None
+    if Sys.file_exists ml then Some (parse_implementation ml) else None
   in
   let causes = match implementation with Some s -> can_raise (bindings s) | None -> [] in
   let values =
@@ -306,13 +458,14 @@ let lint_interface mli =
         |> List.rev_map (fun (n, line) ->
                (ml, line, Printf.sprintf
                   "%s uses %s directly. Take it as an argument, or mark the module \
-                   [@@@ocai.edge]." modname n))
+                   as an edge with %s" modname n
+                  (if is_reason ml then "[@ocai.edge];" else "[@@@ocai.edge]")))
     | _ -> []
   in
   values @ outside
 
 let lint_findings dir =
-  files (fun entry -> Filename.check_suffix entry ".mli") dir
+  files is_interface dir
   |> List.concat_map (fun (mli, _) -> lint_interface mli)
   |> List.sort (fun (p, l, _) (q, m, _) -> compare (p, l) (q, m))
 
@@ -394,6 +547,20 @@ let select files query =
   | paths ->
       fail "ambiguous module %s: %s" name (String.concat ", " (List.map snd paths))
 
+(* Reason is shown as written. refmt's item locations cover a declaration
+   together with its documentation comment and attributes. *)
+let written path (signature : signature) =
+  let lines =
+    In_channel.with_open_bin path In_channel.input_all
+    |> String.split_on_char '\n' |> Array.of_list
+  in
+  List.concat_map (fun item ->
+      let first = max 1 item.psig_loc.Location.loc_start.Lexing.pos_lnum in
+      let last = min (Array.length lines) item.psig_loc.Location.loc_end.Lexing.pos_lnum in
+      if last < first then [] else Array.to_list (Array.sub lines (first - 1) (last - first + 1)))
+    signature
+  |> String.concat "\n"
+
 let show queries dir =
   let files = interfaces dir in
   let requests = String.split_on_char ',' queries in
@@ -401,8 +568,12 @@ let show queries dir =
   (* Resolve everything before printing, so a bad query cannot look complete. *)
   List.map (select files) requests
   |> List.iter (fun (query, path, signature) ->
-         if batch then Format.printf "(* %s: %s *)@." query path;
-         Format.printf "%a@." Pprintast.signature signature)
+         if is_reason path then (
+           if batch then Printf.printf "/* %s: %s */\n" query path;
+           print_endline (written path signature))
+         else (
+           if batch then Format.printf "(* %s: %s *)@." query path;
+           Format.printf "%a@." Pprintast.signature signature))
 
 let () =
   try

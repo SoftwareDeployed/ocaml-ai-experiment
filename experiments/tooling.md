@@ -1,5 +1,17 @@
 # Workflow improvements from real tasks
 
+## Installing into a real project: newer compilers, Reason and a large tree
+
+The first run of the installed CLI in [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 347 sources, failed in three ways.
+
+- **It did not build.** `bin/ocai.ml` matched on `Longident.Ldot (path, name)`, whose fields carry locations since OCaml 5.4. The lint now prints identifiers with `Pprintast.longident` instead of taking them apart, which is the same on every release.
+- **It ignored most of the code.** Only `.ml` and `.mli` counted as sources, and 183 of the files are `.re`. Reason files are now read alike: `.rei` is an interface and `.re` an implementation. `brief` prints them as text. `map`, `show` and `lint` take the syntax tree from `refmt --print binary` through `Pparse.read_ast`, the same route Dune uses for the [Reason dialect](https://dune.readthedocs.io/en/stable/reference/dune-project/dialect.html). `show` prints Reason declarations as written, using refmt's item locations, which cover the documentation comment. The edge marker in Reason is `[@ocai.edge];`.
+- **The root summary was 24.7 KB.** It walked `vendor/`, which the root `(dirs packages demos)` excludes from the build, and listed 130 directories and hundreds of omitted files. `brief` now skips what Dune's `(dirs ...)`, `(data_only_dirs ...)` and `(vendored_dirs ...)` exclude. Above 200 sources it prints totals two levels down with only that directory's own Dune files, and omitted files are counted, not listed. The same summary is now 3.3 KB.
+
+`sh scripts/test-cli-compat.sh` builds the installed copy and runs its Cram tests with whatever toolchain is on `PATH`; CI runs it on OCaml 5.4.1 and 5.5.2, and it passed locally on 5.5.2 with Reason 3.18.0. `dune test test` covers Reason, the Dune directory rules and the large-tree form.
+
+Still open: `type`, `definition`, `refs` and `holes` need an `ocamlmerlin` binary, which that project's switch does not have. Twin `js/` and `native/` directories define the same module twice, so `show Auth` needs a directory. Upgrading an installed copy means deleting it first, because `bootstrap` refuses to replace changed files. The dune reader understands plain names, `:standard` and `\` exclusions; other forms keep every directory.
+
 ## Invoice reconciliation: a library pays only when the agent need not look it up
 
 Three diagnostic setups with the plain agent, all answers passing 48/48, showed what the task's two helper modules are worth. With no helpers the agent wrote the CSV and money handling itself: no lookups, 20.6 s of writing, 21.1 s in total and 3,512 bytes. With the helpers it read them in two turns (7.1 s) and wrote for 14.9 s: 22.0 s and 2,699 bytes. The helpers cut writing by 28% but cost more to discover than they saved. With the `./ocai brief` output placed in the request the total fell to 18.7 s. One turn remained, because every agent opened `feed.ml` and `money.ml`: the interfaces did not say how the readers behave or fail.
