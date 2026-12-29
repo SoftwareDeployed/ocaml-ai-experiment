@@ -2,7 +2,7 @@
 
 ## Installing into a real project: newer compilers, Reason and a large tree
 
-The first run of the installed CLI in [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 347 sources, failed in three ways.
+The first run of the installed CLI in [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 409 sources, failed in three ways.
 
 - **It did not build.** `bin/ocai.ml` matched on `Longident.Ldot (path, name)`, whose fields carry locations since OCaml 5.4. The lint now prints identifiers with `Pprintast.longident` instead of taking them apart, which is the same on every release.
 - **It ignored most of the code.** Only `.ml` and `.mli` counted as sources, and 183 of the files are `.re`. Reason files are now read alike: `.rei` is an interface and `.re` an implementation. `brief` prints them as text. `map`, `show` and `lint` take the syntax tree from `refmt --print binary` through `Pparse.read_ast`, the same route Dune uses for the [Reason dialect](https://dune.readthedocs.io/en/stable/reference/dune-project/dialect.html). `show` prints Reason declarations as written, using refmt's item locations, which cover the documentation comment. The edge marker in Reason is `[@ocai.edge];`.
@@ -10,7 +10,7 @@ The first run of the installed CLI in [Resync](https://github.com/SoftwareDeploy
 
 `sh scripts/test-cli-compat.sh` builds the installed copy and runs its Cram tests with whatever toolchain is on `PATH`; CI runs it on OCaml 5.4.1 and 5.5.2, and it passed locally on 5.5.2 with Reason 3.18.0. `dune test test` covers Reason, the Dune directory rules and the large-tree form.
 
-Still open: `type`, `definition`, `refs` and `holes` need an `ocamlmerlin` binary, which that project's switch does not have. Twin `js/` and `native/` directories define the same module twice, so `show Auth` needs a directory. Upgrading an installed copy means deleting it first, because `bootstrap` refuses to replace changed files. The dune reader understands plain names, `:standard` and `\` exclusions; other forms keep every directory.
+Still open: `type`, `definition`, `refs` and `holes` need an `ocamlmerlin` binary, which that project's switch does not have. Twin `js/` and `native/` directories define the same module twice, so `show Auth` needs a directory. Upgrading an installed copy means deleting it first, because `bootstrap` refuses to replace changed files. The dune reader understands plain and quoted names, `:standard` and `\` exclusions; other forms keep every directory. Its first version took `(dirs "src")` literally and hid 62 files until a second look at the totals.
 
 ## Invoice reconciliation: a library pays only when the agent need not look it up
 

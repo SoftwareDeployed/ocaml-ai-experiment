@@ -84,15 +84,16 @@ Directories that Dune ignores are ignored here too, unless one is asked for.
 
   $ mkdir -p ws/lib/fixtures ws/vendor ws/tools
   $ printf '%s\n' '; only the library is built' '(dirs lib)' > ws/dune
-  $ printf '%s\n' '(library (name l))' '(data_only_dirs fixtures)' > ws/lib/dune
+  $ printf '%s\n' '(library (name l))' '(data_only_dirs "fixtures")' > ws/lib/dune
   $ echo 'let a = 1' > ws/lib/a.ml
   $ echo 'let sample = 1' > ws/lib/fixtures/sample.ml
   $ echo 'let v = 1' > ws/vendor/v.ml
   $ echo 'let t = 1' > ws/tools/t.ml
-  $ ../bin/ocai.exe brief ws | head -n 3
+  $ ../bin/ocai.exe brief ws | head -n 4
   Sources in bytes (hidden and build directories skipped):
     ws/  dune 39
-    ws/lib/  a.ml 10  dune 45
+    ws/lib/  a.ml 10  dune 47
+  In full below, up to 8000 bytes: Dune files, interfaces, modules without an interface. Other implementations are listed only.
   $ ../bin/ocai.exe brief ws/vendor | sed -n '2p'
     ws/vendor/  v.ml 10
 

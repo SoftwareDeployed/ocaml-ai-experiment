@@ -33,9 +33,11 @@ let dune_skips dir =
     | text -> text
     | exception Sys_error _ -> ""
   in
-  (* Atoms and parentheses. A comment runs to the end of its line. *)
+  (* Atoms and parentheses. A comment runs to the end of its line, and a
+     quoted name loses its quotes. *)
   let tokens =
-    let atom = Buffer.create 16 and found = ref [] and comment = ref false in
+    let atom = Buffer.create 16 and found = ref [] in
+    let comment = ref false and quoted = ref false in
     let flush () =
       if Buffer.length atom > 0 then (
         found := Buffer.contents atom :: !found;
@@ -43,9 +45,12 @@ let dune_skips dir =
     in
     String.iter (fun c ->
         if !comment then (if c = '\n' then comment := false)
+        else if !quoted then (
+          if c = '"' then (quoted := false; flush ()) else Buffer.add_char atom c)
         else
           match c with
           | ';' -> flush (); comment := true
+          | '"' -> flush (); quoted := true
           | '(' | ')' -> flush (); found := String.make 1 c :: !found
           | ' ' | '\t' | '\n' | '\r' -> flush ()
           | c -> Buffer.add_char atom c)
