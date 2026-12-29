@@ -133,13 +133,14 @@ The launcher finds Device Hub (Xcode 27) or Simulator (earlier Xcodes), boots an
 
 ## Run a comparison
 
-The [invoice reconciliation benchmark](experiments/reconcile/README.md) times two fresh agents implementing the same OCaml CLI with and without the tooling. It builds each submission, runs a public example and checks 48 reports independently. In the [latest four pairs](experiments/reconcile/README.md#starting-from-one-call) the tooling was faster every time, by a median **2.76 seconds** per pair (1.128×). That followed a change that [cut discovery to one `./ocai brief` call](experiments/tooling.md#invoice-reconciliation-discovery-took-extra-model-turns). All eight programs passed in verified, independent Pi sessions. In the [four earlier runs](experiments/reconcile/README.md#measured-results) the tooling took a median 1.3–3.4 seconds longer. This is one small task and four pairs: a confirmed fix, not a general speedup.
+The [invoice reconciliation benchmark](experiments/reconcile/README.md) times two fresh agents implementing the same OCaml CLI with and without the tooling. It builds each submission, runs a public example and checks 48 reports independently. In the [latest four pairs](experiments/reconcile/README.md#summary-delivered-up-front) the tooling was faster in three, by a median **5.95 seconds** per pair (1.295×). That followed [`./ocai sync` and `./ocai lint`](experiments/tooling.md#invoice-reconciliation-a-library-pays-only-when-the-agent-need-not-look-it-up), which put a project summary the agent can trust in front of it. In the one slower pair the agent made a lookup anyway. All eight programs passed in verified, independent Pi sessions. The [run before](experiments/reconcile/README.md#starting-from-one-call) was a median 2.76 seconds faster, and the [four before that](experiments/reconcile/README.md#measured-results) were 1.3–3.4 seconds slower. This is one small task with four pairs per run: confirmed fixes, not a general speedup.
 
 ```sh
-./ocai benchmark replay experiments/reconcile/brief    # latest run, offline
+./ocai benchmark replay experiments/reconcile/sheet    # latest run, offline
+./ocai benchmark replay experiments/reconcile/brief    # one-call summary run
 ./ocai benchmark replay experiments/reconcile/audited  # last run with the earlier tooling
 ./ocai benchmark replay                               # original run, offline
-./ocai benchmark test                                 # offline regressions, all five archives
+./ocai benchmark test                                 # offline regressions, all six archives
 ./ocai benchmark run --help                           # configure new timed pairs
 ```
 

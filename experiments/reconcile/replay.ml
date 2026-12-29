@@ -11,6 +11,10 @@ let old_grader = "c19da94764ea88cf8ec2b21d5bae61a34cbae862a87ef1c8e0999cd255914d
 let brief = "3c2023d05489d62576a09f32d257fa648e9ba0975f71a900babe8986d937b3ff"
 let brief_grader = "40c7c904818140865e84fdcb2c381d8bb9a3e2e0daf1ed12e9290e2a559f8d42"
 
+(* The first run with the generated summary in the request, from the documented
+   starter. The grader had not changed since the brief-first run. *)
+let sheet = "269320945a5a736a2d85791f114d4d0ee0bc43b4839a630e6011ea5fd4a5cdb6"
+
 let verify_historical_oracle () =
   (* Each case is invoice CSV, payment CSV and expected output, separated
      and terminated by NUL. The digest was recorded before the migration. *)
@@ -63,6 +67,9 @@ let protocol hash seed =
   else if hash = brief then (
     verify_historical_oracle ();
     brief_first_run brief_grader)
+  else if hash = sheet then (
+    verify_historical_oracle ();
+    sheet_first_run brief_grader)
   else (
     require (hash = Run.runner_hash ()) "runner hash mismatch; use the original checkout";
     sheet_first_run (Run.grader_hash ()))

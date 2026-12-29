@@ -246,7 +246,15 @@ let conditions () =
   let latest = archived "brief" and drop = ["grader_sha256"] in
   check (Json.equal (pinned ~drop original) (pinned ~drop latest));
   check (string "runner_sha256" latest = Replay.brief);
-  check (string "grader_sha256" latest = Replay.brief_grader)
+  check (string "grader_sha256" latest = Replay.brief_grader);
+  (* The sheet-first run starts both arms from the documented copy and records
+     the instructions its enhanced agents were given. *)
+  let sheet = archived "sheet" and drop = ["grader_sha256"; "starter"; "instructions_sha256"] in
+  check (Json.equal (pinned ~drop original) (pinned ~drop sheet));
+  check (string "runner_sha256" sheet = Replay.sheet);
+  check (string "grader_sha256" sheet = Replay.brief_grader);
+  check (Json.equal (get "starter" sheet) (snapshot documented));
+  check (string "instructions_sha256" sheet = digest (read (here / "sheet/instructions.md")))
 
 let bad_evidence () = with_temp (fun dir ->
     let audited = archived "audited" in
@@ -262,6 +270,15 @@ let bad_evidence () = with_temp (fun dir ->
       change_pair r (set "ocai" (set "workflow" (strings workflow) (get "ocai" p)) p) in
     reject "model or workflow mismatch" (enhanced ["map"; "show"; "skill"] (archived "brief"));
     reject "model or workflow mismatch" (enhanced ["brief"] audited);
+    (* A run with generated instructions needs their exact text and its own starter. *)
+    let sheet = archived "sheet" in
+    reject "missing project instructions" sheet;
+    write (dir / "instructions.md") (read (here / "sheet/instructions.md") ^ "edited");
+    reject "project instructions mismatch" sheet;
+    Unix.unlink (dir / "instructions.md");
+    reject "starter files changed" (set "runner_sha256" (`String Replay.brief) sheet);
+    reject "unexpected project instructions"
+      (set "instructions_sha256" (`String (digest "x")) (archived "brief"));
     let r = archived "pilot" in
     let p = first r in
     let row = get "plain" p in
@@ -314,11 +331,12 @@ let replays () =
       check (List.length (List.filter (fun s -> contains s "48/48 reports passed") lines) = 8);
       check (contains result "4/4 comparable pairs" && contains result ratio);
       check (contains result delta);
-      check (contains result "8 distinct session fingerprints" = List.mem name ["audited"; "brief"]);
+      check (contains result "8 distinct session fingerprints"
+             = List.mem name ["audited"; "brief"; "sheet"]);
       check (before = snapshot folder))
     ["pilot","0.8755x","3.35 s longer"; "batched","0.8830x","3.34 s longer";
      "no-ide","0.9469x","1.32 s longer"; "audited","0.8802x","3.24 s longer";
-     "brief","1.1282x","2.76 s shorter"]
+     "brief","1.1282x","2.76 s shorter"; "sheet","1.2947x","5.95 s shorter"]
 
 let () =
   let tests = ["matching starts", matching_starts; "documented starter", documented_starter;
@@ -330,7 +348,7 @@ let () =
                "sample is not acceptance", sample_only; "new run and replay", new_run;
                "changed starters", rejected_edits; "identical conditions", conditions;
                "bad evidence", bad_evidence;
-               "invoice demo", invoice_demo; "five archived comparisons", replays] in
+               "invoice demo", invoice_demo; "six archived comparisons", replays] in
   Printexc.record_backtrace true;
   with_temp (fun dir ->
       (* Exercise the installed and operator commands with both interpreters blocked. *)
