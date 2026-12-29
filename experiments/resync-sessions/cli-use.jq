@@ -13,4 +13,14 @@
     searches_of_dream:
       ([ $bash[] | select(test("(rg|grep) [^;&]*(query dream\\)|lib/dream|dream\\.mli)")) ] | length),
     reads_of_dream_sources:
-      ([ $calls[] | select(.toolName == "read") | .args.path | select(test("lib/dream/.*\\.ml$")) ] | length) }
+      ([ $calls[] | select(.toolName == "read") | .args.path | select(test("lib/dream/.*\\.ml$")) ] | length),
+    # Calls that read or search the sources of the JSON deriver.
+    calls_into_deriver_sources:
+      ([ $calls[] | ((.args.command // .args.path // "") | gsub("\n"; " "))
+         | select(test("melange-json[a-z-]*(\\)|/)[^ ]*ppx|ppx_deriving_json")) ] | length),
+    # Calls that print, by hand, what a preprocessor generated.
+    calls_printing_generated_code:
+      ([ $bash[] | select(test("-dsource|describe pp")) ] | length),
+    # Reads of an implementation file of any installed library.
+    reads_of_library_sources:
+      ([ $calls[] | select(.toolName == "read") | .args.path | select(test("/lib/[^ ]*\\.ml$")) ] | length) }

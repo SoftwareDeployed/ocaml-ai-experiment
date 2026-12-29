@@ -71,6 +71,11 @@ done | jq -s '
         median_calls_before_first_edit: { plain: ([ $ok[].plain.calls_before_first_edit ] | median), ocai: ([ $ok[].ocai.calls_before_first_edit ] | median) },
         median_first_edit_s: { plain: ([ $ok[].plain.first_edit_s ] | median | r(10)), ocai: ([ $ok[].ocai.first_edit_s ] | median | r(10)) },
         median_calls_using_cli: ([ $ok[].ocai.calls_using_cli ] | median),
+        median_calls_into_deriver_sources: { plain: ([ $ok[].plain.calls_into_deriver_sources ] | median), ocai: ([ $ok[].ocai.calls_into_deriver_sources ] | median) },
+        sessions_printing_generated_code_by_hand:
+          { plain: ([ $ok[] | select(.plain.calls_printing_generated_code > 0) ] | length),
+            ocai: ([ $ok[] | select(.ocai.calls_printing_generated_code > 0) ] | length) },
+        median_reads_of_library_sources: { plain: ([ $ok[].plain.reads_of_library_sources ] | median), ocai: ([ $ok[].ocai.reads_of_library_sources ] | median) },
         median_output_tokens: { plain: ([ $ok[].plain.output_tokens ] | median), ocai: ([ $ok[].ocai.output_tokens ] | median) },
         median_tool_output_chars: { plain: ([ $ok[].plain.tool_output_chars ] | median), ocai: ([ $ok[].ocai.tool_output_chars ] | median) },
         median_seconds_by_activity:
@@ -88,6 +93,9 @@ done | jq -s '
           { seconds: ([ $ok[] | .plain.given_in_the_request.seconds, .ocai.given_in_the_request.seconds ] | median | r(10)),
             tokens: ([ $ok[] | .plain.given_in_the_request.tokens, .ocai.given_in_the_request.tokens ] | median) },
         median_test_lines_added: { plain: ([ $ok[].plain.test_lines_added ] | median), ocai: ([ $ok[].ocai.test_lines_added ] | median) },
+        sessions_opening_the_converters_at_first_edit:
+          { plain: ([ $ok[] | select(.plain.opens_the_converters_at_first_edit) ] | length),
+            ocai: ([ $ok[] | select(.ocai.opens_the_converters_at_first_edit) ] | length) },
         sessions_with_a_build_failing_on_a_converter:
           { plain: ([ $ok[] | select(.plain.builds_failing_on_a_converter > 0) ] | length),
             ocai: ([ $ok[] | select(.ocai.builds_failing_on_a_converter > 0) ] | length) },

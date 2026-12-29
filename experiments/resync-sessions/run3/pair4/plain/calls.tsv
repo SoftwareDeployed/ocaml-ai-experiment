@@ -1,0 +1,40 @@
+6.553	0.078	bash find packages/universal-reason-react/auth -type f; find packages/reason-realtime -iname 'server_builder*'; ocamlfind query dream; ocamlfind list | grep json; gi
+13.267	0.015	bash grep -n '^' packages/universal-reason-react/auth/{dune,js/*,native/*,test/dune} packages/reason-realtime/dream-middleware/src/{server_builder.*,dune} | cut -d/ 
+17.764	0.02	bash D=$(ocamlfind query dream); grep -nE 'fail|session_field|lifetime|invalidate' $D/server/session.ml; grep -n -A32 'let wrap' packages/reason-realtime/dream-middl
+23.319	0.021	bash J=$(ocamlfind query melange-json); grep -nE 'length|array|record|object|Of_json_error' $J/ppx/ppx_deriving_json_js.ml | tail -55; grep -nE 'type t |stringify|pa
+30.484	0.005	read $SWITCH/lib/dream/server/session.ml
+34.559	0.002	read $SWITCH/lib/melange-json-native/ppx/ppx_deriving_json_native.ml
+39.494	0.022	bash grep -n 'allow_extra' $(ocamlfind query melange-json-native)/ppx/*ml; grep -n 'allow_extra' -r packages --include='*.re' --include='*.ml' | head; grep -n -A10 '
+53.726	0.008	edit packages/universal-reason-react/auth/js/Auth.re
+53.727	0.007	edit packages/universal-reason-react/auth/js/Auth.rei
+53.727	0.008	edit packages/universal-reason-react/auth/native/Auth.ml
+53.727	0.007	edit packages/universal-reason-react/auth/native/Auth.mli
+53.727	0.007	edit packages/universal-reason-react/auth/native/dune
+53.727	0.007	edit packages/universal-reason-react/auth/js/dune
+53.728	0.007	edit packages/universal-reason-react/auth/dune
+56.327	1.181	bash dune build packages/universal-reason-react/auth/js @packages/universal-reason-react/auth/test/runtest 2>&1 | tail -35
+60.778	0.02	bash grep -rh '^open Melange_json' packages | sort | uniq -c | head; grep -nE 'module |string_of_json' $(ocamlfind query melange-json-native)/melange_json.ml | head;
+78.07	0.003	edit packages/universal-reason-react/auth/native/Auth.ml
+78.07	0.003	edit packages/universal-reason-react/auth/js/Auth.re
+78.07	0.003	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+78.07	0.003	edit packages/reason-realtime/dream-middleware/src/server_builder.mli
+84.054	0.614	bash dune build packages/universal-reason-react/auth/js @packages/universal-reason-react/auth/test/runtest @packages/reason-realtime/dream-middleware/test/runtest >_
+89.334	0.001	read $SWITCH/lib/melange-json/ppx/ppx_deriving_json_js.ml
+93.919	0.001	read $SWITCH/lib/dream/server/session.ml
+133.475	0.001	write packages/universal-reason-react/auth/dream/dune
+133.475	0.001	write packages/universal-reason-react/auth/dream/AuthSession.rei
+133.475	0.001	write packages/universal-reason-react/auth/dream/AuthSession.re
+136.129	0.294	bash dune build packages/universal-reason-react/auth/dream; grep -n '^' packages/reason-realtime/dream-middleware/test/dune | tail -65; git status --short
+141.47	1.472	bash dune exec packages/reason-realtime/dream-middleware/test/dream_middleware_test.exe >_build/dream-test.log 2>&1; tail -10 _build/dream-test.log; grep -n -A16 'va
+148.43	0.001	read $SWITCH/lib/dream/server/session.ml
+154.052	0.001	read $SWITCH/lib/melange-json/ppx/ppx_deriving_json_js.ml
+158.894	0.001	edit packages/universal-reason-react/auth/test/dune
+175.515	0.001	write packages/universal-reason-react/auth/test/auth_session_test.re
+178.856	0.216	bash dune build @packages/universal-reason-react/auth/test/runtest
+181.577	0.001	edit packages/universal-reason-react/auth/test/auth_session_test.re
+184.07	0.834	bash dune build @packages/universal-reason-react/auth/test/runtest
+192.344	0.029	bash git diff --stat; git diff --check; git status --porcelain -uall; grep -n -A10 'let invalidate' $(ocamlfind query dream)/sql/session.ml; grep -n -A8 'let string 
+203.827	0.002	edit packages/universal-reason-react/auth/test/dune
+203.827	0.002	edit packages/universal-reason-react/auth/test/auth_session_test.re
+206.612	1.034	bash refmt --in-place packages/universal-reason-react/auth/{dream/AuthSession.re,test/auth_session_test.re}; dune build packages/universal-reason-react/auth/js packa
+212.703	0.001	read packages/universal-reason-react/auth/dream/AuthSession.re

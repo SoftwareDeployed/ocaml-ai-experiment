@@ -1,0 +1,36 @@
+6.109	0.104	bash find packages/universal-reason-react/auth -type f; find packages/reason-realtime -iname 'server_builder*'; ocamlfind query dream; ocamlfind list | grep json; gi
+10.32	0.007	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+10.32	0.007	read packages/reason-realtime/dream-middleware/src/server_builder.mli
+10.32	0.006	read packages/universal-reason-react/auth/js/Auth.re
+10.321	0.006	read packages/universal-reason-react/auth/native/Auth.ml
+15.181	0.026	bash rg -n '^' packages/universal-reason-react/auth/{**/dune,dune,js/Auth.rei,native/Auth.mli} packages/reason-realtime/dream-middleware/src/dune --no-heading --no-f
+20.776	0.031	bash D=$(ocamlfind query dream); rg -n 'origin_referrer_check|let scope|let router|let set_secret|let session_field|let invalidate_session|let memory_sessions' $D/se
+25.435	0.029	bash rg 'let wrap' packages/reason-realtime/dream-middleware/src/cloudflare* -A25; D=$(ocamlfind query dream); rg 'let getter|let middleware|let invalidate ' $D/serv
+32.719	0.024	bash for f in $(ocamlfind query melange-json)/ppx/ppx_deriving_json_js.ml $(ocamlfind query melange-json-native)/ppx/ppx_deriving_json_native.ml; do rg -n 'length|al
+37.938	0.019	bash rg 'allow_extra_fields' $(ocamlfind query melange-json-native)/ppx/ppx_deriving_json_common.ml; head -112 $(ocamlfind query melange-json)/ppx/ppx_deriving_json_
+43.398	0.006	edit packages/universal-reason-react/auth/js/dune
+46.781	0.002	edit packages/universal-reason-react/auth/native/dune
+50.554	0.002	edit packages/universal-reason-react/auth/js/Auth.re
+53.385	0.001	edit packages/universal-reason-react/auth/js/Auth.rei
+57.31	0.002	edit packages/universal-reason-react/auth/native/Auth.ml
+61.844	0.001	edit packages/universal-reason-react/auth/native/Auth.mli
+65.315	1.429	bash dune build packages/universal-reason-react/auth/js packages/universal-reason-react/auth/test/auth_test.exe
+70.032	0.016	bash head -14 demos/ecommerce/shared/js/Model.re; rg 'module Primitives|let string_of_json' $(ocamlfind query melange-json-native)/melange_json.ml; rg 'name|alias' p
+72.879	0.001	edit packages/universal-reason-react/auth/js/Auth.re
+75.418	0.001	edit packages/universal-reason-react/auth/native/Auth.ml
+85.673	0.002	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+93.025	0.001	edit packages/reason-realtime/dream-middleware/src/server_builder.mli
+95.828	0.001	edit packages/universal-reason-react/auth/dune
+100.031	0.002	write packages/universal-reason-react/auth/dream/dune
+103.975	1.223	bash rg 'let origin_referrer_check' $(ocamlfind query dream)/server -A67 --no-filename; dune build packages/universal-reason-react/auth/js packages/universal-reason-
+126.297	0.001	write packages/universal-reason-react/auth/dream/AuthSession.rei
+146.324	0	write packages/universal-reason-react/auth/dream/AuthSession.re
+151.131	0.269	bash dune build packages/universal-reason-react/auth/dream; rg 'let sql_sessions|two_weeks' $(ocamlfind query dream)/sql/session.ml; git status --short
+156.345	0.268	bash ls _build/default/packages/universal-reason-react/auth/dream; ocamlc -dsource -stop-after parsing _build/default/packages/universal-reason-react/auth/native/Aut
+162.066	0.028	bash ocamlc -dsource -stop-after parsing _build/default/packages/universal-reason-react/auth/js/Auth.re.pp.ml 2>&1 | tail -120; rg 'let (sql_sessions|invalidate)' $(
+168.251	0.015	bash ls _build/default/packages/universal-reason-react/auth/js; head -9 packages/universal-reason-react/auth/test/dune; rg 'let (parse|strip_empty_trailing_token)' $
+171.823	0.015	bash find _build/default/packages/universal-reason-react/auth/js -name '*Auth*'; git diff --check; rg 'val application_json' $(ocamlfind query dream)/dream.mli
+175.262	0.001	edit packages/universal-reason-react/auth/test/dune
+189.919	0.001	write packages/universal-reason-react/auth/test/auth_session_test.re
+194.287	1.166	bash dune runtest packages/universal-reason-react/auth/test; find _build/default/packages/universal-reason-react/auth/js -iname '*.cmj'; ocamlc -dsource -stop-after 
+202.716	0.047	bash git status --short; git diff --check; git diff packages/reason-realtime/dream-middleware/src/server_builder.ml; refmt --print re packages/universal-reason-react

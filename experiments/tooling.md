@@ -69,7 +69,21 @@ This is not peculiar to one library. A deriver calls converters for the primitiv
 
 **Change:** `brief`, and so the `sync` block, names the derivers the sources use, the number of files using each and what at least half of those files open. For Resync the line is `Derivers in use: json in 10 files, 9 of which open Melange_json.Primitives; jsConverter in 1 file. A file that derives usually needs the same open.` It is counted from the text of every source, so a deriver named in a comment counts too; the whole brief of Resync's 392 sources still takes 130 ms. `dune test test` covers it in `derivers.t`.
 
-**Planned check:** four pairs on the same task from the frozen change, alternating which arm runs first, reported whatever the outcome. The sharper measure is not the time but the error: how many sessions of each arm still fail a build on an unbound converter. The run also carries the `show` changes above, which cannot be separated from it, and the design comes from traces of this same task.
+**Result:** the planned check was four pairs from the frozen change, alternating which arm ran first, reported whatever the outcome, with the error as the sharper measure: how many sessions of each arm still fail a build on an unbound converter. The run also carried the `show` changes above, which cannot be separated from it, and the design came from traces of this same task.
+
+In that [third run](resync-sessions/README.md#third-run-what-the-projects-derivers-need) all eight submissions passed, and the error went where the line was read. All four sessions with the CLI opened the primitives in their first edit of both files and none failed a build on an unbound converter, where all eight had in the first two runs. Three of the four plain sessions still failed it.
+
+The times do not show it. The agent with the CLI finished first in one pair of four, with differences of −17.1, −9.6, −2.6 and 31.8 s: a median 6.1 s longer (0.974×). It started editing sooner and read less in every pair, as before, and then spent more time writing in every pair, much of it on tests of its own. Over the three runs the CLI arm was ahead in 9 pairs of 12, by a median 17.6 s (1.082×).
+
+**What this run corrected.** After two runs the CLI arm looked 19 s faster, and part of that was a difference in writing that nothing in the traces explained. The third run reversed it, so that part was chance. [What repeats](resync-sessions/README.md#where-the-time-goes) is about 10 s less reading and searching, in 11 pairs of 12. The differences between pairs have a standard deviation of 23 s, so four pairs cannot measure a change worth 10 to 15 s. A change of that size is checked by what it is for, here the build error, and the time is reported with it.
+
+### An eighth of every session went into typing out the request
+
+Splitting the writing by kind of file showed a cost that no CLI command touches. The request spells out one interface in full and two signatures of another, documentation included, and every agent typed them into files: 24.5 to 31.9 s in each of the 24 sessions, a median 26.9 s or 12.5% of a session. It is the same in both arms.
+
+**Change:** the [workflow skill](../skills/ocai/SKILL.md) now says to hand over an interface as a file in the tree and to name the file in the request.
+
+**Not measured.** It would change the task of this comparison for both arms.
 
 ### What the author's own checks missed
 

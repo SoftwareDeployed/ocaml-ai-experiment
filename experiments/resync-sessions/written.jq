@@ -30,6 +30,15 @@ def kind:
     given_in_the_request:
       { seconds: ([ $parts[] | select(.given) | .seconds ] | add // 0 | . * 10 | round / 10),
         tokens: ([ $parts[] | select(.given) | .tokens ] | add // 0 | round) },
+    # Did the first edit of both Auth implementations already open the
+    # module of converters that the project's deriver needs?
+    opens_the_converters_at_first_edit:
+      ([ .[] | select(.type == "tool_execution_start" and (.toolName == "edit" or .toolName == "write")) ] as $edits
+       | [ "native/Auth.ml", "js/Auth.re" ]
+       | map(. as $file
+             | ([ $edits[] | select(.args.path | endswith($file)) ] | first) as $first
+             | $first != null and (($first.args | tostring) | test("Melange_json\\.Primitives")))
+       | all),
     builds_failing_on_a_converter:
       ([ .[] | select(.type == "tool_execution_end" and .toolName == "bash")
          | [.result.content[]? | select(.type == "text") | .text] | join("\n")

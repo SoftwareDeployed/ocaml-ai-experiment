@@ -20,6 +20,9 @@
         "show_cut_down": 0,
         "searches_of_dream": 6,
         "reads_of_dream_sources": 4,
+        "calls_into_deriver_sources": 7,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 8,
         "inferred_signatures_shown": 0,
         "tool_output_chars": 76432,
         "activity": {
@@ -63,6 +66,7 @@
           "seconds": 25.7,
           "tokens": 1159
         },
+        "opens_the_converters_at_first_edit": false,
         "builds_failing_on_a_converter": 1
       },
       "ocai": {
@@ -86,6 +90,9 @@
         "show_cut_down": 7,
         "searches_of_dream": 4,
         "reads_of_dream_sources": 4,
+        "calls_into_deriver_sources": 6,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 7,
         "inferred_signatures_shown": 2,
         "tool_output_chars": 74870,
         "activity": {
@@ -129,6 +136,7 @@
           "seconds": 26,
           "tokens": 1219
         },
+        "opens_the_converters_at_first_edit": false,
         "builds_failing_on_a_converter": 1
       },
       "saved_s": 18.2,
@@ -154,6 +162,9 @@
         "show_cut_down": 0,
         "searches_of_dream": 9,
         "reads_of_dream_sources": 4,
+        "calls_into_deriver_sources": 5,
+        "calls_printing_generated_code": 2,
+        "reads_of_library_sources": 5,
         "inferred_signatures_shown": 0,
         "tool_output_chars": 80051,
         "activity": {
@@ -197,6 +208,7 @@
           "seconds": 24.5,
           "tokens": 1174
         },
+        "opens_the_converters_at_first_edit": false,
         "builds_failing_on_a_converter": 1
       },
       "ocai": {
@@ -220,6 +232,9 @@
         "show_cut_down": 9,
         "searches_of_dream": 3,
         "reads_of_dream_sources": 2,
+        "calls_into_deriver_sources": 6,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 5,
         "inferred_signatures_shown": 1,
         "tool_output_chars": 80163,
         "activity": {
@@ -263,6 +278,7 @@
           "seconds": 26.9,
           "tokens": 1232
         },
+        "opens_the_converters_at_first_edit": false,
         "builds_failing_on_a_converter": 1
       },
       "saved_s": 17,
@@ -288,6 +304,9 @@
         "show_cut_down": 0,
         "searches_of_dream": 6,
         "reads_of_dream_sources": 5,
+        "calls_into_deriver_sources": 8,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 8,
         "inferred_signatures_shown": 0,
         "tool_output_chars": 84867,
         "activity": {
@@ -331,6 +350,7 @@
           "seconds": 29.2,
           "tokens": 1217
         },
+        "opens_the_converters_at_first_edit": false,
         "builds_failing_on_a_converter": 1
       },
       "ocai": {
@@ -354,6 +374,9 @@
         "show_cut_down": 4,
         "searches_of_dream": 6,
         "reads_of_dream_sources": 3,
+        "calls_into_deriver_sources": 1,
+        "calls_printing_generated_code": 2,
+        "reads_of_library_sources": 4,
         "inferred_signatures_shown": 3,
         "tool_output_chars": 90242,
         "activity": {
@@ -397,6 +420,7 @@
           "seconds": 25.9,
           "tokens": 1221
         },
+        "opens_the_converters_at_first_edit": false,
         "builds_failing_on_a_converter": 1
       },
       "saved_s": 70.9,
@@ -422,6 +446,9 @@
         "show_cut_down": 0,
         "searches_of_dream": 5,
         "reads_of_dream_sources": 4,
+        "calls_into_deriver_sources": 5,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 8,
         "inferred_signatures_shown": 0,
         "tool_output_chars": 71540,
         "activity": {
@@ -465,6 +492,7 @@
           "seconds": 24.6,
           "tokens": 1149
         },
+        "opens_the_converters_at_first_edit": false,
         "builds_failing_on_a_converter": 0
       },
       "ocai": {
@@ -488,6 +516,9 @@
         "show_cut_down": 6,
         "searches_of_dream": 5,
         "reads_of_dream_sources": 3,
+        "calls_into_deriver_sources": 3,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 4,
         "inferred_signatures_shown": 3,
         "tool_output_chars": 63134,
         "activity": {
@@ -531,6 +562,7 @@
           "seconds": 27.9,
           "tokens": 1250
         },
+        "opens_the_converters_at_first_edit": false,
         "builds_failing_on_a_converter": 1
       },
       "saved_s": 27.2,
@@ -562,6 +594,18 @@
       "ocai": 41.6
     },
     "median_calls_using_cli": 7,
+    "median_calls_into_deriver_sources": {
+      "plain": 6,
+      "ocai": 4.5
+    },
+    "sessions_printing_generated_code_by_hand": {
+      "plain": 1,
+      "ocai": 1
+    },
+    "median_reads_of_library_sources": {
+      "plain": 8,
+      "ocai": 4.5
+    },
     "median_output_tokens": {
       "plain": 7308.5,
       "ocai": 6414.5
@@ -617,6 +661,10 @@
     "median_test_lines_added": {
       "plain": 105,
       "ocai": 78
+    },
+    "sessions_opening_the_converters_at_first_edit": {
+      "plain": 0,
+      "ocai": 0
     },
     "sessions_with_a_build_failing_on_a_converter": {
       "plain": 3,

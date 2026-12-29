@@ -1,0 +1,37 @@
+5.502	0.118	bash ./ocai help; ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware/src; ocamlfind query dream; git status --
+12.706	0.017	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+12.706	0.017	read packages/universal-reason-react/auth/js/Auth.re
+12.706	0.017	read packages/universal-reason-react/auth/native/Auth.ml
+12.706	0.303	bash ./ocai show Dream.memory_sessions,Dream.cookie_sessions,Dream.sql_sessions,Dream.invalidate_session,Dream.set_session_field,Dream.session_field,Dream.origin_ref
+19.428	0.213	bash D=$(ocamlfind query dream); rg -n -C 4 'let (invalidate_session|session_field|session |memory_sessions|set_session_field)|failwith|lifetime =' $D/server/session
+26.642	0.213	bash rg 'allow_extra_fields|length|Array.isArray' $(ocamlfind query melange-json)/ppx/*of_json*.ml; rg 'allow_extra_fields' demos | head; rg -n 'let (scope|router)|m
+30.891	0.064	bash ls $(ocamlfind query melange-json)/ppx/*.ml; rg -n 'allow_extra_fields|Array.length|isArray' $(ocamlfind query melange-json)/ppx/*.ml | grep -v common | head -3
+37.492	0.005	edit packages/universal-reason-react/auth/js/Auth.re
+41.605	0.003	edit packages/universal-reason-react/auth/js/Auth.rei
+46.36	0.001	edit packages/universal-reason-react/auth/native/Auth.ml
+50.539	0.002	edit packages/universal-reason-react/auth/native/Auth.mli
+53.915	0.001	edit packages/universal-reason-react/auth/js/dune
+56.954	0.001	edit packages/universal-reason-react/auth/native/dune
+60.808	0.015	bash dune build packages/universal-reason-react/auth/{js,native} >.auth-build.log 2>&1 & echo $!; rg 'allow_extra_fields|extra field' $(ocamlfind query melange-json-
+71.732	0.003	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+78.647	0.002	edit packages/reason-realtime/dream-middleware/src/server_builder.mli
+81.261	0.001	read .auth-build.log
+85.094	0.053	bash ls _build/default/packages/universal-reason-react/auth/{js,native}; rg -n 'len|case|tag' $(ocamlfind query melange-json)/ppx/ppx_deriving_json_js.ml | head -40;
+93.534	0.267	bash dune build packages/universal-reason-react/auth/js/.universal_reason_react_auth_js.objs/melange/auth.cmj packages/reason-realtime/dream-middleware/src/reason_re
+96.589	0.002	edit packages/universal-reason-react/auth/dune
+100.223	0.002	write packages/universal-reason-react/auth/dream/dune
+121.113	0.002	write packages/universal-reason-react/auth/dream/AuthSession.rei
+141.121	0.001	write packages/universal-reason-react/auth/dream/AuthSession.re
+145.536	0.4	bash dune build packages/universal-reason-react/auth/dream packages/universal-reason-react/auth/js/.universal_reason_react_auth_js.objs/melange/auth.cmj; ls _build/d
+154.977	0.771	bash ./ocai show Dream.test,Dream.request,Dream.header,Dream.body,Dream.session_id $(ocamlfind query dream) | head -90; ls _build/default/packages/universal-reason-r
+161.062	0.001	read $SWITCH/lib/melange-json/ppx/ppx_deriving_json_js.ml
+165.734	0.001	read packages/reason-realtime/dream-middleware/test/dune
+171.654	1.181	bash rg 'List.rev|Stdlib.List.rev' $(ocamlfind query melange-json-native)/ppx/ppx_deriving_json_native.ml; ./ocai show Lwt_main.run $(ocamlfind query lwt.unix) | hea
+176.527	0.015	bash rg -n -A37 'let derive_of_record derive t es' $(ocamlfind query melange-json-native)/ppx/ppx_deriving_json_native.ml; rg 'rcd_fields =' $(ocamlfind query melang
+181.16	0	edit packages/universal-reason-react/auth/test/dune
+199.683	0.001	write packages/universal-reason-react/auth/test/auth_session_test.re
+201.664	0.857	bash dune runtest packages/universal-reason-react/auth
+210.514	0.094	bash git diff --stat; git status --short; rg -n 'let invalidate|session :=' $(ocamlfind query dream) -g '*sql*.ml' -A15 | head -45; rg 'let (of_string|to_string)' $(
+221.318	0.018	bash git diff --check; rg 'let derive_of_record' $(ocamlfind query melange-json)/ppx/ppx_deriving_json_js.ml -A20; ls packages/universal-reason-react/auth/dream
+228.194	0.001	edit packages/universal-reason-react/auth/dream/AuthSession.re
+232.708	1.041	bash dune build packages/universal-reason-react/auth/js/.universal_reason_react_auth_js.objs/melange/auth.cmj packages/universal-reason-react/auth/dream && dune runt
