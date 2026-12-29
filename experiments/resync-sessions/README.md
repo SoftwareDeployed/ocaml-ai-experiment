@@ -96,7 +96,7 @@ No agent ran `./ocai lint`. Six put `[@deriving json]` on the types in the inter
 
 This is one task, one model and four pairs on a machine shared with other work. The request gave every signature, so no agent had to design anything. The pilot cannot be compared with the run: its task, its request and the CLI all differ.
 
-After the run, a review of the reference found that Dream's origin check refuses a sign-in from an https page when a proxy in front of the server ends TLS. The Resync branch now carries its own check. The task and suites here are the ones the run used.
+The Resync branch moved on after the run. A review of the reference found that Dream's origin check refuses a sign-in from an https page when a proxy in front of the server ends TLS, so the branch now carries its own check. It also gained a browser client, `AuthClient`, tested in Node against a running server. Neither is in the task: the task, suites and [`reference.patch`](reference.patch) here are the ones the run used.
 
 ## Reproduce
 
