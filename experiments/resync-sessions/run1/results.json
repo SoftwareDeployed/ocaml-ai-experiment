@@ -10,9 +10,15 @@
         "tool_s": 7.1,
         "turns": 32,
         "calls": 47,
-        "calls_using_cli": 0,
         "output_tokens": 7031,
-        "lint_findings": 16
+        "lint_findings": 16,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 9,
+        "reads_of_dream_sources": 3,
+        "inferred_signatures_shown": 0
       },
       "ocai": {
         "seconds": 182.9,
@@ -21,9 +27,19 @@
         "tool_s": 6.2,
         "turns": 25,
         "calls": 42,
-        "calls_using_cli": 6,
         "output_tokens": 6347,
-        "lint_findings": 16
+        "lint_findings": 16,
+        "calls_using_cli": 7,
+        "cli_commands": {
+          "brief": 5,
+          "help": 1,
+          "show": 9
+        },
+        "show_commands": 9,
+        "show_cut_down": 6,
+        "searches_of_dream": 4,
+        "reads_of_dream_sources": 4,
+        "inferred_signatures_shown": 2
       },
       "saved_s": 28.1,
       "speedup": 1.154
@@ -38,9 +54,15 @@
         "tool_s": 6,
         "turns": 25,
         "calls": 43,
-        "calls_using_cli": 0,
         "output_tokens": 6553,
-        "lint_findings": 16
+        "lint_findings": 16,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 5,
+        "reads_of_dream_sources": 3,
+        "inferred_signatures_shown": 0
       },
       "ocai": {
         "seconds": 196.6,
@@ -49,9 +71,19 @@
         "tool_s": 6.4,
         "turns": 27,
         "calls": 44,
-        "calls_using_cli": 5,
         "output_tokens": 6699,
-        "lint_findings": 24
+        "lint_findings": 24,
+        "calls_using_cli": 6,
+        "cli_commands": {
+          "brief": 3,
+          "help": 1,
+          "show": 6
+        },
+        "show_commands": 6,
+        "show_cut_down": 4,
+        "searches_of_dream": 2,
+        "reads_of_dream_sources": 6,
+        "inferred_signatures_shown": 1
       },
       "saved_s": 3.6,
       "speedup": 1.018
@@ -66,9 +98,15 @@
         "tool_s": 5.8,
         "turns": 27,
         "calls": 43,
-        "calls_using_cli": 0,
         "output_tokens": 6627,
-        "lint_findings": 16
+        "lint_findings": 16,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 7,
+        "reads_of_dream_sources": 4,
+        "inferred_signatures_shown": 0
       },
       "ocai": {
         "seconds": 191.4,
@@ -77,9 +115,19 @@
         "tool_s": 5.1,
         "turns": 28,
         "calls": 38,
-        "calls_using_cli": 4,
         "output_tokens": 6002,
-        "lint_findings": 24
+        "lint_findings": 24,
+        "calls_using_cli": 6,
+        "cli_commands": {
+          "brief": 3,
+          "help": 1,
+          "show": 8
+        },
+        "show_commands": 8,
+        "show_cut_down": 7,
+        "searches_of_dream": 4,
+        "reads_of_dream_sources": 4,
+        "inferred_signatures_shown": 1
       },
       "saved_s": 2.7,
       "speedup": 1.014
@@ -94,9 +142,15 @@
         "tool_s": 3.2,
         "turns": 27,
         "calls": 42,
-        "calls_using_cli": 0,
         "output_tokens": 6090,
-        "lint_findings": 16
+        "lint_findings": 16,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 6,
+        "reads_of_dream_sources": 4,
+        "inferred_signatures_shown": 0
       },
       "ocai": {
         "seconds": 163.5,
@@ -105,9 +159,19 @@
         "tool_s": 3.1,
         "turns": 22,
         "calls": 40,
-        "calls_using_cli": 5,
         "output_tokens": 5941,
-        "lint_findings": 16
+        "lint_findings": 16,
+        "calls_using_cli": 7,
+        "cli_commands": {
+          "brief": 3,
+          "help": 1,
+          "show": 6
+        },
+        "show_commands": 6,
+        "show_cut_down": 6,
+        "searches_of_dream": 4,
+        "reads_of_dream_sources": 4,
+        "inferred_signatures_shown": 1
       },
       "saved_s": 19.4,
       "speedup": 1.119

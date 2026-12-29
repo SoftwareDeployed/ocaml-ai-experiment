@@ -18,7 +18,7 @@ cd /path/to/my-project
 ./ocai test
 ```
 
-This installs a local `./ocai` and one [usage-only skill](consumer/SKILL.md) with its support files under `.agents/skills/ocai/`. It leaves `AGENTS.md`, build files and other skills alone. It does **not** install the self-improvement instructions, demos or experiment. Rerunning it is safe with identical files; conflicting files and symlinked skill directories are rejected. No dependency installs or global configuration changes are made.
+This installs a local `./ocai` and one [usage-only skill](consumer/SKILL.md) with its support files under `.agents/skills/ocai/`. It leaves `AGENTS.md`, build files and other skills alone. It does **not** install the self-improvement instructions, demos or experiment. Run it again to update an installed copy. It records what it wrote in `.agents/skills/ocai/.installed`, replaces the files you have not edited, and stops without changing anything if one of them was edited or was not installed by it. Symlinked skill directories are rejected. No dependency installs or global configuration changes are made.
 
 `sync` is the one command that touches `AGENTS.md`, and only when you run it. It writes the `brief` into a generated block, where agents load it without a call, and leaves the rest of the file alone. `./ocai verify` then fails while that block is stale.
 

@@ -21,19 +21,23 @@ Writing the feature by hand first, I also designed its interface against the wro
 
 **Result:** the planned check was four pairs from the frozen change, alternating which arm ran first, on the [second version of the task](resync-sessions/README.md#task), reported whatever the outcome. In that [run](resync-sessions/README.md#result) all eight submissions passed, and the agent with the CLI finished first in every pair, by 2.7, 3.6, 19.4 and 28.1 s: a median 11.5 s on a task of about 190 s (1.069×). Four results in one direction happen by chance one time in eight, and two of the margins are within what two runs of one arm differ by, so this is a small effect and not yet a firm one.
 
-The agents now used the CLI as intended. Each opened with `brief` on the two directories it would change, then `show` on Dream's installed interface, and one read the inferred signature of `Melange_json`. They made a median 11.5 calls before the first edit against 15.5, and started editing 7 s sooner. After that the arms did the same work. Both still opened Dream's implementation three to six times a session, because its interface does not say how a session call fails without the middleware. About 93% of each session was the model working, which the CLI does not touch.
+The agents now used the CLI as intended. Each opened with `brief` on the two directories it would change, then `show` on Dream's installed interface, and all four read the inferred signature of `Melange_json`. They made a median 11.5 calls before the first edit against 15.5, and started editing 7 s sooner. After that the arms did the same work. Both still opened Dream's implementation three to six times a session, because its interface does not say how a session call fails without the middleware. About 93% of each session was the model working, which the CLI does not touch.
 
 The lint missed something here. Six agents declared the codecs by putting `[@deriving json]` on the types in the interface. The lint reads syntax before preprocessing, so values a deriver adds are invisible to it and their missing documentation went unreported.
 
 ### What that run showed about `show` and the lint
 
-The four agents with the CLI called `show` 13 times and cut its output down with `head`, `cut` or `grep` in 6 of them. For seven of Dream's session declarations it printed 3,582 bytes in 21 lines, one of them 1,162 characters long. The OCaml printer turns a documentation comment into an `[@@ocaml.doc "..."]` attribute on one line with escaped newlines, and an agent that keeps the first 130 characters of each line throws most of it away.
+The four agents with the CLI ran 29 `show` commands and cut the output of 23 down with `head`, `cut`, `grep` or `tail`. For seven of Dream's session declarations it printed 3,582 bytes in 21 lines, one of them 1,162 characters long. The OCaml printer turns a documentation comment into an `[@@ocaml.doc "..."]` attribute on one line with escaped newlines, and an agent that keeps the first 130 characters of each line throws most of it away.
 
 **Change:** `show` now prints OCaml declarations as written, as it already did for Reason. The parser attaches a documentation comment as an attribute with its own location, so each declaration is widened to cover the comments before, after and inside it, and a comment the parser gives to two neighbours is printed once. The same seven declarations take 3,097 bytes and no line is longer than 148 characters.
 
 The lint now reports a type in an interface that carries `[@@deriving ...]` and has no documentation. The values a deriver adds are written nowhere, so the type's comment is the one place to describe them. `dune test test` covers both in `written.t`, `lint.t` and `reason.t`.
 
 **Planned check:** four more pairs on the same task from the frozen change, alternating which arm runs first, reported whatever the outcome.
+
+### Updating an installed copy
+
+Every change above had to reach the Resync checkout, and each time `bootstrap` refused: it never replaced a file that differed, so the only way to update was to delete the installed copy first. It now records the digest of each file it writes in `.agents/skills/ocai/.installed`. On a later run a file that still has its recorded digest is replaced by the new version, written in full beside the old one and then renamed over it. A file that was edited, or that no record covers, still stops the run before anything changes, and the message says what to remove. `sh scripts/test-bootstrap.sh` covers an update of the skill and of the launcher, a local edit, and a copy installed before records existed. This did not go through the paired run: it changes setup, not what an agent does.
 
 ## Installing into a real project: newer compilers, Reason and a large tree
 
@@ -45,7 +49,7 @@ The first run of the installed CLI in [Resync](https://github.com/SoftwareDeploy
 
 `sh scripts/test-cli-compat.sh` builds the installed copy and runs its Cram tests with whatever toolchain is on `PATH`; CI runs it on OCaml 5.4.1 and 5.5.2, and it passed locally on 5.5.2 with Reason 3.18.0. `dune test test` covers Reason, the Dune directory rules and the large-tree form.
 
-Still open: `type`, `definition`, `refs` and `holes` need an `ocamlmerlin` binary, which that project's switch does not have. Twin `js/` and `native/` directories define the same module twice, so `show Auth` needs a directory. Upgrading an installed copy means deleting it first, because `bootstrap` refuses to replace changed files. The dune reader understands plain and quoted names, `:standard` and `\` exclusions; other forms keep every directory. Its first version took `(dirs "src")` literally and hid 62 files until a second look at the totals.
+Still open: `type`, `definition`, `refs` and `holes` need an `ocamlmerlin` binary, which that project's switch does not have. Twin `js/` and `native/` directories define the same module twice, so `show Auth` needs a directory. Upgrading an installed copy meant deleting it first, because `bootstrap` refused to replace changed files; it [now updates in place](#updating-an-installed-copy). The dune reader understands plain and quoted names, `:standard` and `\` exclusions; other forms keep every directory. Its first version took `(dirs "src")` literally and hid 62 files until a second look at the totals.
 
 ## Invoice reconciliation: a library pays only when the agent need not look it up
 

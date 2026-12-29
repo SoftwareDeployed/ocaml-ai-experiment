@@ -12,15 +12,20 @@ for pair in "$run"/pair*; do
     [ -f "$d/grade.txt" ] || continue
     wall=$(echo "$(cat "$d/end") - $(cat "$d/start")" | bc)
     calls=$(jq -r -s -f "$here/calls.jq" "$d/summary.jsonl")
+    # Counted from the full commands in the raw events, not the shortened list.
+    use=$(jq -c -s -f "$here/cli-use.jq" "$d/events.jsonl")
+    inferred=$(jq -r 'select(.type == "tool_execution_end") | .result.content[]? | select(.type == "text") | .text' "$d/events.jsonl" \
+      | grep -c 'no interface file. Inferred by the compiler' || true)
     jq -c --arg pair "$(basename "$pair")" --arg arm "$arm" --arg wall "$wall" \
       --arg start "$(cat "$d/start")" \
       --arg result "$(tail -n 1 "$d/grade.txt" | cut -d' ' -f2)" \
       --arg calls "$(printf '%s\n' "$calls" | grep -c . || true)" \
-      --arg cli "$(printf '%s\n' "$calls" | cut -f3 | grep -c '\./ocai ' || true)" \
+      --argjson use "$use" --arg inferred "$inferred" \
       --arg lint "$(grep -oE 'auth package: [0-9]+' "$d/grade.txt" | grep -oE '[0-9]+$')" \
       '{pair: $pair, arm: $arm, start: ($start | tonumber), seconds: ($wall | tonumber | . * 10 | round / 10),
         passed: ($result == "pass"), model_s, tool_s, turns, calls: ($calls | tonumber),
-        calls_using_cli: ($cli | tonumber), output_tokens, lint_findings: ($lint | tonumber)}' "$d/phases.json"
+        output_tokens, lint_findings: ($lint | tonumber)}
+       + $use + {inferred_signatures_shown: ($inferred | tonumber)}' "$d/phases.json"
   done
 done | jq -s '
   def median: sort | if length == 0 then null

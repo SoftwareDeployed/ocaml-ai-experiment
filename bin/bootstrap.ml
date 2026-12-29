@@ -55,29 +55,87 @@ let install repo project =
         | Some _ -> fail ("unsafe installation directory: " ^ path))
       directories
   in
-  let missing_files =
-    List.filter
+  (* What an earlier run wrote, as "digest  path" lines. A file that still has
+     that digest has not been edited since, so a newer version may replace it.
+     Anything else that differs is left alone and stops the installation. *)
+  let manifest = skill / ".installed" in
+  let relative path =
+    let prefix = root ^ "/" in
+    if String.starts_with ~prefix path then
+      String.sub path (String.length prefix) (String.length path - String.length prefix)
+    else path
+  in
+  let digest data = Digest.to_hex (Digest.string data) in
+  let installed =
+    match kind manifest with
+    | None -> []
+    | Some Unix.S_REG ->
+        List.filter_map
+          (fun line ->
+            match String.index_opt line ' ' with
+            | Some at when at + 2 <= String.length line ->
+                Some
+                  ( String.sub line (at + 2) (String.length line - at - 2),
+                    String.sub line 0 at )
+            | _ -> None)
+          (String.split_on_char '\n' (read manifest))
+    | Some _ -> fail ("unsafe installation file: " ^ manifest)
+  in
+  let listing =
+    String.concat ""
+      (List.map (fun (path, data) -> digest data ^ "  " ^ relative path ^ "\n") files)
+  in
+  let refuse path =
+    fail
+      (Printf.sprintf
+         "refusing to replace %s: it differs from what ocai installed. To \
+          reinstall, remove %s and %s first."
+         path skill launcher)
+  in
+  let fresh path = path ^ ".ocai-new" in
+  let plan =
+    List.filter_map
       (fun (path, data) ->
         match kind path with
-        | None -> true
-        | Some Unix.S_REG
-          when read path = data && (path <> launcher || executable path) ->
-            false
-        | Some _ -> fail ("refusing to replace " ^ path))
+        | None -> Some (`Create, path, data)
+        | Some Unix.S_REG ->
+            let current = read path in
+            if current = data && (path <> launcher || executable path) then None
+            else if
+              List.assoc_opt (relative path) installed = Some (digest current)
+              && kind (fresh path) = None
+            then Some (`Replace, path, data)
+            else refuse path
+        | Some _ -> refuse path)
       files
+  in
+  let record =
+    plan <> [] || kind manifest = None || read manifest <> listing
+  in
+  if record && kind (fresh manifest) <> None then
+    fail ("unsafe installation file: " ^ fresh manifest);
+  let write path data =
+    Out_channel.with_open_gen
+      [ Open_wronly; Open_creat; Open_excl; Open_binary ]
+      0o666 path
+      (fun output ->
+        output_string output data;
+        flush output;
+        if path = launcher || path = fresh launcher then
+          Unix.fchmod (Unix.descr_of_out_channel output) 0o755)
   in
   List.iter (fun path -> Unix.mkdir path 0o777) missing_directories;
   List.iter
-    (fun (path, data) ->
-      Out_channel.with_open_gen
-        [ Open_wronly; Open_creat; Open_excl; Open_binary ]
-        0o666 path
-        (fun output ->
-          output_string output data;
-          flush output;
-          if path = launcher then
-            Unix.fchmod (Unix.descr_of_out_channel output) 0o755))
-    missing_files
+    (function
+      | `Create, path, data -> write path data
+      | `Replace, path, data ->
+          (* The new copy is complete before it takes the old one's place. *)
+          write (fresh path) data;
+          Unix.rename (fresh path) path)
+    plan;
+  if record then (
+    write (fresh manifest) listing;
+    Unix.rename (fresh manifest) manifest)
 
 let () =
   try

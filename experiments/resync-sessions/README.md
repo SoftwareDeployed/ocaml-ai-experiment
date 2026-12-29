@@ -80,9 +80,11 @@ The CLI arm was ahead in all four pairs, whichever arm ran first. That alone is 
 | Turns | 27 | 26 |
 | Tool calls | 43 | 41 |
 | Output tokens | 6,590 | 6,175 |
-| Calls that used the CLI | 0 | 5 |
+| Calls that used the CLI | 0 | 6.5 |
 
-Every agent with the CLI opened with one call that ran `./ocai help` and `brief` on the two directories it was about to change, which is what the generated summary told it to do. Each then used `show` on Dream's installed interface for its session declarations, where the plain agents ran `rg` or `grep` over Dream three to six times. One read the inferred signature of `Melange_json`, a library that ships no `.mli`. All four used `brief` or `show` again later, on the test directory or on the modules they had just written. The call lists are in [`run1`](run1), for example [pair 1 with the CLI](run1/pair1/ocai/calls.tsv) and [without](run1/pair1/plain/calls.tsv).
+Every agent with the CLI opened with one call that ran `./ocai help` and `brief` on the two directories it was about to change, which is what the generated summary told it to do. Each then used `show` on Dream's installed interface for its session declarations. The plain agents searched Dream with `rg` or `grep` five to nine times a session, the agents with the CLI two to four. All four read the inferred signature of `Melange_json`, a library that ships no `.mli`. All four used `brief` or `show` again later, on the test directory or on the modules they had just written.
+
+These counts come from the full commands in the raw events and are in [`results.json`](run1/results.json). The call lists in [`run1`](run1), for example [pair 1 with the CLI](run1/pair1/ocai/calls.tsv) and [without](run1/pair1/plain/calls.tsv), show only the first 160 characters of each command, so a chained call can hide its later commands.
 
 Both arms still opened Dream's implementation files, three to six times a session. Its interface does not say what happens to a session call when the middleware is missing, and the task needed to know.
 
@@ -100,7 +102,7 @@ The Resync branch moved on after the run. A review of the reference found that D
 
 ## Second run: declarations as written
 
-The call lists of the first run showed a defect in `show`. The agents with the CLI called it 13 times and cut its output down with `head`, `cut` or `grep` in 6 of them. It printed OCaml documentation comments as one-line attributes with escaped newlines: 3,582 bytes and a line of 1,162 characters for seven of Dream's session declarations. [`show` now prints declarations as written](../tooling.md#what-that-run-showed-about-show-and-the-lint), which is 3,097 bytes with no line over 148 characters for the same seven.
+The call lists of the first run showed a defect in `show`. The agents with the CLI ran 29 `show` commands and cut the output of 23 down with `head`, `cut`, `grep` or `tail`. It printed OCaml documentation comments as one-line attributes with escaped newlines: 3,582 bytes and a line of 1,162 characters for seven of Dream's session declarations. [`show` now prints declarations as written](../tooling.md#what-that-run-showed-about-show-and-the-lint), which is 3,097 bytes with no line over 148 characters for the same seven.
 
 The plan, written before the run: four more pairs on the same task and suites, from the commit that freezes that change, alternating which arm runs first, reported whatever the outcome.
 

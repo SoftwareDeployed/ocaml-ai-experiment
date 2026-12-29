@@ -107,6 +107,43 @@ reject() {
         echo "Unexpectedly installed over a conflict in $1" >&2; exit 1
     fi
 }
+# A file that is still what an earlier version installed is brought up to date.
+manifest=.agents/skills/ocai/.installed
+grep -q "  $skill\$" "$manifest"
+cp "$skill" "$work/current-skill"
+echo 'Text of an older release' >> "$skill"
+older=$(md5sum < "$skill" | cut -d' ' -f1)
+grep -v "  $skill\$" "$manifest" > "$work/manifest"
+printf '%s  %s\n' "$older" "$skill" >> "$work/manifest"
+cp "$work/manifest" "$manifest"
+"$repo/ocai" bootstrap .
+cmp "$skill" "$work/current-skill"
+test ! -e "$skill.ocai-new"
+"$repo/ocai" bootstrap .
+test "$(./ocai map lib)" = 'Counter (lib/counter.mli)  val next'
+# The same for the launcher, which has to stay executable.
+echo '# older launcher' >> ocai
+older=$(md5sum < ocai | cut -d' ' -f1)
+grep -v '  ocai$' "$manifest" > "$work/manifest"
+printf '%s  %s\n' "$older" ocai >> "$work/manifest"
+cp "$work/manifest" "$manifest"
+"$repo/ocai" bootstrap .
+cmp ocai "$repo/consumer/ocai" && test -x ocai
+# An edit made after installing is never overwritten, and neither is a copy
+# from before installations were recorded.
+echo 'Local edit' >> "$skill"
+reject .
+grep -qx 'Local edit' "$skill"
+if "$repo/ocai" bootstrap . 2>"$work/error"; then exit 1; fi
+grep -Fq 'To reinstall, remove' "$work/error"
+cp "$work/current-skill" "$skill"
+mv "$manifest" "$work/manifest"
+echo 'Unrecorded older text' >> "$skill"
+reject .
+grep -qx 'Unrecorded older text' "$skill"
+cp "$work/current-skill" "$skill"
+"$repo/ocai" bootstrap .
+test -f "$manifest"
 echo 'Local edit' >> "$skill"
 reject .
 grep -qx 'Local edit' "$skill"
