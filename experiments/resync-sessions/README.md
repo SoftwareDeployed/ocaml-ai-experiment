@@ -1,8 +1,10 @@
 # Sign-in sessions in Resync: one feature in a real project
 
-The earlier comparisons used small projects written for the purpose. This one asks fresh agents to add a feature to [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 409 sources that the CLI had never been run in. The feature is real: [`reference.patch`](reference.patch) is the implementation written for Resync.
+The earlier comparisons used small projects written for the purpose. This one asks fresh agents to add a feature to [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 409 sources that the CLI had never been run in. The feature is real: [`reference.patch`](reference.patch) is the implementation written for Resync, as it stood when the run was frozen.
 
-A [pilot pair](#pilot) on a first version of the task found no speedup: 246 s without the CLI and 307 s with it, both correct. It led to [three changes](../tooling.md#a-feature-in-a-real-project-the-summary-named-no-convention-and-most-code-had-no-interface) in the CLI. The [planned check](#planned-check) of those changes is four pairs on the second version of the task.
+**In [four pairs](#result) every submission passed, and the agent with the CLI finished first each time, by a median 11.5 s on a task of about 190 s (1.069×).** Two of the four margins were under 4 s, and four pairs are too few to rule out chance for an effect this small.
+
+A [pilot pair](#pilot) on a first version of the task had gone the other way: 246 s without the CLI and 307 s with it, both correct. It led to [three changes](../tooling.md#a-feature-in-a-real-project-the-summary-named-no-convention-and-most-code-had-no-interface) in the CLI, and the four pairs are the planned check of those changes.
 
 ## Task
 
@@ -12,7 +14,7 @@ A [pilot pair](#pilot) on a first version of the task found no speedup: 246 s wi
 2. `Server_builder.with_dream_middleware` and `Server_builder.handler`.
 3. A new Dream library with one module, `AuthSession`: cookie sessions holding one `Auth.user`, routes for sign-in, sign-out and the current state, guards, and three stores.
 
-The request gives every signature and the behavior in words. It names the package, but not the files, the Dune setup or how the project derives JSON.
+The request gives every signature and the behavior in words. It names the package and the convention, but not the files or the Dune and preprocessor setup.
 
 A submission passes if all of these hold.
 
@@ -54,9 +56,47 @@ One pair says nothing reliable about speed. The [call lists](pilot/ocai/calls.ts
 
 The pilot is not part of the result below. Its task differs, and the interface it specified did not follow Resync's JSON convention.
 
-## Planned check
+## Result
 
-Four pairs on the task above, from the commit that froze the CLI changes, this task and these suites. The result is reported whatever it is. A pair counts toward the comparison only if both submissions pass.
+The plan, written before the run: four pairs on the task above, from the commit that froze the CLI changes, this task and these suites, reported whatever the outcome. A pair counts only if both submissions pass. The run used commit [`0692431`](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/069243197f57e955e8db1c0b68d1005b33d733e8). All eight submissions passed every check.
+
+| Pair | Ran first | Plain | With the CLI | Saved | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | plain | 211.0 s | 182.9 s | 28.1 s | 1.154× |
+| 2 | CLI | 200.2 s | 196.6 s | 3.6 s | 1.018× |
+| 3 | plain | 194.1 s | 191.4 s | 2.7 s | 1.014× |
+| 4 | CLI | 182.9 s | 163.5 s | 19.4 s | 1.119× |
+
+Median elapsed time was **197.1 s plain against 187.2 s with the CLI**. The median of the four differences was **11.5 s shorter** with the CLI (**1.069×**). `saved = plain − CLI` and `speedup = plain / CLI`, as in the other benchmarks; [`results.json`](run1/results.json) has every number.
+
+The CLI arm was ahead in all four pairs, whichever arm ran first. That alone is weak evidence: with four pairs, four results in the same direction happen by chance one time in eight. Two margins were under 4 s, about what two runs of the same arm differ by here (the four plain runs span 28 s).
+
+### Where the difference came from
+
+| Median of four | Plain | With the CLI |
+| --- | ---: | ---: |
+| Tool calls before the first edit | 15.5 | 11.5 |
+| Seconds to the first edit | 46.6 | 39.8 |
+| Turns | 27 | 26 |
+| Tool calls | 43 | 41 |
+| Output tokens | 6,590 | 6,175 |
+| Calls that used the CLI | 0 | 5 |
+
+Every agent with the CLI opened with one call that ran `./ocai help` and `brief` on the two directories it was about to change, which is what the generated summary told it to do. Each then used `show` on Dream's installed interface for its session declarations, where the plain agents ran `rg` or `grep` over Dream three to six times. One read the inferred signature of `Melange_json`, a library that ships no `.mli`. All four used `brief` or `show` again later, on the test directory or on the modules they had just written. The call lists are in [`run1`](run1), for example [pair 1 with the CLI](run1/pair1/ocai/calls.tsv) and [without](run1/pair1/plain/calls.tsv).
+
+Both arms still opened Dream's implementation files, three to six times a session. Its interface does not say what happens to a session call when the middleware is missing, and the task needed to know.
+
+The start is where the CLI saved time: a median 4 fewer calls and 7 s before the first edit. After that the two arms did the same work. The two large margins are the pairs in which the CLI arm also needed fewer turns overall (25 against 32, and 22 against 27). In the other two it took one or two turns more and finished about 3 s ahead.
+
+About 93% of every session was the model working, and 3 to 7 s were spent in tools. The CLI does not touch that part.
+
+No agent ran `./ocai lint`. Six put `[@deriving json]` on the types in the interface, and two wrote the four codec signatures out without documentation. The lint reads syntax before preprocessing, so it does not see the values a deriver adds: only those two got findings, eight each.
+
+### Limits
+
+This is one task, one model and four pairs on a machine shared with other work. The request gave every signature, so no agent had to design anything. The pilot cannot be compared with the run: its task, its request and the CLI all differ.
+
+After the run, a review of the reference found that Dream's origin check refuses a sign-in from an https page when a proxy in front of the server ends TLS. The Resync branch now carries its own check. The task and suites here are the ones the run used.
 
 ## Reproduce
 
@@ -67,8 +107,13 @@ bash experiments/resync-sessions/snapshot.sh /tmp/resync-snap HEAD
 # Check the grader without a model: the reference passes, an unchanged tree fails.
 TRIAL_CHECK=reference bash experiments/resync-sessions/trial.sh /tmp/resync-snap /tmp/resync-check plain
 TRIAL_CHECK=nothing bash experiments/resync-sessions/trial.sh /tmp/resync-snap /tmp/resync-check ocai
-# Four pairs with a model.
+# Grade a saved submission again.
+TRIAL_CHECK=patch:$PWD/experiments/resync-sessions/run1/pair1/ocai/agent.patch \
+  bash experiments/resync-sessions/trial.sh /tmp/resync-snap /tmp/resync-replay plain
+# Four pairs with a model, then the statistics and the archive.
 bash experiments/resync-sessions/pairs.sh /tmp/resync-snap /tmp/resync-run 1 4
+bash experiments/resync-sessions/results.sh /tmp/resync-run
+bash experiments/resync-sessions/archive.sh /tmp/resync-run run2
 ```
 
-`snapshot.sh` copies the task, the suites and the CLI from one commit of this repository, so every arm of a run gets the same inputs. `trial.sh` writes the request, the agent's events, a [phase summary](phases.jq), its patch and the grade next to the project copy. `TRIAL_CHECK=patch:FILE` grades a saved patch again.
+`snapshot.sh` copies the task, the suites and the CLI from one commit of this repository, so every arm of a run gets the same inputs. `trial.sh` writes the request, the agent's events, a [phase summary](phases.jq), its patch and the grade next to the project copy. `TRIAL_CHECK=patch:FILE` grades a saved patch again. A pilot submission fails that check, because the suites test the second version of the interface.

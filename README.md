@@ -150,4 +150,6 @@ The [runner](experiments/reconcile/run.ml), [grader](experiments/reconcile/grade
 
 The [direct-edit reruns](experiments/direct-edits/README.md) also tested registration and WebAssembly without Neovim. All eight submissions built and passed independent checks.
 
+On a real project the gain was smaller. [Adding sign-in sessions to Resync](experiments/resync-sessions/README.md), a Reason and OCaml monorepo of 409 sources, took a median **11.5 seconds** less with the tooling over four pairs (1.069×, 197 s against 187 s). The tooling was faster in each pair, but by under 4 seconds in two of them, and four pairs do not rule out chance. All eight submissions passed hidden suites on both compilation targets.
+
 For the smaller maintenance pilot, the [fixture](example/lib/user_service.mli) deliberately starts with case-sensitive keys. Keep that behavior on the starting branch. Use separate copies for the two attempts, and give only the enhanced agent the [usage skill](consumer/SKILL.md) and CLI. See the [operator protocol](experiments/README.md) for the exact prompt, grading procedure, and metrics.

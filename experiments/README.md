@@ -22,6 +22,10 @@ In the [latest four pairs](reconcile/README.md#summary-delivered-up-front) eight
 
 Use a disposable environment for generated executables. See the [protocol and adapter contract](reconcile/README.md) for limits, another agent CLI, and replay. The older `prepare.sh` and `grade.sh` below remain specific to the registration fixture.
 
+## A feature in a real project
+
+[Sign-in sessions in Resync](resync-sessions/README.md) is the first comparison outside a project written for the purpose: a Reason and OCaml 5.5.2 monorepo of 409 sources, a feature that touches both compilation targets, and hidden suites that run natively and in Node. Over four pairs all eight submissions passed and the tooling was faster each time, by a median 11.5 seconds on a task of about 190 seconds (1.069×). Two margins were under 4 seconds, and four pairs do not rule out chance. The gain came at the start of a session: a median 4 fewer calls and 7 seconds less before the first edit. A pilot pair on an earlier version of the task, before the changes it prompted, had been 61 seconds slower with the tooling.
+
 ## Direct-edit reruns without Neovim
 
 [Eight additional fresh agents](direct-edits/README.md) edited and built the registration and WebAssembly projects directly. All eight passed. In two pairs per task the tooling took a median 4.25 seconds longer for registration and 0.27 seconds longer for WebAssembly. Both WebAssembly pairs now have two completed builds. The old pilots below used different submission protocols; don't pool their timings.

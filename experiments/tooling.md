@@ -19,7 +19,11 @@ Writing the feature by hand first, I also designed its interface against the wro
 
 `dune test test` covers these in `brief.t`, `sync.t` and `inferred.t`. An inferred signature has no documentation and is as current as the last build.
 
-**Planned check:** four pairs from the frozen change, alternating which arm runs first, on the [second version of the task](resync-sessions/README.md#task), reported whatever the outcome.
+**Result:** the planned check was four pairs from the frozen change, alternating which arm ran first, on the [second version of the task](resync-sessions/README.md#task), reported whatever the outcome. In that [run](resync-sessions/README.md#result) all eight submissions passed, and the agent with the CLI finished first in every pair, by 2.7, 3.6, 19.4 and 28.1 s: a median 11.5 s on a task of about 190 s (1.069×). Four results in one direction happen by chance one time in eight, and two of the margins are within what two runs of one arm differ by, so this is a small effect and not yet a firm one.
+
+The agents now used the CLI as intended. Each opened with `brief` on the two directories it would change, then `show` on Dream's installed interface, and one read the inferred signature of `Melange_json`. They made a median 11.5 calls before the first edit against 15.5, and started editing 7 s sooner. After that the arms did the same work. Both still opened Dream's implementation three to six times a session, because its interface does not say how a session call fails without the middleware. About 93% of each session was the model working, which the CLI does not touch.
+
+The lint missed something here. Six agents declared the codecs by putting `[@deriving json]` on the types in the interface. The lint reads syntax before preprocessing, so values a deriver adds are invisible to it and their missing documentation went unreported.
 
 ## Installing into a real project: newer compilers, Reason and a large tree
 

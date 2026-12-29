@@ -1,0 +1,42 @@
+3.605	0.05	bash find packages/universal-reason-react/auth -type f; find packages/reason-realtime -iname '*server_builder*'; ocamlfind query dream; ocamlfind list | grep json; g
+8.864	0.01	read packages/universal-reason-react/auth/js/Auth.re
+8.864	0.01	read packages/universal-reason-react/auth/js/Auth.rei
+8.864	0.01	read packages/universal-reason-react/auth/native/Auth.ml
+8.864	0.01	read packages/universal-reason-react/auth/native/Auth.mli
+8.865	0.01	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+8.865	0.01	read packages/reason-realtime/dream-middleware/src/server_builder.mli
+12.675	0.029	bash grep -H . packages/universal-reason-react/auth/{*,*/}dune packages/reason-realtime/dream-middleware/src/dune; ls $(ocamlfind query melange-json){,-native}; D=$(
+18.682	0.004	read $SWITCH/lib/dream/server/origin_referrer_check.ml
+18.683	0.003	read $SWITCH/lib/dream/server/session.ml
+18.683	0.003	read $SWITCH/lib/dream/server/router.ml
+18.683	0.003	read $SWITCH/lib/melange-json-native/melange_json.ml
+22.833	0.028	bash D=$(ocamlfind query dream); rg -n 'val (session |put_session|secret|redirect|apply|pipeline)' $D/dream.mli -A5; rg 'getter|failwith' $D/server/session.ml; rg 'm
+26.458	0.017	bash rg 'secret|session :|put_session|val scope' $(ocamlfind query dream)/dream.mli | head -30; rg -n 'extra|strict|variant|length|array_length|object_' $(ocamlfind 
+29.721	0.001	read $SWITCH/lib/melange-json/ppx/ppx_deriving_json_js.ml
+32.693	0.023	bash rg 'allow_extra_fields' $(ocamlfind query melange-json-native)/ppx/*common.ml -A4; rg 'session_field|session request|session :|session_field|session_value' $(oc
+39.153	0.001	read $SWITCH/lib/dream/server/router.ml
+51.069	0.008	edit packages/universal-reason-react/auth/js/Auth.re
+51.07	0.007	edit packages/universal-reason-react/auth/js/Auth.rei
+51.07	0.008	edit packages/universal-reason-react/auth/native/Auth.ml
+51.07	0.008	edit packages/universal-reason-react/auth/native/Auth.mli
+51.07	0.008	edit packages/universal-reason-react/auth/js/dune
+51.07	0.008	edit packages/universal-reason-react/auth/native/dune
+51.07	0.008	edit packages/universal-reason-react/auth/dune
+61.405	0.004	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+67.486	0.002	edit packages/reason-realtime/dream-middleware/src/server_builder.mli
+70.933	0.027	bash dune build packages/universal-reason-react/auth/{js,native} packages/reason-realtime/dream-middleware/src > build-auth.log 2>&1 & echo $!; rg -n 'invalidate|let
+74.164	0.001	read build-auth.log
+80.528	0.002	edit packages/universal-reason-react/auth/native/Auth.ml
+80.528	0.002	edit packages/universal-reason-react/auth/js/Auth.re
+80.528	0.002	write packages/universal-reason-react/auth/dream/dune
+101.579	0.001	write packages/universal-reason-react/auth/dream/AuthSession.rei
+120.486	0.001	write packages/universal-reason-react/auth/dream/AuthSession.re
+122.924	0.752	bash rm build-auth.log; dune build packages/universal-reason-react/auth/{js,dream} @packages/universal-reason-react/auth/runtest @packages/reason-realtime/dream-midd
+130.357	0.038	bash ls _build/default/packages/universal-reason-react/auth/{dream,js}; git status --short; rg -n 'let (test|request)|val (test|request)' $(ocamlfind query dream)/dr
+135.619	0.001	read packages/reason-realtime/dream-middleware/test/dune
+138.052	1.11	bash find _build/default/packages/universal-reason-react/auth/js -type f | head -25; dune exec packages/reason-realtime/dream-middleware/test/dream_middleware_test.e
+147.79	0.033	bash ocamlc -dsource -stop-after parsing -intf _build/default/packages/universal-reason-react/auth/js/.melange_src/Auth.rei.pp.mli 2>&1 | tail -34; rg 'let invalidat
+151.571	0.002	edit packages/universal-reason-react/auth/test/dune
+164.071	0.001	write packages/universal-reason-react/auth/test/session_test.re
+166.061	0.927	bash dune build @packages/universal-reason-react/auth/runtest
+172.407	0.02	bash git status --short; git diff packages/reason-realtime/dream-middleware/src/server_builder.ml; rg 'let (to_json|of_json)|type t =' $(ocamlfind query melange-json
