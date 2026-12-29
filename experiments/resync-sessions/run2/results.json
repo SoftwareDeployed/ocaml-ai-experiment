@@ -1,0 +1,406 @@
+{
+  "pairs": [
+    {
+      "pair": "pair1",
+      "first": "plain",
+      "plain": {
+        "seconds": 233.9,
+        "passed": true,
+        "model_s": 219,
+        "tool_s": 6.1,
+        "turns": 29,
+        "calls": 49,
+        "calls_before_first_edit": 15,
+        "first_edit_s": 52.813,
+        "output_tokens": 7534,
+        "lint_findings": 20,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 6,
+        "reads_of_dream_sources": 4,
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 76432,
+        "activity": {
+          "writing": {
+            "seconds": 115.5,
+            "tokens": 4925
+          },
+          "reading": {
+            "seconds": 72.5,
+            "tokens": 1952
+          },
+          "building": {
+            "seconds": 26.8,
+            "tokens": 416
+          },
+          "other": {
+            "seconds": 10.3,
+            "tokens": 240
+          }
+        }
+      },
+      "ocai": {
+        "seconds": 215.7,
+        "passed": true,
+        "model_s": 202,
+        "tool_s": 5.2,
+        "turns": 28,
+        "calls": 46,
+        "calls_before_first_edit": 12,
+        "first_edit_s": 40.454,
+        "output_tokens": 7086,
+        "lint_findings": 20,
+        "calls_using_cli": 7,
+        "cli_commands": {
+          "brief": 2,
+          "help": 1,
+          "show": 8
+        },
+        "show_commands": 8,
+        "show_cut_down": 7,
+        "searches_of_dream": 4,
+        "reads_of_dream_sources": 4,
+        "inferred_signatures_shown": 2,
+        "tool_output_chars": 74870,
+        "activity": {
+          "writing": {
+            "seconds": 111,
+            "tokens": 4834
+          },
+          "reading": {
+            "seconds": 64.9,
+            "tokens": 1530
+          },
+          "building": {
+            "seconds": 18.2,
+            "tokens": 441
+          },
+          "other": {
+            "seconds": 13.9,
+            "tokens": 281
+          }
+        }
+      },
+      "saved_s": 18.2,
+      "speedup": 1.084
+    },
+    {
+      "pair": "pair2",
+      "first": "ocai",
+      "plain": {
+        "seconds": 229.2,
+        "passed": true,
+        "model_s": 213.9,
+        "tool_s": 7,
+        "turns": 29,
+        "calls": 54,
+        "calls_before_first_edit": 23,
+        "first_edit_s": 63.51,
+        "output_tokens": 7748,
+        "lint_findings": 20,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 9,
+        "reads_of_dream_sources": 4,
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 80051,
+        "activity": {
+          "writing": {
+            "seconds": 109.3,
+            "tokens": 5027
+          },
+          "reading": {
+            "seconds": 80.8,
+            "tokens": 2021
+          },
+          "building": {
+            "seconds": 19.6,
+            "tokens": 462
+          },
+          "other": {
+            "seconds": 9.9,
+            "tokens": 237
+          }
+        }
+      },
+      "ocai": {
+        "seconds": 212.2,
+        "passed": true,
+        "model_s": 194.6,
+        "tool_s": 7.8,
+        "turns": 29,
+        "calls": 42,
+        "calls_before_first_edit": 8,
+        "first_edit_s": 52.058,
+        "output_tokens": 6842,
+        "lint_findings": 24,
+        "calls_using_cli": 7,
+        "cli_commands": {
+          "brief": 3,
+          "help": 1,
+          "show": 11
+        },
+        "show_commands": 11,
+        "show_cut_down": 9,
+        "searches_of_dream": 3,
+        "reads_of_dream_sources": 2,
+        "inferred_signatures_shown": 1,
+        "tool_output_chars": 80163,
+        "activity": {
+          "writing": {
+            "seconds": 108.5,
+            "tokens": 4738
+          },
+          "reading": {
+            "seconds": 68.2,
+            "tokens": 1544
+          },
+          "building": {
+            "seconds": 12.4,
+            "tokens": 278
+          },
+          "other": {
+            "seconds": 12.8,
+            "tokens": 282
+          }
+        }
+      },
+      "saved_s": 17,
+      "speedup": 1.08
+    },
+    {
+      "pair": "pair3",
+      "first": "plain",
+      "plain": {
+        "seconds": 253.6,
+        "passed": true,
+        "model_s": 238,
+        "tool_s": 5.4,
+        "turns": 43,
+        "calls": 47,
+        "calls_before_first_edit": 15,
+        "first_edit_s": 52.294,
+        "output_tokens": 6900,
+        "lint_findings": 20,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 6,
+        "reads_of_dream_sources": 5,
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 84867,
+        "activity": {
+          "writing": {
+            "seconds": 122.9,
+            "tokens": 4591
+          },
+          "reading": {
+            "seconds": 90.3,
+            "tokens": 1702
+          },
+          "building": {
+            "seconds": 16.8,
+            "tokens": 334
+          },
+          "other": {
+            "seconds": 15.5,
+            "tokens": 273
+          }
+        }
+      },
+      "ocai": {
+        "seconds": 182.7,
+        "passed": true,
+        "model_s": 170.8,
+        "tool_s": 5.3,
+        "turns": 22,
+        "calls": 37,
+        "calls_before_first_edit": 9,
+        "first_edit_s": 32.697,
+        "output_tokens": 5932,
+        "lint_findings": 20,
+        "calls_using_cli": 6,
+        "cli_commands": {
+          "brief": 3,
+          "help": 1,
+          "show": 6
+        },
+        "show_commands": 6,
+        "show_cut_down": 4,
+        "searches_of_dream": 6,
+        "reads_of_dream_sources": 3,
+        "inferred_signatures_shown": 3,
+        "tool_output_chars": 90242,
+        "activity": {
+          "writing": {
+            "seconds": 97,
+            "tokens": 4104
+          },
+          "reading": {
+            "seconds": 41.6,
+            "tokens": 1160
+          },
+          "building": {
+            "seconds": 22.9,
+            "tokens": 432
+          },
+          "other": {
+            "seconds": 13.4,
+            "tokens": 236
+          }
+        }
+      },
+      "saved_s": 70.9,
+      "speedup": 1.388
+    },
+    {
+      "pair": "pair4",
+      "first": "ocai",
+      "plain": {
+        "seconds": 221.1,
+        "passed": true,
+        "model_s": 209.8,
+        "tool_s": 4.3,
+        "turns": 29,
+        "calls": 54,
+        "calls_before_first_edit": 18,
+        "first_edit_s": 43.08,
+        "output_tokens": 7083,
+        "lint_findings": 20,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 5,
+        "reads_of_dream_sources": 4,
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 71540,
+        "activity": {
+          "writing": {
+            "seconds": 115.1,
+            "tokens": 4709
+          },
+          "reading": {
+            "seconds": 72.1,
+            "tokens": 1814
+          },
+          "building": {
+            "seconds": 13.7,
+            "tokens": 275
+          },
+          "other": {
+            "seconds": 13.5,
+            "tokens": 285
+          }
+        }
+      },
+      "ocai": {
+        "seconds": 193.9,
+        "passed": true,
+        "model_s": 180.6,
+        "tool_s": 5.6,
+        "turns": 26,
+        "calls": 37,
+        "calls_before_first_edit": 10,
+        "first_edit_s": 42.758,
+        "output_tokens": 5987,
+        "lint_findings": 24,
+        "calls_using_cli": 7,
+        "cli_commands": {
+          "brief": 3,
+          "help": 1,
+          "show": 9
+        },
+        "show_commands": 9,
+        "show_cut_down": 6,
+        "searches_of_dream": 5,
+        "reads_of_dream_sources": 3,
+        "inferred_signatures_shown": 3,
+        "tool_output_chars": 63134,
+        "activity": {
+          "writing": {
+            "seconds": 97,
+            "tokens": 4291
+          },
+          "reading": {
+            "seconds": 50.7,
+            "tokens": 1062
+          },
+          "building": {
+            "seconds": 25.6,
+            "tokens": 420
+          },
+          "other": {
+            "seconds": 12.6,
+            "tokens": 214
+          }
+        }
+      },
+      "saved_s": 27.2,
+      "speedup": 1.14
+    }
+  ],
+  "summary": {
+    "pairs": 4,
+    "comparable_pairs": 4,
+    "ocai_faster_in": 4,
+    "median_plain_s": 231.6,
+    "median_ocai_s": 203.1,
+    "median_saved_s": 22.7,
+    "median_speedup": 1.112,
+    "median_turns": {
+      "plain": 29,
+      "ocai": 27
+    },
+    "median_calls": {
+      "plain": 51.5,
+      "ocai": 39.5
+    },
+    "median_calls_before_first_edit": {
+      "plain": 16.5,
+      "ocai": 9.5
+    },
+    "median_first_edit_s": {
+      "plain": 52.6,
+      "ocai": 41.6
+    },
+    "median_calls_using_cli": 7,
+    "median_output_tokens": {
+      "plain": 7308.5,
+      "ocai": 6414.5
+    },
+    "median_tool_output_chars": {
+      "plain": 78241.5,
+      "ocai": 77516.5
+    },
+    "median_seconds_by_activity": {
+      "writing": {
+        "plain": 115.3,
+        "ocai": 102.8
+      },
+      "reading": {
+        "plain": 76.7,
+        "ocai": 57.8
+      },
+      "building": {
+        "plain": 18.2,
+        "ocai": 20.5
+      },
+      "other": {
+        "plain": 11.9,
+        "ocai": 13.1
+      }
+    },
+    "median_tool_s": {
+      "plain": 5.8,
+      "ocai": 5.4
+    },
+    "show_commands": 34,
+    "show_cut_down": 26
+  }
+}

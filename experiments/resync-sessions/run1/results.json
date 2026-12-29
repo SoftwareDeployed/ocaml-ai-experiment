@@ -10,6 +10,8 @@
         "tool_s": 7.1,
         "turns": 32,
         "calls": 47,
+        "calls_before_first_edit": 15,
+        "first_edit_s": 48.564,
         "output_tokens": 7031,
         "lint_findings": 16,
         "calls_using_cli": 0,
@@ -18,7 +20,26 @@
         "show_cut_down": 0,
         "searches_of_dream": 9,
         "reads_of_dream_sources": 3,
-        "inferred_signatures_shown": 0
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 84822,
+        "activity": {
+          "writing": {
+            "seconds": 104.3,
+            "tokens": 4638
+          },
+          "reading": {
+            "seconds": 69.2,
+            "tokens": 1813
+          },
+          "building": {
+            "seconds": 16.6,
+            "tokens": 308
+          },
+          "other": {
+            "seconds": 11.3,
+            "tokens": 272
+          }
+        }
       },
       "ocai": {
         "seconds": 182.9,
@@ -27,6 +48,8 @@
         "tool_s": 6.2,
         "turns": 25,
         "calls": 42,
+        "calls_before_first_edit": 12,
+        "first_edit_s": 35.854,
         "output_tokens": 6347,
         "lint_findings": 16,
         "calls_using_cli": 7,
@@ -39,7 +62,26 @@
         "show_cut_down": 6,
         "searches_of_dream": 4,
         "reads_of_dream_sources": 4,
-        "inferred_signatures_shown": 2
+        "inferred_signatures_shown": 2,
+        "tool_output_chars": 72370,
+        "activity": {
+          "writing": {
+            "seconds": 91.8,
+            "tokens": 4236
+          },
+          "reading": {
+            "seconds": 53.1,
+            "tokens": 1502
+          },
+          "building": {
+            "seconds": 16.3,
+            "tokens": 376
+          },
+          "other": {
+            "seconds": 13,
+            "tokens": 232
+          }
+        }
       },
       "saved_s": 28.1,
       "speedup": 1.154
@@ -54,6 +96,8 @@
         "tool_s": 6,
         "turns": 25,
         "calls": 43,
+        "calls_before_first_edit": 16,
+        "first_edit_s": 44.593,
         "output_tokens": 6553,
         "lint_findings": 16,
         "calls_using_cli": 0,
@@ -62,7 +106,26 @@
         "show_cut_down": 0,
         "searches_of_dream": 5,
         "reads_of_dream_sources": 3,
-        "inferred_signatures_shown": 0
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 80390,
+        "activity": {
+          "writing": {
+            "seconds": 93.6,
+            "tokens": 4277
+          },
+          "reading": {
+            "seconds": 57.3,
+            "tokens": 1429
+          },
+          "building": {
+            "seconds": 28.4,
+            "tokens": 597
+          },
+          "other": {
+            "seconds": 12.4,
+            "tokens": 250
+          }
+        }
       },
       "ocai": {
         "seconds": 196.6,
@@ -71,6 +134,8 @@
         "tool_s": 6.4,
         "turns": 27,
         "calls": 44,
+        "calls_before_first_edit": 13,
+        "first_edit_s": 45.379,
         "output_tokens": 6699,
         "lint_findings": 24,
         "calls_using_cli": 6,
@@ -83,7 +148,26 @@
         "show_cut_down": 4,
         "searches_of_dream": 2,
         "reads_of_dream_sources": 6,
-        "inferred_signatures_shown": 1
+        "inferred_signatures_shown": 1,
+        "tool_output_chars": 76486,
+        "activity": {
+          "writing": {
+            "seconds": 101.5,
+            "tokens": 4472
+          },
+          "reading": {
+            "seconds": 56.1,
+            "tokens": 1560
+          },
+          "building": {
+            "seconds": 19.9,
+            "tokens": 425
+          },
+          "other": {
+            "seconds": 10.3,
+            "tokens": 242
+          }
+        }
       },
       "saved_s": 3.6,
       "speedup": 1.018
@@ -98,6 +182,8 @@
         "tool_s": 5.8,
         "turns": 27,
         "calls": 43,
+        "calls_before_first_edit": 15,
+        "first_edit_s": 42.5,
         "output_tokens": 6627,
         "lint_findings": 16,
         "calls_using_cli": 0,
@@ -106,7 +192,26 @@
         "show_cut_down": 0,
         "searches_of_dream": 7,
         "reads_of_dream_sources": 4,
-        "inferred_signatures_shown": 0
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 67757,
+        "activity": {
+          "writing": {
+            "seconds": 110.1,
+            "tokens": 4727
+          },
+          "reading": {
+            "seconds": 49.9,
+            "tokens": 1312
+          },
+          "building": {
+            "seconds": 17.4,
+            "tokens": 371
+          },
+          "other": {
+            "seconds": 8.3,
+            "tokens": 216
+          }
+        }
       },
       "ocai": {
         "seconds": 191.4,
@@ -115,6 +220,8 @@
         "tool_s": 5.1,
         "turns": 28,
         "calls": 38,
+        "calls_before_first_edit": 10,
+        "first_edit_s": 43.65,
         "output_tokens": 6002,
         "lint_findings": 24,
         "calls_using_cli": 6,
@@ -127,7 +234,26 @@
         "show_cut_down": 7,
         "searches_of_dream": 4,
         "reads_of_dream_sources": 4,
-        "inferred_signatures_shown": 1
+        "inferred_signatures_shown": 1,
+        "tool_output_chars": 70422,
+        "activity": {
+          "writing": {
+            "seconds": 94.9,
+            "tokens": 4240
+          },
+          "reading": {
+            "seconds": 63.1,
+            "tokens": 1244
+          },
+          "building": {
+            "seconds": 12.8,
+            "tokens": 272
+          },
+          "other": {
+            "seconds": 13.1,
+            "tokens": 245
+          }
+        }
       },
       "saved_s": 2.7,
       "speedup": 1.014
@@ -142,6 +268,8 @@
         "tool_s": 3.2,
         "turns": 27,
         "calls": 42,
+        "calls_before_first_edit": 17,
+        "first_edit_s": 51.069,
         "output_tokens": 6090,
         "lint_findings": 16,
         "calls_using_cli": 0,
@@ -150,7 +278,26 @@
         "show_cut_down": 0,
         "searches_of_dream": 6,
         "reads_of_dream_sources": 4,
-        "inferred_signatures_shown": 0
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 76246,
+        "activity": {
+          "writing": {
+            "seconds": 90.3,
+            "tokens": 4018
+          },
+          "reading": {
+            "seconds": 62.2,
+            "tokens": 1548
+          },
+          "building": {
+            "seconds": 10.3,
+            "tokens": 290
+          },
+          "other": {
+            "seconds": 14.4,
+            "tokens": 234
+          }
+        }
       },
       "ocai": {
         "seconds": 163.5,
@@ -159,6 +306,8 @@
         "tool_s": 3.1,
         "turns": 22,
         "calls": 40,
+        "calls_before_first_edit": 11,
+        "first_edit_s": 35.448,
         "output_tokens": 5941,
         "lint_findings": 16,
         "calls_using_cli": 7,
@@ -171,7 +320,26 @@
         "show_cut_down": 6,
         "searches_of_dream": 4,
         "reads_of_dream_sources": 4,
-        "inferred_signatures_shown": 1
+        "inferred_signatures_shown": 1,
+        "tool_output_chars": 64498,
+        "activity": {
+          "writing": {
+            "seconds": 90.8,
+            "tokens": 4022
+          },
+          "reading": {
+            "seconds": 48.4,
+            "tokens": 1438
+          },
+          "building": {
+            "seconds": 10.8,
+            "tokens": 266
+          },
+          "other": {
+            "seconds": 8,
+            "tokens": 215
+          }
+        }
       },
       "saved_s": 19.4,
       "speedup": 1.119
@@ -189,9 +357,50 @@
       "plain": 27,
       "ocai": 26
     },
+    "median_calls": {
+      "plain": 43,
+      "ocai": 41
+    },
+    "median_calls_before_first_edit": {
+      "plain": 15.5,
+      "ocai": 11.5
+    },
+    "median_first_edit_s": {
+      "plain": 46.6,
+      "ocai": 39.8
+    },
+    "median_calls_using_cli": 6.5,
     "median_output_tokens": {
       "plain": 6590,
       "ocai": 6174.5
-    }
+    },
+    "median_tool_output_chars": {
+      "plain": 78318,
+      "ocai": 71396
+    },
+    "median_seconds_by_activity": {
+      "writing": {
+        "plain": 98.9,
+        "ocai": 93.4
+      },
+      "reading": {
+        "plain": 59.8,
+        "ocai": 54.6
+      },
+      "building": {
+        "plain": 17,
+        "ocai": 14.6
+      },
+      "other": {
+        "plain": 11.9,
+        "ocai": 11.7
+      }
+    },
+    "median_tool_s": {
+      "plain": 5.9,
+      "ocai": 5.7
+    },
+    "show_commands": 29,
+    "show_cut_down": 23
   }
 }

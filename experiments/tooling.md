@@ -33,7 +33,11 @@ The four agents with the CLI ran 29 `show` commands and cut the output of 23 dow
 
 The lint now reports a type in an interface that carries `[@@deriving ...]` and has no documentation. The values a deriver adds are written nowhere, so the type's comment is the one place to describe them. `dune test test` covers both in `written.t`, `lint.t` and `reason.t`.
 
-**Planned check:** four more pairs on the same task from the frozen change, alternating which arm runs first, reported whatever the outcome.
+**Result:** the planned check was four more pairs on the same task from the frozen change, alternating which arm ran first, reported whatever the outcome. In that [second run](resync-sessions/README.md#second-run-declarations-as-written) all eight submissions passed and the agent with the CLI finished first in every pair again, by 17.0, 18.2, 27.2 and 70.9 s: a median 22.7 s on a task of about 230 s (1.112×). The largest margin owes about 26 s to a plain agent that made its edits one per turn. Over both runs the CLI arm was ahead in eight pairs of eight, by a median 18.8 s (1.102×).
+
+The run does not show that printing as written made agents faster. No agent cut `show` output by columns any more, where 4 of 29 commands had; agents still cut it by lines, 26 of 34 commands against 23 of 29. The lint's new rule reported the derived types in six of the eight submissions. No agent ran the lint.
+
+[Splitting each session by what the model was producing](resync-sessions/README.md#where-the-time-goes) puts the gain in proportion. About half of a session is the model writing the feature, and about 30% is reading and searching, the only share a lookup tool works on. Without any lookups at all the task would be about 1.4 to 1.5× faster; the CLI measured 1.07 to 1.11×.
 
 ### Updating an installed copy
 

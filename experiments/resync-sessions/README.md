@@ -106,6 +106,64 @@ The call lists of the first run showed a defect in `show`. The agents with the C
 
 The plan, written before the run: four more pairs on the same task and suites, from the commit that freezes that change, alternating which arm runs first, reported whatever the outcome.
 
+The run used commit [`d860aa9`](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/d860aa9ba4f45daa964f181d7d759fc8b4f92e6a). The task, the suites and both requests are byte for byte those of the first run. What differs is the CLI the agents could call: `show` prints declarations as written, and the lint has one more rule. All eight submissions passed every check.
+
+| Pair | Ran first | Plain | With the CLI | Saved | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | plain | 233.9 s | 215.7 s | 18.2 s | 1.084× |
+| 2 | CLI | 229.2 s | 212.2 s | 17.0 s | 1.080× |
+| 3 | plain | 253.6 s | 182.7 s | 70.9 s | 1.388× |
+| 4 | CLI | 221.1 s | 193.9 s | 27.2 s | 1.140× |
+
+Median elapsed time was **231.6 s plain against 203.1 s with the CLI**. The median of the four differences was **22.7 s shorter** with the CLI (**1.112×**), and the CLI arm was ahead in all four pairs again. [`results.json`](run2/results.json) has every number.
+
+| Median of four | Plain | With the CLI |
+| --- | ---: | ---: |
+| Tool calls before the first edit | 16.5 | 9.5 |
+| Seconds to the first edit | 52.6 | 41.6 |
+| Turns | 29 | 27 |
+| Tool calls | 51.5 | 39.5 |
+| Output tokens | 7,309 | 6,415 |
+| Calls that used the CLI | 0 | 7 |
+
+Read the margin with care.
+
+- **One pair is much larger than the rest.** In pair 3 the plain agent made its first eight edits one per turn and took 43 turns, where the other fifteen sessions of the two runs took 22 to 32. About 26 s of that pair's 71 s is time spent writing files, which the CLI does not touch. The other three pairs are 17 to 27 s apart.
+- **Times do not compare across the runs.** The plain arm had the same inputs in both and took a median 231.6 s here against 197.1 s an hour earlier. Compare pairs within a run.
+- **Other work shared the machine during pairs 1 and 2**: a database container, a browser check, builds and tests of the Resync branch, and this repository's test suites at low priority. Time inside tools was 4.3 to 7.8 s a session, against 3.1 to 7.1 s in the first run. During pairs 3 and 4 only log analysis ran.
+
+### What changed in the sessions, and what did not
+
+- **No agent cut `show` output by columns.** In the first run 4 of 29 commands did, and that is how documentation was lost. Agents still cut by lines: 26 of 34 commands were cut down, against 23 of 29.
+- **Printing as written cost something too.** `Dream.request` names a value and a type, and the type is one line of a recursive group that is 131 lines as written. Two agents asked for it in a batch and kept the first 60 or 70 lines, so what followed the group never reached them. One asked again. The first run printed the same batch in 39 long lines.
+- **A wrong name still cost a whole batch.** In one session here and two in the first run an agent guessed `Dream.session` among up to 12 names, got only an error, and sent the batch again.
+- **No agent ran `./ocai lint`, as before.** With its new rule the lint reports the derived types that the first run's lint could not see: four findings in each of the six submissions that put `[@deriving json]` in the interface.
+
+This run does not show that printing declarations as written made agents faster, and it does not show the opposite. It shows the CLI arm ahead again, and it shows two defects in `show` that the [next change](../tooling.md#what-the-second-run-showed-a-wrong-name-cost-a-whole-batch) fixes: a wrong name no longer costs the batch, and a name in a group prints its own declaration.
+
+### Both runs together
+
+The CLI arm finished first in all eight pairs. Eight results in one direction happen by chance one time in 128. The median of the eight differences is **18.8 s** (1.102×). The CLI differs between the runs, so this says that an agent with either version finished sooner than one without. It does not rank the versions.
+
+## Where the time goes
+
+Each session can be split by what the model was producing at each moment. [`activity.jq`](activity.jq) shares a message's time among its parts by their length and sorts tool calls by what they do.
+
+| Median seconds per session | Run 1 plain | Run 1 CLI | Run 2 plain | Run 2 CLI |
+| --- | ---: | ---: | ---: | ---: |
+| Writing files | 98.9 | 93.4 | 115.3 | 102.8 |
+| Reading and searching | 59.8 | 54.6 | 76.7 | 57.8 |
+| Building and testing | 17.0 | 14.6 | 18.2 | 20.5 |
+| Reasoning and replies | 11.9 | 11.7 | 11.9 | 13.1 |
+| Inside tools | 5.9 | 5.7 | 5.8 | 5.4 |
+
+- **About half of every session is the model writing the feature**: four new files and a dozen edits, 4,000 to 5,000 output tokens. No lookup tool shortens that.
+- **Reading and searching is about 30%**, and it is the share the CLI works on. Across the eight pairs it was shorter with the CLI in seven, by a median 13.2 s.
+- **Part of each margin is not explained.** The CLI arm also spent less time writing in six of the eight pairs, a median 8.5 s, and wrote about 5% fewer tokens into files. The arms made about the same number of edits (a median 13 plain, 12 with the CLI) and builds (5.5 and 5), and nothing in the traces says the CLI caused the difference.
+- **The ceiling for lookup tooling here is about 1.4 to 1.5×.** An agent that needed no lookups at all would save the whole reading share: 59.8 s of 197.1 s in the first run, 76.7 s of 231.6 s in the second. The measured 1.07 to 1.11× is a small part of that.
+
+A much larger gain on a task like this has to come from the writing share: less code to write, through a library or a generator that does more per call, or a model that writes faster. On the [invoice task](../tooling.md#invoice-reconciliation-a-library-pays-only-when-the-agent-need-not-look-it-up) two helper modules cut writing time by 28%.
+
 ## Reproduce
 
 You need a clone of Resync that has the base commit, its toolchain (OCaml 5.5.2, Dune, Reason, Melange and Node, here loaded by sourcing a script), its `node_modules` for the `tilia` package, and this repository's own OCaml 5.3 switch. The defaults at the top of each script are the paths used here; override them with `RESYNC`, `RESYNC_ENV`, `RESYNC_NODE_MODULES` and `OCAI_SWITCH_BIN`.
@@ -116,12 +174,12 @@ bash experiments/resync-sessions/snapshot.sh /tmp/resync-snap HEAD
 TRIAL_CHECK=reference bash experiments/resync-sessions/trial.sh /tmp/resync-snap /tmp/resync-check plain
 TRIAL_CHECK=nothing bash experiments/resync-sessions/trial.sh /tmp/resync-snap /tmp/resync-check ocai
 # Grade a saved submission again.
-TRIAL_CHECK=patch:$PWD/experiments/resync-sessions/run1/pair1/ocai/agent.patch \
+TRIAL_CHECK=patch:$PWD/experiments/resync-sessions/run2/pair1/ocai/agent.patch \
   bash experiments/resync-sessions/trial.sh /tmp/resync-snap /tmp/resync-replay plain
 # Four pairs with a model, then the statistics and the archive.
 bash experiments/resync-sessions/pairs.sh /tmp/resync-snap /tmp/resync-run 1 4
 bash experiments/resync-sessions/results.sh /tmp/resync-run
-bash experiments/resync-sessions/archive.sh /tmp/resync-run run2
+bash experiments/resync-sessions/archive.sh /tmp/resync-run run3
 ```
 
 `snapshot.sh` copies the task, the suites and the CLI from one commit of this repository, so every arm of a run gets the same inputs. `trial.sh` writes the request, the agent's events, a [phase summary](phases.jq), its patch and the grade next to the project copy. `TRIAL_CHECK=patch:FILE` grades a saved patch again. A pilot submission fails that check, because the suites test the second version of the interface.
