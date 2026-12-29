@@ -59,6 +59,20 @@ Two sources shaped the first point. [Anthropic's notes on writing tools for agen
 
 **Not measured.** These change what happens after a wrong guess, which cost one extra call in about half the sessions. On this task that is a few seconds, and four pairs cannot resolve a difference that small.
 
+### What the author's own checks missed
+
+Before the pull request I had reviewed the feature myself and made 25 hand-made mutations of it, each caught by a test. A reviewer in a clean context then read the same ten commits in under three minutes and found six things to change:
+
+- session answers without a cache policy;
+- default ports compared as different origins;
+- a session table whose expiry column loses precision in PostgreSQL;
+- client calls whose answers could cross and leave the wrong user in the page;
+- two limits of Dream's session stores that the guide did not state.
+
+I checked each one before acting on it, and each was real. None is a defect a mutation could reveal: a mutation tests the tests against the code that exists, not against what is missing.
+
+**Change:** the [usage skill](../skills/ocai/SKILL.md) now asks for a read by someone who has not seen the work before a feature is handed off. The review and the four commits it led to are on [the pull request](https://github.com/SoftwareDeployed/resync/pull/43#issuecomment-8177288463).
+
 ### Updating an installed copy
 
 Every change above had to reach the Resync checkout, and each time `bootstrap` refused: it never replaced a file that differed, so the only way to update was to delete the installed copy first. It now records the digest of each file it writes in `.agents/skills/ocai/.installed`. On a later run a file that still has its recorded digest is replaced by the new version, written in full beside the old one and then renamed over it. A file that was edited, or that no record covers, still stops the run before anything changes, and the message says what to remove. `sh scripts/test-bootstrap.sh` covers an update of the skill and of the launcher, a local edit, and a copy installed before records existed. This did not go through the paired run: it changes setup, not what an agent does.
