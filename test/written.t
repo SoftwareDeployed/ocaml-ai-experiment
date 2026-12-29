@@ -78,3 +78,34 @@ A comment that the parser gives to both of its neighbours is printed once.
   val a : int
   (** Between the two. *)
   val b : int
+
+A name of a recursive group of types prints its own declaration, not the
+whole group, however long the others are.
+
+  $ sed 's/^~$//' > src/group.mli <<'END'
+  > type request = client message
+  > (** What a client sent. *)
+  > ~
+  > and response = server message
+  > (** What the server answers.
+  >     It can be long. *)
+  > ~
+  > and 'a message
+  > and client
+  > and server
+  > ~
+  > val request : string -> request
+  > (** Make a request for tests. *)
+  > END
+  $ ../bin/ocai.exe show Group.request src
+  type request = client message
+  (** What a client sent. *)
+  val request : string -> request
+  (** Make a request for tests. *)
+  $ ../bin/ocai.exe show Group.response,Group.client src
+  (* Group.response: src/group.mli *)
+  and response = server message
+  (** What the server answers.
+      It can be long. *)
+  (* Group.client: src/group.mli *)
+  and client

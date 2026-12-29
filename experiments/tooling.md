@@ -39,6 +39,26 @@ The run does not show that printing as written made agents faster. No agent cut 
 
 [Splitting each session by what the model was producing](resync-sessions/README.md#where-the-time-goes) puts the gain in proportion. About half of a session is the model writing the feature, and about 30% is reading and searching, the only share a lookup tool works on. Without any lookups at all the task would be about 1.4 to 1.5× faster; the CLI measured 1.07 to 1.11×.
 
+### What the second run showed: a wrong name cost a whole batch
+
+Across both runs the eight agents with the CLI asked `show` for 156 names and asked for 27 of them twice. Two defects account for 24 of those, and a third left a query unanswered.
+
+- **One wrong name failed a whole batch: 21 of the 27.** In three of the eight sessions an agent guessed `Dream.session` among 3 to 12 names. `show` printed the error and nothing else, so the agent sent the batch again with the name corrected.
+- **A name in a recursive group of types printed the whole group: 3 of the 27.** `Dream.request` is one line of a group that is 131 lines as written. An agent that asked for five names and kept the first 70 lines saw one of them and asked for the others again. This is a cost of printing declarations as written: the same answer was 39 long lines before.
+- **A name behind an `include` did not exist.** `Alcotest.check`, `run` and `test_case` reach the interface through an `include`, and `show` reads syntax. The agent went on without them.
+
+**Change:**
+
+- A query that names nothing is reported first and the command still fails, but the other queries are answered. The message lists the names it could have meant: `ocai: unknown symbol: Dream.session. Close names in Dream: session_field, set_session_field, …`. The error comes before any answer, so output cut short with `head` cannot look complete.
+- Of a recursive group of types `show` prints the members asked for, each as written, in OCaml and in Reason. `Dream.request` is now 3 lines.
+- A name the interface does not write is looked up in the compiled interface, which holds what an `include` or a deriver adds. The answer says where it came from. Like every inferred signature it has no documentation and is as current as the last build.
+
+Two sources shaped the first point. [Anthropic's notes on writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents) ask for error responses that say what to do next, and for responses that survive being cut. The [OCaml manual](https://ocaml.org/manual/5.3/doccomments.html) gives the rules by which the parser attaches a documentation comment, including one comment to two neighbours.
+
+`dune test test` covers these in `interfaces.t`, `written.t`, `inferred.t` and `reason.t`. Run again on the same installed libraries, the seven commands that failed or were cut short in the sessions now answer. The 11-name batch prints its ten declarations after the error. The five-name batch with `Dream.request` is 38 lines where it was 156. `Alcotest.check` comes from the compiled interface. On a submission that derives its codecs in the interface, `show Auth.user_to_json` prints `val user_to_json : user -> Yojson.Basic.t` where it said unknown symbol.
+
+**Not measured.** These change what happens after a wrong guess, which cost one extra call in about half the sessions. On this task that is a few seconds, and four pairs cannot resolve a difference that small.
+
 ### Updating an installed copy
 
 Every change above had to reach the Resync checkout, and each time `bootstrap` refused: it never replaced a file that differed, so the only way to update was to delete the installed copy first. It now records the digest of each file it writes in `.agents/skills/ocai/.installed`. On a later run a file that still has its recorded digest is replaced by the new version, written in full beside the old one and then renamed over it. A file that was edited, or that no record covers, still stops the run before anything changes, and the message says what to remove. `sh scripts/test-bootstrap.sh` covers an update of the skill and of the launcher, a local edit, and a copy installed before records existed. This did not go through the paired run: it changes setup, not what an agent does.
@@ -53,7 +73,7 @@ The first run of the installed CLI in [Resync](https://github.com/SoftwareDeploy
 
 `sh scripts/test-cli-compat.sh` builds the installed copy and runs its Cram tests with whatever toolchain is on `PATH`; CI runs it on OCaml 5.4.1 and 5.5.2, and it passed locally on 5.5.2 with Reason 3.18.0. `dune test test` covers Reason, the Dune directory rules and the large-tree form.
 
-Still open: `type`, `definition`, `refs` and `holes` need an `ocamlmerlin` binary, which that project's switch does not have. Twin `js/` and `native/` directories define the same module twice, so `show Auth` needs a directory. Upgrading an installed copy meant deleting it first, because `bootstrap` refused to replace changed files; it [now updates in place](#updating-an-installed-copy). The dune reader understands plain and quoted names, `:standard` and `\` exclusions; other forms keep every directory. Its first version took `(dirs "src")` literally and hid 62 files until a second look at the totals.
+Still open: `type`, `definition`, `refs` and `holes` need an `ocamlmerlin` binary, which that project's switch does not have. Twin `js/` and `native/` directories define the same module twice, so `show Auth` needs a directory; in a batch the other queries are [now still answered](#what-the-second-run-showed-a-wrong-name-cost-a-whole-batch). Upgrading an installed copy meant deleting it first, because `bootstrap` refused to replace changed files; it [now updates in place](#updating-an-installed-copy). The dune reader understands plain and quoted names, `:standard` and `\` exclusions; other forms keep every directory. Its first version took `(dirs "src")` literally and hid 62 files until a second look at the totals.
 
 ## Invoice reconciliation: a library pays only when the agent need not look it up
 

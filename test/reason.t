@@ -101,3 +101,29 @@ A deriver on a Reason type is reported the same way.
   $ printf '%s\n' '[@deriving json]' 'type page = {title: string};' > app/js/Page.rei
   $ ../bin/ocai.exe lint app | grep Page
   app/js/Page.rei:2: Page.page derives json, which adds public values that are written nowhere. Document the type, or write their signatures out.
+
+A name of a recursive group of types prints its own declaration and comment,
+as in OCaml sources.
+
+  $ sed 's/^~$//' > app/js/Wire.rei <<'EOF'
+  > /** What a client sent. */
+  > type request = message(client)
+  > ~
+  > /** What the server answers.
+  >     It can be long. */
+  > and response = message(server)
+  > ~
+  > and message('a)
+  > and client
+  > and server;
+  > EOF
+  $ ../bin/ocai.exe show Wire.request,Wire.response,Wire.server app
+  /* Wire.request: app/js/Wire.rei */
+  /** What a client sent. */
+  type request = message(client)
+  /* Wire.response: app/js/Wire.rei */
+  /** What the server answers.
+      It can be long. */
+  and response = message(server)
+  /* Wire.server: app/js/Wire.rei */
+  and server;

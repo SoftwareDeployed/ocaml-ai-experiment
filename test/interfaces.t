@@ -20,8 +20,9 @@ hidden directories, build output, installed packages, or symlink loops.
   ocai: unknown module: Bar. A module without an interface file is shown from its last build, so build the project first.
   [1]
 
-Batch related queries in one process, preserving the requested order. Do not
-print partial results when a later query fails.
+Batch related queries in one process, preserving the requested order. A query
+that names nothing is reported before any answer and fails the command, and
+the other queries are still answered: one wrong name should not cost the batch.
 
   $ echo 'val size : int' > src/bar.mli
   $ ../bin/ocai.exe show Bar,Foo.make src
@@ -32,6 +33,30 @@ print partial results when a later query fails.
     unit -> t
   $ ../bin/ocai.exe show Bar,Foo.unknown src
   ocai: unknown symbol: Foo.unknown
+  (* Bar: src/bar.mli *)
+  val size : int
+  [1]
+  $ ../bin/ocai.exe show Nope,Bar,Foo.unknown,Foo.t src 2>/dev/null
+  (* Bar: src/bar.mli *)
+  val size : int
+  (* Foo.t: src/foo.mli *)
+  type t
+  [1]
+
+A name that does not exist comes back with the ones it could have meant: those
+that contain it, or else those within two edits of it.
+
+  $ printf '%s\n' 'val session_field : string -> string option' 'val set_session_field : string -> string -> unit' 'val invalidate_session : unit -> unit' 'val redirect : string -> unit' > src/web.mli
+  $ ../bin/ocai.exe show Web.session,Web.redirect src
+  ocai: unknown symbol: Web.session. Close names in Web: session_field, set_session_field, invalidate_session
+  (* Web.redirect: src/web.mli *)
+  val redirect : string -> unit
+  [1]
+  $ ../bin/ocai.exe show Web.redirct src
+  ocai: unknown symbol: Web.redirct. Close names in Web: redirect
+  [1]
+  $ ../bin/ocai.exe show Web.cookie src
+  ocai: unknown symbol: Web.cookie
   [1]
 
 Report ambiguous names rather than silently choosing a file.

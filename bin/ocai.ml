@@ -14,16 +14,18 @@ up to 8000 bytes. What does not fit is summarized. Above 200 sources it prints
 directory totals, the libraries and preprocessors in use and interface symbols.
 map lists top-level declarations in interfaces under DIR (default: .).
 show prints an interface, or the declarations a query names, as written with
-their documentation comments, e.g. Foo.t,Bar.
-For a module without an interface file it prints the signature the compiler
-inferred, from the last build of the project or from an installed library.
+their documentation comments, e.g. Foo.t,Bar. A query that names nothing is
+reported first, with close names, and the others are still answered.
+For a module without an interface file, or a name that an include or a
+preprocessor adds, it prints the signature the compiler inferred, from the last
+build of the project or from an installed library.
 lint reports public values without documentation, values that can raise without
 saying so, undocumented types whose deriver adds public values, and modules
 behind an interface that use the file system, clock, randomness or standard
 streams directly. It reads syntax, one module at a time.
 sync writes the brief for the current directory into a generated block in FILE
 (default: AGENTS.md) and keeps the rest of the file. --check fails if it is stale.
-Module names come from filenames. Includes are not expanded or type-checked.|}
+Module names come from filenames. map and lint do not expand includes.|}
 
 let fail fmt =
   Printf.ksprintf (fun msg -> Printf.eprintf "ocai: %s\n%!" msg; exit 1) fmt
@@ -214,7 +216,7 @@ let find_sub sub s =
   in
   at 0
 
-(* Keep a mutually recursive declaration group intact when selecting a name. *)
+(* The names an item declares. A recursive group declares several. *)
 let names item =
   let module_name m = Option.map (fun name -> ("module", name)) m.pmd_name.txt in
   match item.psig_desc with
@@ -690,7 +692,82 @@ let compiled dir name =
 
 type selected =
   | Written of string * signature  (* an interface file *)
-  | Inferred of string * Types.signature  (* a compiled interface *)
+  | Inferred of string * string * Types.signature
+      (* a compiled interface, and why it is shown instead of a written one *)
+
+(* A query that names nothing. The other queries of a batch are still
+   answered. *)
+exception Unknown of string
+
+let unknown fmt = Printf.ksprintf (fun message -> raise (Unknown message)) fmt
+
+(* Names to offer for one that does not exist: those that contain it or that
+   it contains, and otherwise those within one edit of it, or two for a name
+   of five characters or more. At most twelve, in the order they are declared.
+   A name of one or two characters gets none. *)
+let close id candidates =
+  let lower = String.lowercase_ascii in
+  let wanted = lower id in
+  let distance a b =
+    let m = String.length a and n = String.length b in
+    let row = Array.init (n + 1) Fun.id in
+    for i = 1 to m do
+      let diagonal = ref row.(0) in
+      row.(0) <- i;
+      for j = 1 to n do
+        let above = row.(j) in
+        row.(j) <-
+          min (min (above + 1) (row.(j - 1) + 1))
+            (!diagonal + if a.[i - 1] = b.[j - 1] then 0 else 1);
+        diagonal := above
+      done
+    done;
+    row.(n)
+  in
+  let distinct =
+    List.fold_left (fun kept n -> if List.mem n kept then kept else n :: kept) [] candidates
+    |> List.rev
+  in
+  let length = String.length wanted in
+  let containing =
+    List.filter (fun n ->
+        let n = lower n in
+        find_sub wanted n <> None || (String.length n >= 4 && find_sub n wanted <> None))
+      distinct
+  in
+  let near =
+    if length < 3 then []
+    else if containing <> [] then containing
+    else List.filter (fun n -> distance wanted (lower n) <= if length < 5 then 1 else 2) distinct
+  in
+  List.filteri (fun i _ -> i < 12) near
+
+(* The declarations of [id]. Of a recursive group of types only the members
+   asked for are kept, so one name of a long group does not print all of it.
+   refmt puts the comment of a group's first member outside that member's own
+   location, at the start of the item. *)
+let members path id (signature : signature) =
+  List.filter_map (fun item ->
+      if not (List.exists (fun (_, n) -> n = id) (names item)) then None
+      else
+        match item.psig_desc with
+        | Psig_type (flag, (head :: _ :: _ as group)) -> (
+            match List.filter (fun (d : type_declaration) -> d.ptype_name.txt = id) group with
+            | [] -> Some item
+            | first :: _ as mine ->
+                let last = List.nth mine (List.length mine - 1) in
+                let start =
+                  if is_reason path && first == head then item.psig_loc.Location.loc_start
+                  else first.ptype_loc.Location.loc_start
+                in
+                Some
+                  { psig_desc = Psig_type (flag, mine);
+                    psig_loc =
+                      { first.ptype_loc with
+                        Location.loc_start = start;
+                        loc_end = last.ptype_loc.Location.loc_end } })
+        | _ -> Some item)
+    signature
 
 let select dir files query =
   let name, symbol =
@@ -700,36 +777,64 @@ let select dir files query =
     | _ -> fail "expected MODULE[.symbol], got %S" query
   in
   let name = String.capitalize_ascii name in
-  let pick all matches =
-    match symbol with
-    | None -> all
-    | Some id ->
-        let items = List.filter (matches id) all in
-        if items = [] then fail "unknown symbol: %s" query;
-        items
+  let inferred path =
+    match Cmi_format.read_cmi path with
+    | cmi -> Some cmi.Cmi_format.cmi_sign
+    | exception Cmi_format.Error _ -> None
+  in
+  let id_of item = Ident.name (Types.signature_item_id item) in
+  let missing candidates =
+    match close (Option.value ~default:"" symbol) candidates with
+    | [] -> unknown "unknown symbol: %s" query
+    | near ->
+        unknown "unknown symbol: %s. Close names in %s: %s" query name
+          (String.concat ", " near)
   in
   match List.filter (fun (m, _) -> m = name) files with
-  | [ (_, path) ] ->
-      let matches id item = List.exists (fun (_, n) -> n = id) (names item) in
-      (query, Written (path, pick (parse path) matches))
+  | [ (_, path) ] -> (
+      let all = parse path in
+      match symbol with
+      | None -> (query, Written (path, all))
+      | Some id -> (
+          match members path id all with
+          | _ :: _ as items -> (query, Written (path, items))
+          | [] -> (
+              (* Not written here. An include or a preprocessor may still add
+                 it, and then the compiled interface has it. *)
+              let written = List.concat_map (fun item -> List.map snd (names item)) all in
+              match Option.bind (match compiled dir name with [ cmi ] -> Some cmi | _ -> None)
+                      (fun cmi -> Option.map (fun sign -> (cmi, sign)) (inferred cmi))
+              with
+              | None -> missing written
+              | Some (cmi, sign) -> (
+                  match List.filter (fun item -> id_of item = id) sign with
+                  | [] -> missing (written @ List.map id_of sign)
+                  | items ->
+                      ( query,
+                        Inferred
+                          ( cmi,
+                            Printf.sprintf
+                              "not written in %s, where an include or a preprocessor adds it" path,
+                            items ) )))))
   | _ :: _ as paths ->
-      fail "ambiguous module %s: %s" name (String.concat ", " (List.map snd paths))
+      unknown "ambiguous module %s: %s" name (String.concat ", " (List.map snd paths))
   | [] -> (
       match compiled dir name with
-      | [ path ] ->
-          let all =
-            match Cmi_format.read_cmi path with
-            | cmi -> cmi.Cmi_format.cmi_sign
-            | exception Cmi_format.Error _ ->
-                fail "%s cannot be read by this compiler; rebuild the project" path
-          in
-          let matches id item = Ident.name (Types.signature_item_id item) = id in
-          (query, Inferred (path, pick all matches))
+      | [ path ] -> (
+          match inferred path with
+          | None -> unknown "%s cannot be read by this compiler; rebuild the project" path
+          | Some all -> (
+              match symbol with
+              | None -> (query, Inferred (path, "no interface file", all))
+              | Some id -> (
+                  match List.filter (fun item -> id_of item = id) all with
+                  | [] -> missing (List.map id_of all)
+                  | items -> (query, Inferred (path, "no interface file", items)))))
       | [] ->
-          fail
+          unknown
             "unknown module: %s. A module without an interface file is shown from \
              its last build, so build the project first." name
-      | paths -> fail "ambiguous module %s: %s" name (String.concat ", " paths))
+      | paths -> unknown "ambiguous module %s: %s" name (String.concat ", " paths))
 
 (* Declarations are shown as written, with their documentation comments.
    refmt's item locations cover the comment. OCaml's do not: the parser
@@ -771,18 +876,32 @@ let show queries dir =
   let files = interfaces dir in
   let requests = String.split_on_char ',' queries in
   let batch = List.length requests > 1 in
-  (* Resolve everything before printing, so a bad query cannot look complete. *)
-  List.map (select dir files) requests
-  |> List.iter (function
-       | query, Written (path, signature) ->
-           if batch then
-             Printf.printf (if is_reason path then "/* %s: %s */\n" else "(* %s: %s *)\n") query path;
-           print_endline (written path signature)
-       | query, Inferred (path, items) ->
-           (* Always say where this came from: it has no documentation and is
-              only as current as the build. *)
-           Format.printf "(* %s: no interface file. Inferred by the compiler, %s *)@." query path;
-           Format.printf "%a@." (Printtyp.printed_signature path) items)
+  (* Resolve everything before printing. A query that names nothing is
+     reported first, so output that is cut short cannot look complete, and the
+     exit status is 1. The other queries are still answered: one wrong name in
+     a batch should not cost the whole batch. *)
+  let resolved =
+    List.map (fun query ->
+        match select dir files query with
+        | answer -> Ok answer
+        | exception Unknown message -> Error message)
+      requests
+  in
+  let errors = List.filter_map (function Error m -> Some m | Ok _ -> None) resolved in
+  List.iter (fun message -> Printf.eprintf "ocai: %s\n%!" message) errors;
+  List.iter (function
+      | Error _ -> ()
+      | Ok (query, Written (path, signature)) ->
+          if batch then
+            Printf.printf (if is_reason path then "/* %s: %s */\n" else "(* %s: %s *)\n") query path;
+          print_endline (written path signature)
+      | Ok (query, Inferred (path, why, items)) ->
+          (* Always say where this came from: it has no documentation and is
+             only as current as the build. *)
+          Format.printf "(* %s: %s. Inferred by the compiler, %s *)@." query why path;
+          Format.printf "%a@." (Printtyp.printed_signature path) items)
+    resolved;
+  if errors <> [] then exit 1
 
 let () =
   try

@@ -70,3 +70,22 @@ A file this compiler cannot read is reported, not printed.
   $ ../bin/ocai.exe show Junk inst
   ocai: inst/junk.cmi cannot be read by this compiler; rebuild the project
   [1]
+
+A written interface does not write out what an include or a preprocessor adds.
+The compiled interface has those names, so show answers from it and says so.
+Names the interface does write are still shown as written.
+
+  $ mkdir -p kit _build/default/kit/.kit.objs/byte
+  $ printf '%s\n' 'module type S = sig' '  val check : int -> bool' '  val run : unit -> unit' 'end' > kit/kit_s.ml
+  $ printf '%s\n' 'include Kit_s.S' '' '(** How many checks ran. *)' 'val count : unit -> int' > kit/kit.mli
+  $ ocamlc -c -o _build/default/kit/.kit.objs/byte/kit_s.cmo kit/kit_s.ml
+  $ ocamlc -c -I _build/default/kit/.kit.objs/byte -o _build/default/kit/.kit.objs/byte/kit.cmi kit/kit.mli
+  $ ../bin/ocai.exe show Kit.check,Kit.count kit
+  (* Kit.check: not written in kit/kit.mli, where an include or a preprocessor adds it. Inferred by the compiler, _build/default/kit/.kit.objs/byte/kit.cmi *)
+  val check : int -> bool
+  (* Kit.count: kit/kit.mli *)
+  (** How many checks ran. *)
+  val count : unit -> int
+  $ ../bin/ocai.exe show Kit.chek kit
+  ocai: unknown symbol: Kit.chek. Close names in Kit: check
+  [1]
