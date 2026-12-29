@@ -1,6 +1,6 @@
 # Sign-in sessions in Resync: one feature in a real project
 
-The earlier comparisons used small projects written for the purpose. This one asks fresh agents to add a feature to [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 409 sources that the CLI had never been run in. The feature is real: [`reference.patch`](reference.patch) is the implementation written for Resync, as it stood when the run was frozen.
+The earlier comparisons used small projects written for the purpose. This one asks fresh agents to add a feature to [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 409 sources that the CLI had never been run in. The feature is real: [`reference.patch`](reference.patch) is the implementation written for Resync, as it stood when the run was frozen. It has since become [Resync pull request #43](https://github.com/SoftwareDeployed/resync/pull/43).
 
 **In [four pairs](#result) every submission passed, and the agent with the CLI finished first each time, by a median 11.5 s on a task of about 190 s (1.069×).** Two of the four margins were under 4 s, and four pairs are too few to rule out chance for an effect this small.
 
@@ -96,7 +96,7 @@ No agent ran `./ocai lint`. Six put `[@deriving json]` on the types in the inter
 
 This is one task, one model and four pairs on a machine shared with other work. The request gave every signature, so no agent had to design anything. The pilot cannot be compared with the run: its task, its request and the CLI all differ.
 
-The Resync branch moved on after the run. A review of the reference found that Dream's origin check refuses a sign-in from an https page when a proxy in front of the server ends TLS, so the branch now carries its own check. It also gained a browser client, `AuthClient`, tested in Node against a running server. Neither is in the task: the task, suites and [`reference.patch`](reference.patch) here are the ones the run used.
+The Resync branch moved on after the run. A review of the reference found that Dream's origin check refuses a sign-in from an https page when a proxy in front of the server ends TLS, and that Dream leaves `Secure` off the session cookie there, so the branch now carries its own origin check and marks the cookie itself. It also gained a browser client, `AuthClient`, tested in Node against a running server. None of this is in the task: the task, suites and [`reference.patch`](reference.patch) here are the ones the run used. The final branch still passes those suites.
 
 ## Reproduce
 
