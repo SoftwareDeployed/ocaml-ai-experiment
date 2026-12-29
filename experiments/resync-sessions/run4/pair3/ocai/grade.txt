@@ -1,0 +1,7 @@
+browser-library: builds
+acceptance-native: pass (11 tests run)
+acceptance-node: pass (ℹ pass 5)
+existing-auth-tests: pass (6 tests run)
+existing-middleware-tests: pass (39 tests run)
+lint findings in the auth package: 24 (16 at the start)
+RESULT pass

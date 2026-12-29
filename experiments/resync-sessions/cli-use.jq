@@ -18,6 +18,13 @@
     calls_into_deriver_sources:
       ([ $calls[] | ((.args.command // .args.path // "") | gsub("\n"; " "))
          | select(test("melange-json[a-z-]*(\\)|/)[^ ]*ppx|ppx_deriving_json")) ] | length),
+    # The same after the first edit: going back to see what the deriver does
+    # with a type that is already written.
+    calls_into_deriver_sources_after_first_edit:
+      (([ $calls | to_entries[] | select(.value.toolName == "edit" or .value.toolName == "write") | .key ] | first) as $first
+       | if $first == null then 0
+         else ([ $calls[$first:][] | ((.args.command // .args.path // "") | gsub("\n"; " "))
+                 | select(test("melange-json[a-z-]*(\\)|/)[^ ]*ppx|ppx_deriving_json")) ] | length) end),
     # Calls that print, by hand, what a preprocessor generated.
     calls_printing_generated_code:
       ([ $bash[] | select(test("-dsource|describe pp")) ] | length),

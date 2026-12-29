@@ -1,0 +1,38 @@
+5.367	0.158	bash ./ocai help; ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware/src | head -60; ocamlfind query dream; oc
+12.6	0.016	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+12.6	0.015	read packages/reason-realtime/dream-middleware/src/server_builder.mli
+12.6	0.015	read packages/universal-reason-react/auth/js/Auth.re
+12.601	0.015	read packages/universal-reason-react/auth/native/Auth.ml
+12.601	0.375	bash ./ocai show Dream.memory_sessions,Dream.cookie_sessions,Dream.sql_sessions,Dream.invalidate_session,Dream.session,Dream.set_session,Dream.origin_referrer_check,
+18.922	0.379	bash ./ocai source origin_referrer_check,session_field,invalidate_session $(ocamlfind query dream-pure) | head -100; ./ocai show Dream.session_field,Dream.set_sessio
+24.346	0.134	bash rg -n 'let (origin_referrer_check|session_field|invalidate_session|memory_sessions|pipeline)' $(ocamlfind query dream)*/ -g '*.ml' | head -25; rg -n 'length|isA
+27.296	0.002	read $SWITCH/lib/dream/server/session.ml
+30.536	0.001	read $SWITCH/lib/dream/server/origin_referrer_check.ml
+36.626	0.021	bash rg -n 'extra|unknown|strict|allow_' $(ocamlfind query melange-json-native)/ppx/*ml | head -25; headpath=$(ocamlfind query dream); rg -A15 'let typed_middleware'
+41.873	0.023	bash rg -n 'allow_extra_fields|strict' $(ocamlfind query melange-json-native)/ppx/ppx_deriving_json_native.ml; rg -A9 'let getter' $(ocamlfind query dream)/server/se
+54.804	0.014	edit packages/universal-reason-react/auth/native/Auth.ml
+54.805	0.012	edit packages/universal-reason-react/auth/js/Auth.re
+54.806	0.012	edit packages/universal-reason-react/auth/native/Auth.mli
+54.806	0.013	edit packages/universal-reason-react/auth/js/Auth.rei
+54.806	0.012	edit packages/universal-reason-react/auth/js/dune
+54.806	0.012	edit packages/universal-reason-react/auth/native/dune
+58.023	1.561	bash dune build packages/universal-reason-react/auth/{js,native}; ./ocai expand packages/universal-reason-react/auth/native/Auth.ml user | head -65; ./ocai expand pa
+66.414	0.222	bash ./ocai expand packages/universal-reason-react/auth/js/Auth.re user | head -36; ./ocai expand packages/universal-reason-react/auth/native/Auth.ml auth_state | he
+84.858	0.006	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+84.858	0.006	edit packages/reason-realtime/dream-middleware/src/server_builder.mli
+84.858	0.006	edit packages/universal-reason-react/auth/dune
+84.858	0.006	write packages/universal-reason-react/auth/dream/dune
+106.382	0.001	write packages/universal-reason-react/auth/dream/AuthSession.rei
+126.433	0.001	write packages/universal-reason-react/auth/dream/AuthSession.re
+129.643	0.458	bash dune build packages/universal-reason-react/auth/dream; git status --short; ./ocai show Dream.request,Dream.test $(ocamlfind query dream) | tail -40; ls packages
+136.666	0.921	bash ls _build/default/packages/universal-reason-react/auth/dream; ./ocai brief packages/universal-reason-react/auth/test | head -20; ./ocai show Dream.body,Dream.he
+143.853	0.007	read packages/reason-realtime/dream-middleware/test/dune
+143.853	0.007	read $SWITCH/lib/dream/server/session.ml
+143.853	0.117	bash ./ocai show Auth packages/universal-reason-react/auth/native | head -23; ./ocai show Alcotest $(ocamlfind query alcotest) | head -15; git diff --stat
+149.004	0.001	read packages/reason-realtime/dream-middleware/test/dream_middleware_test.ml
+153.228	0.149	bash rg -n 'DB_URL|postgres|connect|skip' packages/reason-realtime/dream-middleware/test/{test_db,action_store_test,middleware_behavior_test}.ml | head -25; ./ocai s
+157.612	0.001	edit packages/universal-reason-react/auth/test/dune
+178.633	0.001	write packages/universal-reason-react/auth/test/auth_session_test.re
+183.971	2.427	bash dune runtest packages/universal-reason-react/auth; dune exec ./packages/reason-realtime/dream-middleware/test/dream_middleware_test.exe | tail -6
+193.27	0.083	bash ./ocai expand packages/universal-reason-react/auth/js/Auth.re user | tail -18; git diff --check; git status --short; ls -a packages/universal-reason-react/auth/
+202.98	0.015	bash rg -n 'invalidate|let put|session :=' $(ocamlfind query dream)/sql/*ml | head -20; git diff packages/reason-realtime/dream-middleware/src/server_builder.ml

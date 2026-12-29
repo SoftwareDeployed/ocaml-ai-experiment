@@ -25,6 +25,8 @@ preprocessor adds, it prints the signature the compiler inferred, from the last
 build of the project or from an installed library.
 source prints the definitions of names, as written, from the implementations
 under DIR, e.g. source scope,Session.invalidate "$(ocamlfind query dream)".
+For an installed library it also looks in the directories next to DIR whose
+names begin alike.
 expand lists the values that derivers generated in a source file, by type, or
 prints the code generated for TYPE. It reads what the last build preprocessed.
 lint reports public values without documentation, values that can raise without
@@ -1107,7 +1109,7 @@ let source queries dir =
     | Pmod_functor (_, expr) -> inside expr found
     | _ -> found
   in
-  let definitions =
+  let search dir wanted =
     List.concat_map (fun (path, _) ->
         let modname = module_name path in
         let mine =
@@ -1139,15 +1141,56 @@ let source queries dir =
                   (List.rev (bound items [])))
       (files is_implementation dir)
   in
-  let missing =
-    List.filter (fun (query, _, _) -> not (List.exists (fun (q, _, _, _) -> q = query) definitions)) wanted
+  let lacking found wanted =
+    List.filter (fun (query, _, _) -> not (List.exists (fun (q, _, _, _) -> q = query) found)) wanted
   in
+  let definitions = search dir wanted in
+  (* An installed library often comes as several directories, such as dream
+     and dream-pure, and an agent that guesses the wrong one gets nothing. A
+     name not found under an installed DIR is looked up in the directories
+     next to it whose names begin alike. *)
+  let nearby =
+    match lacking definitions wanted with
+    | [] -> []
+    | absent when not (Filename.is_relative dir) ->
+        let dir =
+          let n = String.length dir in
+          if n > 1 && dir.[n - 1] = '/' then String.sub dir 0 (n - 1) else dir
+        in
+        let family name =
+          let stop =
+            List.fold_left (fun stop c ->
+                match String.index_opt name c with Some i when i < stop -> i | _ -> stop)
+              (String.length name) [ '-'; '.' ]
+          in
+          String.sub name 0 stop
+        in
+        let base = Filename.basename dir and parent = Filename.dirname dir in
+        Array.to_list (Sys.readdir parent)
+        |> List.filter (fun entry ->
+               entry <> base && family entry = family base
+               && Sys.is_directory (Filename.concat parent entry))
+        |> List.sort compare
+        |> List.concat_map (fun entry -> search (Filename.concat parent entry) absent)
+    | _ -> []
+  in
+  let missing = lacking (definitions @ nearby) wanted in
   (* As with show: what was not found is said first, and the rest is answered. *)
   List.iter (fun (query, _, _) ->
-      Printf.eprintf "ocai: no definition of %s under %s\n%!" query (label dir))
+      Printf.eprintf "ocai: no definition of %s under %s%s\n%!" query (label dir)
+        (if Filename.is_relative dir then "" else " or the libraries next to it"))
     missing;
   List.iter (fun (query, _, _) ->
-      let mine = List.filter (fun (q, _, _, _) -> q = query) definitions in
+      let mine =
+        match List.filter (fun (q, _, _, _) -> q = query) definitions with
+        | [] ->
+            let found = List.filter (fun (q, _, _, _) -> q = query) nearby in
+            if found <> [] then
+              Printf.printf "(* %s is not defined under %s. In a library next to it: *)\n" query
+                (label dir);
+            found
+        | found -> found
+      in
       List.iteri (fun i (_, path, line, text) ->
           if i < 6 then Printf.printf "(* %s: %s:%d *)\n%s\n" query (label path) line text)
         mine;

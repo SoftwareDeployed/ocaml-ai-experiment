@@ -39,8 +39,19 @@ def choose(n; k): reduce range(0; k) as $i (1; . * (n - $i) / ($i + 1));
           writing: row(.activity.writing.seconds),
           reading: row(.activity.reading.seconds),
           building: row(.activity.building.seconds),
+          # A call that builds and then looks something up counts as building,
+          # so the two are also given together.
+          reading_and_building: row(.activity.reading.seconds + .activity.building.seconds),
           other: row(.activity.other.seconds),
           inside_tools: row(.tool_s) },
+      # Output tokens measure the work without the speed of the API.
+      output_tokens:
+        { whole_session: row(.output_tokens),
+          writing: row(.activity.writing.tokens),
+          reading: row(.activity.reading.tokens),
+          building: row(.activity.building.tokens),
+          reading_and_building: row(.activity.reading.tokens + .activity.building.tokens),
+          other: row(.activity.other.tokens) },
       seconds_written:
         { interfaces: row(.written.interfaces.seconds),
           implementations: row(.written.implementations.seconds),

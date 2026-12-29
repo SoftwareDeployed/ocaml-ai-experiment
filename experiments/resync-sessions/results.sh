@@ -72,6 +72,10 @@ done | jq -s '
         median_first_edit_s: { plain: ([ $ok[].plain.first_edit_s ] | median | r(10)), ocai: ([ $ok[].ocai.first_edit_s ] | median | r(10)) },
         median_calls_using_cli: ([ $ok[].ocai.calls_using_cli ] | median),
         median_calls_into_deriver_sources: { plain: ([ $ok[].plain.calls_into_deriver_sources ] | median), ocai: ([ $ok[].ocai.calls_into_deriver_sources ] | median) },
+        sessions_going_back_into_deriver_sources:
+          { plain: ([ $ok[] | select(.plain.calls_into_deriver_sources_after_first_edit > 0) ] | length),
+            ocai: ([ $ok[] | select(.ocai.calls_into_deriver_sources_after_first_edit > 0) ] | length) },
+        median_searches_of_dream: { plain: ([ $ok[].plain.searches_of_dream ] | median), ocai: ([ $ok[].ocai.searches_of_dream ] | median) },
         sessions_printing_generated_code_by_hand:
           { plain: ([ $ok[] | select(.plain.calls_printing_generated_code > 0) ] | length),
             ocai: ([ $ok[] | select(.ocai.calls_printing_generated_code > 0) ] | length) },

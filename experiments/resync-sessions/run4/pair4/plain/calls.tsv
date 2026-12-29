@@ -1,0 +1,31 @@
+4.098	0.039	bash find packages/universal-reason-react/auth -type f; find packages/reason-realtime -iname '*server_builder*'; ocamlfind query dream; ocamlfind list | grep json; g
+7.316	0.021	bash cd packages; for f in universal-reason-react/auth/{js,native}/* reason-realtime/dream-middleware/src/{server_builder.*,dune}; do echo $f; head -150 "$f"; done; 
+12.352	0.039	bash head -160 packages/reason-realtime/dream-middleware/src/[Cc]loudflare*re; head -80 packages/universal-reason-react/{auth/dune,store/{js,native}/dune}; D=$(ocaml
+17.276	0.031	bash D=$(ocamlfind query dream); head -100 $D/server/origin_referrer_check.ml; tail -130 $D/server/session.ml; tail -60 $D/server/router.ml; J=$(ocamlfind query mela
+26.514	0.037	bash J=$(ocamlfind query melange-json); rg -n 'length|isArray|is_array|typeof|isObject|allow_extra_fields|Vcs_tuple' $J/ppx/*of_json*.ml; rg -n 'getter|failwith|inva
+31.722	0.02	bash J=$(ocamlfind query melange-json); ls $J/ppx/*.ml; rg -n 'length|isArray|is_array|typeof|isObject|allow_extra_fields|Vcs_tuple' $J/ppx/ppx_deriving_json.ml; hea
+37.973	0.017	bash J=$(ocamlfind query melange-json); rg -n 'length|isArray|is_array|typeof|isObject|allow_extra_fields|Vcs_tuple|Null' $J/ppx/ppx_deriving_json_js.ml; rg 'val red
+43.098	0.066	bash J=$(ocamlfind query melange-json); head -190 $J/ppx/ppx_deriving_json_js.ml | tail -144; rg -n 'allow_extra_fields|Vcs_tuple' $J-native/ppx/*native.ml
+56.81	0.008	edit packages/universal-reason-react/auth/js/Auth.re
+56.81	0.008	edit packages/universal-reason-react/auth/js/Auth.rei
+56.81	0.008	edit packages/universal-reason-react/auth/native/Auth.ml
+56.811	0.007	edit packages/universal-reason-react/auth/native/Auth.mli
+56.811	0.008	edit packages/universal-reason-react/auth/js/dune
+56.811	0.008	edit packages/universal-reason-react/auth/native/dune
+56.811	0.008	edit packages/universal-reason-react/auth/dune
+66.963	0.003	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+72.106	0.002	edit packages/reason-realtime/dream-middleware/src/server_builder.mli
+74.713	1.587	bash dune build packages/universal-reason-react/auth/{js,test/auth_test.exe} packages/reason-realtime/dream-middleware/test/dream_middleware_test.exe
+79.303	0.032	bash rg 'open Melange_json' packages | head; rg 'string_of_json|module ' $(ocamlfind query melange-json-native)/melange_json.ml; rg 'let apply|let rec apply' -A25 $(
+99.165	0.003	edit packages/universal-reason-react/auth/js/Auth.re
+99.165	0.003	edit packages/universal-reason-react/auth/native/Auth.ml
+99.165	0.002	write packages/universal-reason-react/auth/dream/dune
+99.165	0.003	write packages/universal-reason-react/auth/dream/AuthSession.rei
+119.95	0.001	write packages/universal-reason-react/auth/dream/AuthSession.re
+123.495	0.661	bash dune build packages/universal-reason-react/auth/{js,dream,test/auth_test.exe}; git status --short
+129.912	0.083	bash ls _build/default/packages/universal-reason-react/auth/dream; _build/default/packages/universal-reason-react/auth/test/auth_test.exe; _build/default/packages/re
+138.54	0.001	write packages/universal-reason-react/auth/test/smoke/dune
+154.037	0.001	write packages/universal-reason-react/auth/test/smoke/smoke.re
+156.66	0.976	bash dune exec ./packages/universal-reason-react/auth/test/smoke/smoke.exe
+165.863	0.052	bash rm packages/universal-reason-react/auth/test/smoke/{smoke.re,dune}; rmdir packages/universal-reason-react/auth/test/smoke; git diff --stat; git diff --check; gi
+173.335	0.019	bash J=$(ocamlfind query melange-json); rg -n 'let string =|let string_of_json|of_json_error_type_mismatch' $J/melange -g '*.ml' | head; rg 'type t =|let of_json_err

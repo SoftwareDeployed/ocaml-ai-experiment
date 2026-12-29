@@ -89,7 +89,14 @@ Dune has a command for this, [`dune describe pp`](https://dune.readthedocs.io/en
 
 It answers after a build, not before one. What an agent wants to know before writing, such as the name of the attribute that lets a decoder ignore unknown fields, is still in the deriver's sources or its documentation.
 
-**Planned check:** four pairs on the same task from the frozen change, alternating which arm runs first, reported whatever the outcome. The [third run](#the-same-build-error-in-14-of-16-sessions) showed that four pairs cannot measure a change of this size in the times, so the measures are whether the sessions with the CLI call `expand` at all, whether any still prints generated code by hand, and the number of calls into the deriver's sources in each arm.
+**Result:** the planned check was four pairs from the frozen change, alternating which arm ran first, reported whatever the outcome. The [third run](#the-same-build-error-in-14-of-16-sessions) had shown that four pairs cannot measure a change of this size in the times, so the measures were set beforehand: whether the sessions with the CLI call `expand` at all, whether any still prints generated code by hand, and the calls into the deriver's sources in each arm. In that [fourth run](resync-sessions/README.md#fourth-run-the-code-behind-a-name-and-what-a-deriver-generated) all eight submissions passed.
+
+- Every session with the CLI called `expand`, 3 to 5 times, starting right after the first build of the codecs.
+- None of them went back into the deriver's sources after its first edit. All four plain sessions did, and so had 9 of the 12 sessions with the CLI in the earlier runs.
+- No session of either arm printed generated code by hand.
+- Before the first edit nothing changed, as expected: three of the four still searched the preprocessor for the attribute that lets a decoder ignore unknown fields. Over a whole session they made a median 3 calls into the deriver's sources, against 4.5 without the CLI.
+
+The times do not show it; they are with the result for `source` below.
 
 ### Two calls for every definition an interface leaves out
 
@@ -97,11 +104,23 @@ Dream's interface does not say what a session call does when the session middlew
 
 **Change:** `./ocai source NAME[,NAME...] [DIR]` prints the definitions of names as written, with file and line, from the implementations under DIR, which can be an installed library's directory. A name bound in several modules is printed for each, `Module.name` limits the search to one file, a name that is not defined is reported first while the others are answered, and a file that does not parse is skipped. For Dream, `./ocai source invalidate_session,session_field,set_session_field,origin_referrer_check "$(ocamlfind query dream)"` answers in 48 ms with 76 lines: the forwarding definitions in `dream.ml`, the ones behind them in `server/session.ml`, and the whole origin check. The summary's lead paragraph now mentions the command. `dune test test` covers it in `source.t`.
 
-**Planned check:** the same four pairs as for `expand`. The measures are whether the sessions with the CLI call `source` at all, the number of reads of library sources in each arm, and the seconds spent reading and searching within each pair.
+**Result:** in the [same four pairs](resync-sessions/README.md#fourth-run-the-code-behind-a-name-and-what-a-deriver-generated) every session with the CLI called `source`, 2 to 6 times. It replaced the searches and not the reading. The sessions with the CLI searched Dream's sources with `rg` or `grep` a median 1.5 times, against 6.5 without the CLI and 4 to 6 with it in the earlier runs. They read library sources a median 3.5 times against 4, as before: mostly stretches of 120 to 160 lines around the definitions it had printed. A definition says what one call does. The agents also wanted to see how the session back ends fit together, and read for that.
+
+Neither command shows in the times. The agent with the CLI finished first in one pair of four, a median 14.9 s behind (0.932×). Reading and searching was shorter with the CLI in three pairs of four. Reading and building together, where a build followed by `expand` is counted, was shorter in one. Two things moved the times more than either command: one plain agent submitted no tests of its own and finished 81 s ahead of its partner, and the model answered two of the sessions with the CLI 13% and 17% more slowly than their partners.
+
+Over the four runs the CLI arm was ahead in 10 pairs of 16, by a median 10.3 s (1.049×), which is [not distinguishable from chance](resync-sessions/README.md#all-runs-together). What repeats is less reading and searching, in 14 pairs of 16.
+
+### What the fourth run showed: a name in the library next door
+
+In one of the four sessions the agent asked `source` for three of Dream's definitions under the directory of `dream-pure`. Dream installs as three directories, and the definitions are in `dream`. `source` answered `no definition of ...` three times, and the agent went back to `rg` and to reading two files.
+
+**Change:** a name that is not defined under an installed library's directory is looked up in the directories next to it whose names begin alike, here `dream` and `dream-httpaf`, and the answer says that it came from there. The same command now prints the three definitions in 52 ms. Only an absolute DIR is treated this way, so a search of the project stays in the directory given. `dune test test` covers it in `source.t`.
+
+**Not measured.** It changes what happens after a wrong guess, which one session of four made.
 
 ### An eighth of every session went into typing out the request
 
-Splitting the writing by kind of file showed a cost that no CLI command touches. The request spells out one interface in full and two signatures of another, documentation included, and every agent typed them into files: 24.5 to 31.9 s in each of the 24 sessions, a median 26.9 s or 12.5% of a session. It is the same in both arms.
+Splitting the writing by kind of file showed a cost that no CLI command touches. The request spells out one interface in full and two signatures of another, documentation included, and every agent typed them into files: 20.3 to 31.9 s in each of the 32 sessions of the four runs, a median 26.9 s or 12.6% of a session. It is the same in both arms.
 
 **Change:** the [workflow skill](../skills/ocai/SKILL.md) now says to hand over an interface as a file in the tree and to name the file in the request.
 

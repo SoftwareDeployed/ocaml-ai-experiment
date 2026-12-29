@@ -2,16 +2,17 @@
 
 The earlier comparisons used small projects written for the purpose. This one asks fresh agents to add a feature to [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 409 sources that the CLI had never been run in. The feature is real: [`reference.patch`](reference.patch) is the implementation written for Resync, as it stood when the run was frozen. It has since become [Resync pull request #43](https://github.com/SoftwareDeployed/resync/pull/43).
 
-**Over three runs of four pairs every submission passed, and the agent with the CLI finished first in 9 of the 12 pairs, by a median 17.6 s on a task that took 160 to 270 s (1.082×).** It was ahead in all eight pairs of the first two runs and in one of four in the third. With no real difference between the arms, a split of 9 to 3 or wider comes up about one time in seven.
+**Over four runs of four pairs every submission passed. The agent with the CLI finished first in 10 of the 16 pairs, by a median 10.3 s on a task that took 160 to 270 s (1.049×), and that is not distinguishable from chance.** With no real difference between the arms, a split of 10 to 6 or wider comes up almost one time in two. The CLI arm was ahead in all eight pairs of the first two runs and in two of the eight after them.
 
-| Run | New in the CLI | CLI ahead | Median plain | Median with the CLI | Median saved | Speedup |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [First](#result) | summary of a large tree, inferred signatures | 4 of 4 | 197.1 s | 187.2 s | 11.5 s | 1.069× |
-| [Second](#second-run-declarations-as-written) | `show` prints declarations as written | 4 of 4 | 231.6 s | 203.1 s | 22.7 s | 1.112× |
-| [Third](#third-run-what-the-projects-derivers-need) | derivers in use and what their files open | 1 of 4 | 225.8 s | 232.8 s | −6.1 s | 0.974× |
-| All | | 9 of 12 | | | 17.6 s | 1.082× |
+| Run | New in the CLI | What it changed in the sessions | CLI ahead | Median saved | Speedup |
+| --- | --- | --- | ---: | ---: | ---: |
+| [First](#result) | summary of a large tree, inferred signatures | 4 fewer calls before the first edit | 4 of 4 | 11.5 s | 1.069× |
+| [Second](#second-run-declarations-as-written) | `show` prints declarations as written | no `show` output cut by columns any more | 4 of 4 | 22.7 s | 1.112× |
+| [Third](#third-run-what-the-projects-derivers-need) | derivers in use and what their files open | no build fails on an unbound converter, where every one had | 1 of 4 | −6.1 s | 0.974× |
+| [Fourth](#fourth-run-the-code-behind-a-name-and-what-a-deriver-generated) | `source` and `expand` | 1.5 searches of Dream's sources against 6.5, and no return to the deriver's sources | 1 of 4 | −14.9 s | 0.932× |
+| All | | | 10 of 16 | 10.3 s | 1.049× |
 
-What repeats in every run is smaller than those margins. The agent with the CLI spent less time reading and searching in 11 of the 12 pairs, by a median 10.1 s, and reached its first edit sooner in 10. Time spent writing favoured neither arm and moved single pairs by up to 26 s either way. [Where the time goes](#where-the-time-goes) has the numbers.
+Each change did what it was aimed at, and the times do not show it. What repeats in every run is that the agent with the CLI looks things up less: it spent less time reading and searching in 14 of the 16 pairs, by a median 6.2 s, and reached its first edit sooner in 12. How long a session takes is decided elsewhere: by how much code the agent chooses to write, which moved single pairs by up to 39 s either way, and by how fast the model answers. [All runs together](#all-runs-together) and [where the time goes](#where-the-time-goes) have the numbers.
 
 A [pilot pair](#pilot) on a first version of the task had gone the other way: 246 s without the CLI and 307 s with it, both correct. It led to [three changes](../tooling.md#a-feature-in-a-real-project-the-summary-named-no-convention-and-most-code-had-no-interface) in the CLI, and the first run is the planned check of those changes.
 
@@ -150,7 +151,7 @@ Read the margin with care.
 
 This run does not show that printing declarations as written made agents faster, and it does not show the opposite. It shows the CLI arm ahead again, and it shows two defects in `show` that the [next change](../tooling.md#what-the-second-run-showed-a-wrong-name-cost-a-whole-batch) fixes: a wrong name no longer costs the batch, and a name in a group prints its own declaration.
 
-After these two runs the CLI arm had finished first in all eight pairs, by a median 18.8 s (1.102×). Eight results in one direction happen by chance one time in 128. The [third run](#third-run-what-the-projects-derivers-need) did not continue that.
+After these two runs the CLI arm had finished first in all eight pairs, by a median 18.8 s (1.102×). Eight results in one direction happen by chance one time in 128. The [later runs](#all-runs-together) did not continue that.
 
 ## Third run: what the project's derivers need
 
@@ -197,11 +198,46 @@ Every session of the first three runs went into the sources of two libraries, in
 
 The plan, written before the run: four more pairs on the same task and suites, from the commit that freezes both commands, alternating which arm runs first, reported whatever the outcome. The third run showed that four pairs cannot measure a change of this size in the times, so the measures are set here: whether the sessions with the CLI call the two commands at all, the calls into the deriver's sources and the reads of library sources in each arm, and the seconds spent reading and searching within each pair. The two commands cannot be told apart, and both were designed from traces of this same task.
 
+The run used commit [`de9fa88`](https://github.com/SoftwareDeployed/ocaml-ai-experiment/tree/de9fa8880d446d22ca18b16455c38a7b1646b197). The task, the suites and the plain request are byte for byte those of the earlier runs, and the request of the CLI arm differs from the third run's by two sentences in the generated summary, one for each command. All eight submissions passed every check.
+
+| Pair | Ran first | Plain | With the CLI | Saved | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | plain | 209.8 s | 223.9 s | −14.1 s | 0.937× |
+| 2 | CLI | 236.3 s | 212.2 s | 24.1 s | 1.114× |
+| 3 | plain | 196.7 s | 212.4 s | −15.7 s | 0.926× |
+| 4 | CLI | 180.4 s | 261.7 s | −81.3 s | 0.689× |
+
+Median elapsed time was **203.3 s plain against 218.2 s with the CLI**. The agent with the CLI finished first in one pair of four, and the median of the four differences is **14.9 s longer** with the CLI (**0.932×**). [`results.json`](run4/results.json) has every number.
+
+| Median of four | Plain | With the CLI |
+| --- | ---: | ---: |
+| Tool calls before the first edit | 12.5 | 9.5 |
+| Seconds to the first edit | 45.5 | 48.3 |
+| Turns | 26.5 | 27 |
+| Tool calls | 40.5 | 35.5 |
+| Output tokens | 6,411 | 6,460 |
+| Calls that used the CLI | 0 | 9.5 |
+
+By the measures set before the run:
+
+- **Every session with the CLI used both commands**: `source` 2 to 6 times and `expand` 3 to 5 times.
+- **`source` replaced the searches, not the reading.** The sessions with the CLI searched Dream's sources with `rg` or `grep` 1 to 4 times, a median 1.5, against 6.5 without the CLI and 4 to 6 with it in the earlier runs. They still read library sources a median 3.5 times against 4, mostly stretches of 120 to 160 lines of Dream's `session.ml` and `router.ml` around the definitions that `source` had printed.
+- **`expand` replaced the return to the deriver's sources.** Every session with the CLI ran it right after the first build of the codecs, and none went back into the deriver's sources after its first edit. All four plain sessions did, and so had 9 of the 12 sessions with the CLI in the earlier runs. Before the first edit nothing changed: three of the four still searched the preprocessor for the attribute that lets a decoder ignore unknown fields, which `expand` cannot answer before a build.
+- **The lookups took no less time.** Reading and searching was shorter with the CLI in three pairs of four, by 4.4, 4.7 and 17.7 s, and 23.7 s longer in pair 3. A call that builds and then runs `expand` counts as building, and reading and building together were shorter with the CLI in one pair only.
+- **In pair 3 the agent pointed `source` at the wrong directory.** It asked for three of Dream's definitions under `dream-pure`, got three errors, and went back to `rg` and to reading two files. [`source` now also looks in the directories next to an installed library](../tooling.md#what-the-fourth-run-showed-a-name-in-the-library-next-door).
+
+Two things outside the CLI moved the times more than any of this.
+
+- **In pair 4 the plain agent submitted no tests of its own** and finished in 180.4 s, the shortest plain session of the four runs. Its partner wrote 154 lines of tests.
+- **The model answered two sessions with the CLI more slowly than their partners**: 29.4 against 33.9 output tokens per second in pair 1, and 26.2 against 31.7 in pair 4. At its partner's speed the first would have been about 28 s shorter and the second about 42 s.
+
+No builds or tests shared the machine during this run. Time inside tools was 3.8 to 8.2 s a session.
+
 ## All runs together
 
-The agent with the CLI finished first in 9 of the 12 pairs. The median of the twelve differences is **17.6 s** (1.082×), their mean 15.8 s and their standard deviation 23.3 s. With no real difference between the arms, a split of 9 to 3 or wider comes up about one time in seven, so this is suggestive and not settled.
+The agent with the CLI finished first in 10 of the 16 pairs. The median of the sixteen differences is **10.3 s** (1.049×), their mean 6.4 s and their standard deviation 32.6 s. With no real difference between the arms, a split of 10 to 6 or wider comes up almost one time in two. By the clock, these runs do not show that the CLI makes this task faster.
 
-The CLI differs between the runs. The pairs say that an agent with some version of it more often finished sooner than one without. They do not rank the versions: a spread of 23 s between pairs hides any change worth 10 s unless there are several dozen pairs, and each run has four.
+The two halves disagree. In the first two runs the CLI arm was ahead in all eight pairs, by a median 18.8 s. In the last two it was ahead in two of eight and a median 11.9 s behind. The CLI changed in between, and so did what the sessions wrote: in the first two runs the CLI arm added fewer lines of tests of its own than the plain arm, a median 59.5 against 101, and in the last two more, 105.5 against 90. Nothing in the traces ties either to the CLI. With a spread of 33 s between pairs it would take more than eighty pairs to show a change worth 10 s, and each run has four, so these runs cannot rank the versions of the CLI.
 
 ## Where the time goes
 
@@ -209,19 +245,31 @@ Each session can be split by what the model was producing at each moment. [`acti
 
 | Seconds per session | Plain, median | With the CLI, median | Pairs with less in the CLI arm | Median difference |
 | --- | ---: | ---: | ---: | ---: |
-| Whole session | 219.6 | 204.4 | 9 of 12 | 17.6 |
-| To the first edit | 51.7 | 39.0 | 10 of 12 | 12.0 |
-| Writing files | 109.7 | 105.0 | 6 of 12 | 0.2 |
-| Reading and searching | 70.7 | 64.0 | 11 of 12 | 10.1 |
-| Building and testing | 18.5 | 19.1 | 9 of 12 | 2.8 |
-| Reasoning and replies | 12.4 | 12.9 | 6 of 12 | 0.3 |
-| Inside tools | 5.6 | 5.8 | 5 of 12 | −0.4 |
+| Whole session | 215.3 | 212.3 | 10 of 16 | 10.3 |
+| To the first edit | 49.9 | 41.2 | 12 of 16 | 9.2 |
+| Writing files | 107.8 | 106.1 | 8 of 16 | 0.2 |
+| Reading and searching | 68.4 | 63.2 | 14 of 16 | 6.2 |
+| Building and testing | 17.2 | 20.1 | 10 of 16 | 1.2 |
+| Reading and building together | 87.3 | 80.4 | 12 of 16 | 9.6 |
+| Reasoning and replies | 11.9 | 13.1 | 7 of 16 | −1.1 |
+| Inside tools | 5.6 | 6.1 | 5 of 16 | −0.8 |
 
-- **About half of every session is the model writing the feature**: four new files and a dozen edits, 4,000 to 5,100 output tokens. No lookup tool shortens that.
-- **Reading and searching is about 30%, and it is where the CLI helps.** It was shorter with the CLI in 11 of the 12 pairs, by a median 10.1 s, and the CLI arm reached its first edit sooner in 10.
-- **Writing decides single pairs and favours neither arm.** After two runs the CLI arm seemed to write less: it had spent less time writing in six of eight pairs, by a median 8.5 s, and nothing in the traces said why. The third run went the other way in all four pairs. Over twelve pairs the median difference is 0.2 s.
-- **What repeats is the reading: about 10 s a session**, near 1.05× on this task. The medians of the first two runs, 11.5 and 22.7 s, also held a difference in writing that the third run did not repeat.
-- **The ceiling for lookup tooling here is about 1.4 to 1.5×.** An agent that needed no lookups at all would save the whole reading share: 59.8 s of 197.1 s in the first run, 76.7 s of 231.6 s in the second and 71.3 s of 225.8 s in the third.
+The model answered at 26 to 39 output tokens per second from one session to the next, so the same split is given in output tokens, which measure the work without the speed of the API.
+
+| Output tokens per session | Plain, median | With the CLI, median | Pairs with fewer in the CLI arm | Median difference |
+| --- | ---: | ---: | ---: | ---: |
+| Whole session | 6,789 | 6,512 | 11 of 16 | 459 |
+| Writing files | 4,538 | 4,439 | 9 of 16 | 71 |
+| Reading and searching | 1,633 | 1,470 | 13 of 16 | 334 |
+| Building and testing | 357 | 396 | 8 of 16 | 0 |
+| Reading and building together | 2,027 | 1,763 | 14 of 16 | 277 |
+
+- **About half of every session is the model writing the feature**: four new files and a dozen edits, 3,600 to 5,100 output tokens. No lookup tool shortens that.
+- **Reading and searching is about 30%, and it is where the CLI helps.** It was shorter with the CLI in 14 of the 16 pairs, by a median 6.2 s, and took fewer tokens in 13, by a median 334 or a fifth. The CLI arm reached its first edit sooner in 12 pairs.
+- **Writing decides single pairs and favours neither arm.** It took less time with the CLI in 8 of the 16 pairs and more in the other 8. After two runs the CLI arm seemed to write less, in six of eight pairs by a median 8.5 s, and nothing in the traces said why. In the last two runs it wrote more in six of eight.
+- **What repeats is the lookup: 6 to 10 s a session, 3 to 5% of this task.** That is 6.2 s by the clock and 334 tokens, about 10 s at the usual speed. The medians of the first two runs, 11.5 and 22.7 s, also held a difference in writing that the later runs did not repeat.
+- **In work, the CLI arm did a little less.** It produced fewer output tokens in 11 of the 16 pairs, by a median 459 or 7%. A split of 11 to 5 or wider comes up by chance one time in five.
+- **The ceiling for lookup tooling here is about 1.4 to 1.5×.** An agent that needed no lookups at all would save the whole reading share: 59.8 s of 197.1 s in the first run, 76.7 s of 231.6 s in the second, 71.3 s of 225.8 s in the third and 66.0 s of 203.3 s in the fourth.
 
 A much larger gain on a task like this has to come from the writing share: less code to write, through a library or a generator that does more per call, or a model that writes faster. On the [invoice task](../tooling.md#invoice-reconciliation-a-library-pays-only-when-the-agent-need-not-look-it-up) two helper modules cut writing time by 28%.
 
@@ -231,15 +279,15 @@ The writing share splits by the kind of file ([`written.jq`](written.jq)).
 
 | Seconds per session | Plain, median | With the CLI, median | Pairs with less in the CLI arm | Median difference |
 | --- | ---: | ---: | ---: | ---: |
-| Interfaces | 29.4 | 31.7 | 2 of 12 | −1.9 |
-| Implementations | 35.7 | 35.4 | 8 of 12 | 1.0 |
-| Tests | 27.9 | 20.0 | 7 of 12 | 2.0 |
-| Build files | 15.0 | 14.1 | 8 of 12 | 0.2 |
+| Interfaces | 29.8 | 32.2 | 2 of 16 | −1.9 |
+| Implementations | 35.9 | 35.0 | 11 of 16 | 1.1 |
+| Tests | 27.3 | 21.3 | 9 of 16 | 2.0 |
+| Build files | 14.9 | 14.5 | 10 of 16 | 0.2 |
 
-- **An eighth of every session went into typing out the request.** The request spells out `AuthSession.rei` in full and two signatures of `Server_builder`, documentation included. Copying them into files took 24.5 to 31.9 s in every one of the 24 sessions, a median 26.9 s or 12.5% of a session. An interface handed over as a file in the tree would cost an agent nothing, with or without the CLI.
-- **Test code varies most.** A session added between 38 and 184 lines of tests of its own. At 12.5 to 38.9 s it has the widest range of the four kinds, and it is the largest part of the swing in writing time.
-- **The arms declare the codecs differently.** In the native interface every plain session put `[@@deriving json]` on the two types. Eight of the twelve sessions with the CLI wrote the four signatures out instead, without documentation, which is about 2 s more of interface text. The lint then reports eight undocumented values where it reports four undocumented derived types for the others. No agent ran the lint.
-- **The implementation is the floor.** About 35 s for the code itself and 14 to 15 s for the Dune files, in both arms.
+- **An eighth of every session went into typing out the request.** The request spells out `AuthSession.rei` in full and two signatures of `Server_builder`, documentation included. Copying them into files took 20.3 to 31.9 s in every one of the 32 sessions, a median 26.9 s or 12.6% of a session. An interface handed over as a file in the tree would cost an agent nothing, with or without the CLI.
+- **Test code varies most.** A session added between 0 and 184 lines of tests of its own. At 12.5 to 38.9 s it has the widest range of the four kinds, and it is the largest part of the swing in writing time.
+- **The arms declare the codecs differently.** In the native interface every plain session put `[@@deriving json]` on the two types. Twelve of the sixteen sessions with the CLI wrote the four signatures out instead, without documentation, which is about 2 s more of interface text. The lint then reports eight undocumented values where it reports four undocumented derived types for the others. No agent ran the lint.
+- **The implementation is the floor.** About 35 to 36 s for the code itself and 14 to 15 s for the Dune files, in both arms.
 
 ## Reproduce
 

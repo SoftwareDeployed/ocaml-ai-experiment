@@ -73,3 +73,24 @@ More than six definitions of one name are listed, not printed.
   $ for i in 10 11 12 13 14 15 16 17; do echo "let same = $i" > many/m$i.ml; done
   $ ../bin/ocai.exe source same many | tail -n 1
   (* same: 10 more at many/m15.ml:1, many/m16.ml:1, many/m17.ml:1, many/m2.ml:1, many/m3.ml:1, many/m4.ml:1, many/m5.ml:1, many/m6.ml:1, ... Give Module.name or a narrower directory. *)
+
+An installed library often comes as several directories. A name that is not
+under the one given is looked up in those next to it whose names begin alike,
+and the answer says so. This is for installed libraries only, given by an
+absolute path.
+
+  $ mkdir -p libs/dream-pure libs/dream/server libs/other
+  $ echo 'let status = 200' > libs/dream-pure/status.ml
+  $ echo 'let getter request = request' > libs/dream/server/session.ml
+  $ echo 'let getter = 0' > libs/other/o.ml
+  $ ../bin/ocai.exe source getter,status "$PWD/libs/dream-pure" | sed "s#$PWD#ROOT#"
+  (* getter is not defined under ROOT/libs/dream-pure. In a library next to it: *)
+  (* getter: ROOT/libs/dream/server/session.ml:1 *)
+  let getter request = request
+  (* status: ROOT/libs/dream-pure/status.ml:1 *)
+  let status = 200
+  $ ../bin/ocai.exe source getter,nowhere "$PWD/libs/dream-pure/" 2>&1 >/dev/null | sed "s#$PWD#ROOT#"
+  ocai: no definition of nowhere under ROOT/libs/dream-pure/ or the libraries next to it
+  $ ../bin/ocai.exe source getter libs/dream-pure
+  ocai: no definition of getter under libs/dream-pure
+  [1]

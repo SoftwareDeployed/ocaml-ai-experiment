@@ -1,0 +1,700 @@
+{
+  "pairs": [
+    {
+      "pair": "pair1",
+      "first": "plain",
+      "plain": {
+        "seconds": 209.8,
+        "passed": true,
+        "model_s": 193.6,
+        "tool_s": 6.5,
+        "turns": 27,
+        "calls": 40,
+        "calls_before_first_edit": 11,
+        "first_edit_s": 44.875,
+        "output_tokens": 6560,
+        "lint_findings": 20,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 11,
+        "reads_of_dream_sources": 1,
+        "calls_into_deriver_sources": 5,
+        "calls_into_deriver_sources_after_first_edit": 2,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 2,
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 65394,
+        "activity": {
+          "writing": {
+            "seconds": 97.4,
+            "tokens": 4277
+          },
+          "reading": {
+            "seconds": 67.6,
+            "tokens": 1660
+          },
+          "building": {
+            "seconds": 24.5,
+            "tokens": 368
+          },
+          "other": {
+            "seconds": 11.1,
+            "tokens": 254
+          }
+        },
+        "test_lines_added": 126,
+        "written": {
+          "interfaces": {
+            "seconds": 30.1,
+            "tokens": 1323
+          },
+          "implementations": {
+            "seconds": 35.9,
+            "tokens": 1608
+          },
+          "tests": {
+            "seconds": 19.7,
+            "tokens": 913
+          },
+          "build_files": {
+            "seconds": 11.7,
+            "tokens": 433
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 26.4,
+          "tokens": 1169
+        },
+        "opens_the_converters_at_first_edit": false,
+        "builds_failing_on_a_converter": 1
+      },
+      "ocai": {
+        "seconds": 223.9,
+        "passed": true,
+        "model_s": 207.3,
+        "tool_s": 7.2,
+        "turns": 29,
+        "calls": 37,
+        "calls_before_first_edit": 11,
+        "first_edit_s": 56.742,
+        "output_tokens": 6091,
+        "lint_findings": 24,
+        "calls_using_cli": 9,
+        "cli_commands": {
+          "brief": 3,
+          "expand": 3,
+          "help": 1,
+          "show": 6,
+          "source": 3
+        },
+        "show_commands": 6,
+        "show_cut_down": 4,
+        "searches_of_dream": 2,
+        "reads_of_dream_sources": 3,
+        "calls_into_deriver_sources": 4,
+        "calls_into_deriver_sources_after_first_edit": 0,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 4,
+        "inferred_signatures_shown": 1,
+        "tool_output_chars": 75142,
+        "activity": {
+          "writing": {
+            "seconds": 103.6,
+            "tokens": 4211
+          },
+          "reading": {
+            "seconds": 63.2,
+            "tokens": 1181
+          },
+          "building": {
+            "seconds": 30.7,
+            "tokens": 441
+          },
+          "other": {
+            "seconds": 16.5,
+            "tokens": 258
+          }
+        },
+        "test_lines_added": 107,
+        "written": {
+          "interfaces": {
+            "seconds": 33,
+            "tokens": 1419
+          },
+          "implementations": {
+            "seconds": 34.9,
+            "tokens": 1507
+          },
+          "tests": {
+            "seconds": 20.2,
+            "tokens": 858
+          },
+          "build_files": {
+            "seconds": 15.7,
+            "tokens": 427
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 28.3,
+          "tokens": 1218
+        },
+        "opens_the_converters_at_first_edit": true,
+        "builds_failing_on_a_converter": 0
+      },
+      "saved_s": -14.1,
+      "speedup": 0.937
+    },
+    {
+      "pair": "pair2",
+      "first": "ocai",
+      "plain": {
+        "seconds": 236.3,
+        "passed": true,
+        "model_s": 218.7,
+        "tool_s": 5.9,
+        "turns": 29,
+        "calls": 47,
+        "calls_before_first_edit": 15,
+        "first_edit_s": 44.344,
+        "output_tokens": 7002,
+        "lint_findings": 20,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 6,
+        "reads_of_dream_sources": 4,
+        "calls_into_deriver_sources": 6,
+        "calls_into_deriver_sources_after_first_edit": 4,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 8,
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 72284,
+        "activity": {
+          "writing": {
+            "seconds": 122.9,
+            "tokens": 4790
+          },
+          "reading": {
+            "seconds": 76.9,
+            "tokens": 1759
+          },
+          "building": {
+            "seconds": 11.9,
+            "tokens": 189
+          },
+          "other": {
+            "seconds": 16.2,
+            "tokens": 264
+          }
+        },
+        "test_lines_added": 89,
+        "written": {
+          "interfaces": {
+            "seconds": 32.1,
+            "tokens": 1372
+          },
+          "implementations": {
+            "seconds": 43.8,
+            "tokens": 1615
+          },
+          "tests": {
+            "seconds": 31.8,
+            "tokens": 1380
+          },
+          "build_files": {
+            "seconds": 15.2,
+            "tokens": 424
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 28.6,
+          "tokens": 1218
+        },
+        "opens_the_converters_at_first_edit": false,
+        "builds_failing_on_a_converter": 0
+      },
+      "ocai": {
+        "seconds": 212.2,
+        "passed": true,
+        "model_s": 195.2,
+        "tool_s": 8.2,
+        "turns": 23,
+        "calls": 34,
+        "calls_before_first_edit": 8,
+        "first_edit_s": 41.777,
+        "output_tokens": 6514,
+        "lint_findings": 24,
+        "calls_using_cli": 9,
+        "cli_commands": {
+          "brief": 4,
+          "expand": 4,
+          "help": 1,
+          "show": 5,
+          "source": 4
+        },
+        "show_commands": 5,
+        "show_cut_down": 3,
+        "searches_of_dream": 1,
+        "reads_of_dream_sources": 3,
+        "calls_into_deriver_sources": 2,
+        "calls_into_deriver_sources_after_first_edit": 0,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 4,
+        "inferred_signatures_shown": 2,
+        "tool_output_chars": 82183,
+        "activity": {
+          "writing": {
+            "seconds": 111.4,
+            "tokens": 4805
+          },
+          "reading": {
+            "seconds": 59.2,
+            "tokens": 1125
+          },
+          "building": {
+            "seconds": 20.5,
+            "tokens": 370
+          },
+          "other": {
+            "seconds": 10.4,
+            "tokens": 214
+          }
+        },
+        "test_lines_added": 145,
+        "written": {
+          "interfaces": {
+            "seconds": 32.4,
+            "tokens": 1485
+          },
+          "implementations": {
+            "seconds": 35,
+            "tokens": 1578
+          },
+          "tests": {
+            "seconds": 29.2,
+            "tokens": 1271
+          },
+          "build_files": {
+            "seconds": 14.8,
+            "tokens": 471
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 27.9,
+          "tokens": 1282
+        },
+        "opens_the_converters_at_first_edit": true,
+        "builds_failing_on_a_converter": 0
+      },
+      "saved_s": 24.1,
+      "speedup": 1.114
+    },
+    {
+      "pair": "pair3",
+      "first": "plain",
+      "plain": {
+        "seconds": 196.7,
+        "passed": true,
+        "model_s": 183.3,
+        "tool_s": 4.3,
+        "turns": 26,
+        "calls": 41,
+        "calls_before_first_edit": 14,
+        "first_edit_s": 46.073,
+        "output_tokens": 6262,
+        "lint_findings": 20,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 5,
+        "reads_of_dream_sources": 5,
+        "calls_into_deriver_sources": 2,
+        "calls_into_deriver_sources_after_first_edit": 1,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 6,
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 67024,
+        "activity": {
+          "writing": {
+            "seconds": 106.3,
+            "tokens": 4443
+          },
+          "reading": {
+            "seconds": 56.8,
+            "tokens": 1250
+          },
+          "building": {
+            "seconds": 16.3,
+            "tokens": 346
+          },
+          "other": {
+            "seconds": 10.6,
+            "tokens": 222
+          }
+        },
+        "test_lines_added": 128,
+        "written": {
+          "interfaces": {
+            "seconds": 31,
+            "tokens": 1377
+          },
+          "implementations": {
+            "seconds": 35.8,
+            "tokens": 1609
+          },
+          "tests": {
+            "seconds": 26.9,
+            "tokens": 1007
+          },
+          "build_files": {
+            "seconds": 12.7,
+            "tokens": 450
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 27.4,
+          "tokens": 1221
+        },
+        "opens_the_converters_at_first_edit": false,
+        "builds_failing_on_a_converter": 2
+      },
+      "ocai": {
+        "seconds": 212.4,
+        "passed": true,
+        "model_s": 197.9,
+        "tool_s": 7.2,
+        "turns": 25,
+        "calls": 38,
+        "calls_before_first_edit": 12,
+        "first_edit_s": 54.804,
+        "output_tokens": 6509,
+        "lint_findings": 24,
+        "calls_using_cli": 11,
+        "cli_commands": {
+          "brief": 3,
+          "expand": 5,
+          "help": 1,
+          "show": 14,
+          "source": 2
+        },
+        "show_commands": 14,
+        "show_cut_down": 10,
+        "searches_of_dream": 4,
+        "reads_of_dream_sources": 3,
+        "calls_into_deriver_sources": 4,
+        "calls_into_deriver_sources_after_first_edit": 0,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 3,
+        "inferred_signatures_shown": 2,
+        "tool_output_chars": 75449,
+        "activity": {
+          "writing": {
+            "seconds": 97.1,
+            "tokens": 4368
+          },
+          "reading": {
+            "seconds": 80.5,
+            "tokens": 1700
+          },
+          "building": {
+            "seconds": 11.7,
+            "tokens": 203
+          },
+          "other": {
+            "seconds": 13.2,
+            "tokens": 238
+          }
+        },
+        "test_lines_added": 74,
+        "written": {
+          "interfaces": {
+            "seconds": 31.2,
+            "tokens": 1423
+          },
+          "implementations": {
+            "seconds": 34.1,
+            "tokens": 1528
+          },
+          "tests": {
+            "seconds": 21,
+            "tokens": 969
+          },
+          "build_files": {
+            "seconds": 10.9,
+            "tokens": 449
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 26.7,
+          "tokens": 1223
+        },
+        "opens_the_converters_at_first_edit": true,
+        "builds_failing_on_a_converter": 0
+      },
+      "saved_s": -15.7,
+      "speedup": 0.926
+    },
+    {
+      "pair": "pair4",
+      "first": "ocai",
+      "plain": {
+        "seconds": 180.4,
+        "passed": true,
+        "model_s": 169.5,
+        "tool_s": 3.8,
+        "turns": 23,
+        "calls": 31,
+        "calls_before_first_edit": 8,
+        "first_edit_s": 56.81,
+        "output_tokens": 5368,
+        "lint_findings": 20,
+        "calls_using_cli": 0,
+        "cli_commands": {},
+        "show_commands": 0,
+        "show_cut_down": 0,
+        "searches_of_dream": 7,
+        "reads_of_dream_sources": 0,
+        "calls_into_deriver_sources": 4,
+        "calls_into_deriver_sources_after_first_edit": 1,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 0,
+        "inferred_signatures_shown": 0,
+        "tool_output_chars": 70051,
+        "activity": {
+          "writing": {
+            "seconds": 91.8,
+            "tokens": 3643
+          },
+          "reading": {
+            "seconds": 64.4,
+            "tokens": 1379
+          },
+          "building": {
+            "seconds": 8.8,
+            "tokens": 138
+          },
+          "other": {
+            "seconds": 9.1,
+            "tokens": 207
+          }
+        },
+        "test_lines_added": 0,
+        "written": {
+          "interfaces": {
+            "seconds": 24.2,
+            "tokens": 1010
+          },
+          "implementations": {
+            "seconds": 36.9,
+            "tokens": 1566
+          },
+          "tests": {
+            "seconds": 15.5,
+            "tokens": 646
+          },
+          "build_files": {
+            "seconds": 15.3,
+            "tokens": 421
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 20.3,
+          "tokens": 855
+        },
+        "opens_the_converters_at_first_edit": false,
+        "builds_failing_on_a_converter": 1
+      },
+      "ocai": {
+        "seconds": 261.7,
+        "passed": true,
+        "model_s": 244.4,
+        "tool_s": 8.2,
+        "turns": 31,
+        "calls": 33,
+        "calls_before_first_edit": 6,
+        "first_edit_s": 25.569,
+        "output_tokens": 6410,
+        "lint_findings": 24,
+        "calls_using_cli": 10,
+        "cli_commands": {
+          "brief": 3,
+          "expand": 4,
+          "help": 1,
+          "show": 13,
+          "source": 6
+        },
+        "show_commands": 13,
+        "show_cut_down": 13,
+        "searches_of_dream": 1,
+        "reads_of_dream_sources": 1,
+        "calls_into_deriver_sources": 0,
+        "calls_into_deriver_sources_after_first_edit": 0,
+        "calls_printing_generated_code": 0,
+        "reads_of_library_sources": 1,
+        "inferred_signatures_shown": 1,
+        "tool_output_chars": 63713,
+        "activity": {
+          "writing": {
+            "seconds": 131.1,
+            "tokens": 4642
+          },
+          "reading": {
+            "seconds": 59.7,
+            "tokens": 1023
+          },
+          "building": {
+            "seconds": 41,
+            "tokens": 513
+          },
+          "other": {
+            "seconds": 19.3,
+            "tokens": 233
+          }
+        },
+        "test_lines_added": 154,
+        "written": {
+          "interfaces": {
+            "seconds": 38.1,
+            "tokens": 1392
+          },
+          "implementations": {
+            "seconds": 47.1,
+            "tokens": 1643
+          },
+          "tests": {
+            "seconds": 25.1,
+            "tokens": 1152
+          },
+          "build_files": {
+            "seconds": 20.7,
+            "tokens": 455
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 31.5,
+          "tokens": 1188
+        },
+        "opens_the_converters_at_first_edit": true,
+        "builds_failing_on_a_converter": 0
+      },
+      "saved_s": -81.3,
+      "speedup": 0.689
+    }
+  ],
+  "summary": {
+    "pairs": 4,
+    "comparable_pairs": 4,
+    "ocai_faster_in": 1,
+    "median_plain_s": 203.3,
+    "median_ocai_s": 218.2,
+    "median_saved_s": -14.9,
+    "median_speedup": 0.932,
+    "median_turns": {
+      "plain": 26.5,
+      "ocai": 27
+    },
+    "median_calls": {
+      "plain": 40.5,
+      "ocai": 35.5
+    },
+    "median_calls_before_first_edit": {
+      "plain": 12.5,
+      "ocai": 9.5
+    },
+    "median_first_edit_s": {
+      "plain": 45.5,
+      "ocai": 48.3
+    },
+    "median_calls_using_cli": 9.5,
+    "median_calls_into_deriver_sources": {
+      "plain": 4.5,
+      "ocai": 3
+    },
+    "sessions_going_back_into_deriver_sources": {
+      "plain": 4,
+      "ocai": 0
+    },
+    "median_searches_of_dream": {
+      "plain": 6.5,
+      "ocai": 1.5
+    },
+    "sessions_printing_generated_code_by_hand": {
+      "plain": 0,
+      "ocai": 0
+    },
+    "median_reads_of_library_sources": {
+      "plain": 4,
+      "ocai": 3.5
+    },
+    "median_output_tokens": {
+      "plain": 6411,
+      "ocai": 6459.5
+    },
+    "median_tool_output_chars": {
+      "plain": 68537.5,
+      "ocai": 75295.5
+    },
+    "median_seconds_by_activity": {
+      "writing": {
+        "plain": 101.9,
+        "ocai": 107.5
+      },
+      "reading": {
+        "plain": 66,
+        "ocai": 61.5
+      },
+      "building": {
+        "plain": 14.1,
+        "ocai": 25.6
+      },
+      "other": {
+        "plain": 10.9,
+        "ocai": 14.9
+      }
+    },
+    "median_tool_s": {
+      "plain": 5.1,
+      "ocai": 7.7
+    },
+    "median_seconds_written": {
+      "interfaces": {
+        "plain": 30.6,
+        "ocai": 32.7
+      },
+      "implementations": {
+        "plain": 36.4,
+        "ocai": 35
+      },
+      "tests": {
+        "plain": 23.3,
+        "ocai": 23.1
+      },
+      "build_files": {
+        "plain": 14,
+        "ocai": 15.3
+      }
+    },
+    "median_given_in_the_request": {
+      "seconds": 27.7,
+      "tokens": 1218
+    },
+    "median_test_lines_added": {
+      "plain": 107.5,
+      "ocai": 126
+    },
+    "sessions_opening_the_converters_at_first_edit": {
+      "plain": 0,
+      "ocai": 4
+    },
+    "sessions_with_a_build_failing_on_a_converter": {
+      "plain": 3,
+      "ocai": 0
+    },
+    "show_commands": 38,
+    "show_cut_down": 30
+  }
+}

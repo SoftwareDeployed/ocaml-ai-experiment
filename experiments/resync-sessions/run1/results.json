@@ -21,6 +21,7 @@
         "searches_of_dream": 9,
         "reads_of_dream_sources": 3,
         "calls_into_deriver_sources": 6,
+        "calls_into_deriver_sources_after_first_edit": 3,
         "calls_printing_generated_code": 0,
         "reads_of_library_sources": 5,
         "inferred_signatures_shown": 0,
@@ -91,6 +92,7 @@
         "searches_of_dream": 4,
         "reads_of_dream_sources": 4,
         "calls_into_deriver_sources": 1,
+        "calls_into_deriver_sources_after_first_edit": 1,
         "calls_printing_generated_code": 4,
         "reads_of_library_sources": 4,
         "inferred_signatures_shown": 2,
@@ -163,6 +165,7 @@
         "searches_of_dream": 5,
         "reads_of_dream_sources": 3,
         "calls_into_deriver_sources": 6,
+        "calls_into_deriver_sources_after_first_edit": 3,
         "calls_printing_generated_code": 0,
         "reads_of_library_sources": 7,
         "inferred_signatures_shown": 0,
@@ -233,6 +236,7 @@
         "searches_of_dream": 2,
         "reads_of_dream_sources": 6,
         "calls_into_deriver_sources": 6,
+        "calls_into_deriver_sources_after_first_edit": 3,
         "calls_printing_generated_code": 0,
         "reads_of_library_sources": 8,
         "inferred_signatures_shown": 1,
@@ -305,6 +309,7 @@
         "searches_of_dream": 7,
         "reads_of_dream_sources": 4,
         "calls_into_deriver_sources": 5,
+        "calls_into_deriver_sources_after_first_edit": 2,
         "calls_printing_generated_code": 0,
         "reads_of_library_sources": 6,
         "inferred_signatures_shown": 0,
@@ -375,6 +380,7 @@
         "searches_of_dream": 4,
         "reads_of_dream_sources": 4,
         "calls_into_deriver_sources": 4,
+        "calls_into_deriver_sources_after_first_edit": 2,
         "calls_printing_generated_code": 0,
         "reads_of_library_sources": 6,
         "inferred_signatures_shown": 1,
@@ -447,6 +453,7 @@
         "searches_of_dream": 6,
         "reads_of_dream_sources": 4,
         "calls_into_deriver_sources": 4,
+        "calls_into_deriver_sources_after_first_edit": 0,
         "calls_printing_generated_code": 2,
         "reads_of_library_sources": 6,
         "inferred_signatures_shown": 0,
@@ -517,6 +524,7 @@
         "searches_of_dream": 4,
         "reads_of_dream_sources": 4,
         "calls_into_deriver_sources": 4,
+        "calls_into_deriver_sources_after_first_edit": 0,
         "calls_printing_generated_code": 0,
         "reads_of_library_sources": 6,
         "inferred_signatures_shown": 1,
@@ -596,6 +604,14 @@
     "median_calls_using_cli": 6.5,
     "median_calls_into_deriver_sources": {
       "plain": 5.5,
+      "ocai": 4
+    },
+    "sessions_going_back_into_deriver_sources": {
+      "plain": 3,
+      "ocai": 3
+    },
+    "median_searches_of_dream": {
+      "plain": 6.5,
       "ocai": 4
     },
     "sessions_printing_generated_code_by_hand": {
