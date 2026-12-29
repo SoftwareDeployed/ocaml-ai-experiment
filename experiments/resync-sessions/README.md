@@ -188,6 +188,15 @@ Median elapsed time was **225.8 s plain against 232.8 s with the CLI**. The agen
 
 The build error costs a failed build, a lookup and two edits, an estimated 10 to 15 s. It is gone from the CLI arm, and this run cannot show that in the times: the four plain sessions alone span 60 s.
 
+## Fourth run: the code behind a name, and what a deriver generated
+
+Every session of the first three runs went into the sources of two libraries, in both arms.
+
+- **The JSON deriver.** The task fixes the JSON on both builds, and whether `[@deriving json]` writes it is in no interface. In each run a session made a median 5.5 to 6 calls into the deriver's sources without the CLI and 4 to 4.5 with it. Five of the 24 sessions instead printed the code the deriver had generated, with `ocamlc -dsource` on a tree Dune keeps in its build directory, and three of those first guessed a wrong path. [`./ocai expand FILE TYPE`](../tooling.md#agents-printed-the-generated-code-by-hand-and-guessed-its-path) now prints that code.
+- **Dream.** Its interface does not say what a session call does without the middleware, or in which order `scope` applies its middlewares. In each run a session read implementation files of installed libraries a median 6 to 8 times without the CLI and 4 to 6 with it, nearly always a part of a file after a search for a definition. [`./ocai source NAME,... DIR`](../tooling.md#two-calls-for-every-definition-an-interface-leaves-out) now prints the definitions themselves.
+
+The plan, written before the run: four more pairs on the same task and suites, from the commit that freezes both commands, alternating which arm runs first, reported whatever the outcome. The third run showed that four pairs cannot measure a change of this size in the times, so the measures are set here: whether the sessions with the CLI call the two commands at all, the calls into the deriver's sources and the reads of library sources in each arm, and the seconds spent reading and searching within each pair. The two commands cannot be told apart, and both were designed from traces of this same task.
+
 ## All runs together
 
 The agent with the CLI finished first in 9 of the 12 pairs. The median of the twelve differences is **17.6 s** (1.082×), their mean 15.8 s and their standard deviation 23.3 s. With no real difference between the arms, a split of 9 to 3 or wider comes up about one time in seven, so this is suggestive and not settled.

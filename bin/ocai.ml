@@ -3,6 +3,8 @@ open Parsetree
 let usage = {|Usage: ocai brief [DIR]
        ocai map [DIR]
        ocai show QUERY[,QUERY...] [DIR]
+       ocai source NAME[,NAME...] [DIR]
+       ocai expand FILE [TYPE]
        ocai lint [DIR]
        ocai sync [--check] [FILE]
 
@@ -21,6 +23,10 @@ reported first, with close names, and the others are still answered.
 For a module without an interface file, or a name that an include or a
 preprocessor adds, it prints the signature the compiler inferred, from the last
 build of the project or from an installed library.
+source prints the definitions of names, as written, from the implementations
+under DIR, e.g. source scope,Session.invalidate "$(ocamlfind query dream)".
+expand lists the values that derivers generated in a source file, by type, or
+prints the code generated for TYPE. It reads what the last build preprocessed.
 lint reports public values without documentation, values that can raise without
 saying so, undocumented types whose deriver adds public values, and modules
 behind an interface that use the file system, clock, randomness or standard
@@ -182,7 +188,7 @@ let parse_with parser kind path =
             (pos.pos_cnum - pos.pos_bol + 1) kind)
 
 (* Reason goes through refmt, which hands back the compiler's own syntax tree. *)
-let read_reason (type a) (kind : a Pparse.ast_kind) path : a =
+let reason_tree (type a) (kind : a Pparse.ast_kind) path : (a, string) result =
   let tree = Filename.temp_file "ocai" ".ast" in
   let command =
     Filename.quote_command "refmt" ~stdout:tree
@@ -197,7 +203,10 @@ let read_reason (type a) (kind : a Pparse.ast_kind) path : a =
   in
   (* Pparse.read_ast deletes the file it has read. *)
   (try Sys.remove tree with Sys_error _ -> ());
-  match result with Ok tree -> tree | Error reason -> fail "%s: %s" path reason
+  result
+
+let read_reason kind path =
+  match reason_tree kind path with Ok tree -> tree | Error reason -> fail "%s: %s" path reason
 
 let parse path =
   if is_reason path then read_reason Pparse.Signature path
@@ -211,12 +220,14 @@ let label path =
   if String.starts_with ~prefix:"./" path
   then String.sub path 2 (String.length path - 2) else path
 
-let find_sub sub s =
+(* The first place at or after [from] where [sub] occurs in [s]. *)
+let find_from s from sub =
   let n = String.length sub and m = String.length s in
-  let rec at i =
-    if i + n > m then None else if String.sub s i n = sub then Some i else at (i + 1)
-  in
-  at 0
+  let rec same i j = j = n || (s.[i + j] = sub.[j] && same i (j + 1)) in
+  let rec at i = if i + n > m then None else if same i 0 then Some i else at (i + 1) in
+  at (max 0 from)
+
+let find_sub sub s = find_from s 0 sub
 
 (* The names an item declares. A recursive group declares several. *)
 let names item =
@@ -255,12 +266,6 @@ let derivers sources =
   let part c =
     match c with 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '.' | '\'' -> true | _ -> false
   in
-  let find text from sub =
-    let n = String.length sub and m = String.length text in
-    let rec same i j = j = n || (text.[i + j] = sub.[j] && same i (j + 1)) in
-    let rec at i = if i + n > m then None else if same i 0 then Some i else at (i + 1) in
-    at from
-  in
   (* The names in the payload of one attribute. Options in braces and
      arguments after a tilde are not derivers. *)
   let names payload =
@@ -288,7 +293,7 @@ let derivers sources =
   let used text =
     let length = String.length text in
     let rec scan from found =
-      match find text from "deriving" with
+      match find_from text from "deriving" with
       | None -> found
       | Some at ->
           let rec back i = if i >= 0 && text.[i] = ' ' then back (i - 1) else i in
@@ -297,7 +302,10 @@ let derivers sources =
             i >= 1 && text.[i] = '@'
             && (text.[i - 1] = '[' || (i >= 2 && text.[i - 1] = '@' && text.[i - 2] = '['))
           in
-          let start = at + String.length "deriving" in
+          let start =
+            let rec word i = if i < length && part text.[i] then word (i + 1) else i in
+            word (at + String.length "deriving")
+          in
           if not attribute then scan start found
           else
             let rec close i depth =
@@ -400,8 +408,12 @@ let brief_text dir =
     | found ->
         Printf.bprintf out "Derivers in use: %s%s\n" (String.concat "; " found)
           (if List.exists (fun line -> find_sub " open " line <> None) found then
-             ". A file that derives usually needs the same open."
-           else "")
+             ". A file that derives usually needs the same open. To see how a deriver \
+              encodes a type, build and run ./ocai expand FILE TYPE: it prints the \
+              generated code."
+           else
+             ". To see how a deriver encodes a type, build and run ./ocai expand FILE \
+              TYPE: it prints the generated code.")
   in
   Buffer.add_string out "Sources in bytes (hidden and build directories skipped):\n";
   if List.length sources > 200 then (
@@ -747,11 +759,13 @@ let sync ~check file =
        but will not change, run `./ocai show Module DIR`: it prints the interface, \
        or the signature the compiler inferred at the last build when there is no \
        interface file. The same works for an installed library with `./ocai show \
-       Module \"$(ocamlfind query LIBRARY)\"`. "
+       Module \"$(ocamlfind query LIBRARY)\"`. Where an interface does not say \
+       how a value behaves, `./ocai source name,other DIR` prints the definitions \
+       themselves, also from an installed library's directory. "
     else
       "Current sources, build files and interfaces from `./ocai brief`. Work from \
        these interfaces and run `./ocai show Module.symbol` for a declaration that \
-       is not shown. "
+       is not shown. `./ocai source name DIR` prints a definition. "
   in
   let block =
     String.concat "\n"
@@ -1041,10 +1055,316 @@ let show queries dir =
     resolved;
   if errors <> [] then exit 1
 
+(* The definition of a name, as written: what show is for an interface, this
+   is for an implementation. Where an interface is silent about an edge, the
+   next step is a search for the definition and a read around it. This prints
+   the bindings of each name from the implementations under DIR, which can be
+   the directory of an installed library. A file that does not parse is
+   skipped: a library may ship sources that another tool rewrites first. *)
+let source queries dir =
+  let wanted =
+    List.map (fun query ->
+        match String.split_on_char '.' query with
+        | [ name ] when name <> "" -> (query, None, name)
+        | [ modname; name ] when modname <> "" && name <> "" ->
+            (query, Some (String.capitalize_ascii modname), name)
+        | _ -> fail "expected [MODULE.]name, got %S" query)
+      (String.split_on_char ',' queries)
+  in
+  let tree path =
+    if is_reason path then Result.to_option (reason_tree Pparse.Structure path)
+    else
+      In_channel.with_open_text path (fun channel ->
+          let lexbuf = Lexing.from_channel channel in
+          Location.init lexbuf path;
+          try Some (Parse.implementation lexbuf)
+          with Syntaxerr.Error _ | Lexer.Error _ | Parsing.Parse_error -> None)
+  in
+  let lines_of (loc : Location.t) = (loc.loc_start.Lexing.pos_lnum, loc.loc_end.Lexing.pos_lnum) in
+  (* Every binding of a structure, with the lines it is written on. Modules
+     are entered, so a name bound in several of them is found in each. *)
+  let rec bound (items : structure) found =
+    List.fold_left (fun found (item : structure_item) ->
+        match item.pstr_desc with
+        | Pstr_value (_, bindings) ->
+            List.fold_left (fun found (binding : value_binding) ->
+                let lines = lines_of (if List.length bindings = 1 then item.pstr_loc else binding.pvb_loc) in
+                match binding.pvb_pat.ppat_desc with
+                | Ppat_var name -> (name.txt, lines) :: found
+                | Ppat_constraint ({ ppat_desc = Ppat_var name; _ }, _) -> (name.txt, lines) :: found
+                | _ -> found)
+              found bindings
+        | Pstr_primitive value -> (value.pval_name.txt, lines_of item.pstr_loc) :: found
+        | Pstr_module { pmb_expr; _ } -> inside pmb_expr found
+        | Pstr_recmodule modules ->
+            List.fold_left (fun found (m : module_binding) -> inside m.pmb_expr found) found modules
+        | _ -> found)
+      found items
+  and inside (expr : module_expr) found =
+    match expr.pmod_desc with
+    | Pmod_structure items -> bound items found
+    | Pmod_constraint (expr, _) -> inside expr found
+    | Pmod_functor (_, expr) -> inside expr found
+    | _ -> found
+  in
+  let definitions =
+    List.concat_map (fun (path, _) ->
+        let modname = module_name path in
+        let mine =
+          List.filter (fun (_, m, _) -> match m with None -> true | Some m -> m = modname) wanted
+        in
+        if mine = [] then []
+        else
+          let text = In_channel.with_open_bin path In_channel.input_all in
+          (* Parsing costs more than reading, and Reason needs a process. *)
+          if not (List.exists (fun (_, _, name) -> find_sub name text <> None) mine) then []
+          else
+            match tree path with
+            | None -> []
+            | Some items ->
+                let lines = Array.of_list (String.split_on_char '\n' text) in
+                List.filter_map (fun (name, (first, last)) ->
+                    if first < 1 || last > Array.length lines || last < first then None
+                    else
+                      List.find_map (fun (query, _, wanted) ->
+                          if wanted = name then
+                            Some
+                              ( query,
+                                path,
+                                first,
+                                String.concat "\n"
+                                  (Array.to_list (Array.sub lines (first - 1) (last - first + 1))) )
+                          else None)
+                        mine)
+                  (List.rev (bound items [])))
+      (files is_implementation dir)
+  in
+  let missing =
+    List.filter (fun (query, _, _) -> not (List.exists (fun (q, _, _, _) -> q = query) definitions)) wanted
+  in
+  (* As with show: what was not found is said first, and the rest is answered. *)
+  List.iter (fun (query, _, _) ->
+      Printf.eprintf "ocai: no definition of %s under %s\n%!" query (label dir))
+    missing;
+  List.iter (fun (query, _, _) ->
+      let mine = List.filter (fun (q, _, _, _) -> q = query) definitions in
+      List.iteri (fun i (_, path, line, text) ->
+          if i < 6 then Printf.printf "(* %s: %s:%d *)\n%s\n" query (label path) line text)
+        mine;
+      match List.filteri (fun i _ -> i >= 6) mine with
+      | [] -> ()
+      | more ->
+          (* A name every module binds, such as a component's make, would fill
+             pages: the places are named up to eight, the rest counted. *)
+          let places =
+            List.filteri (fun i _ -> i < 8) more
+            |> List.map (fun (_, path, line, _) -> Printf.sprintf "%s:%d" (label path) line)
+          in
+          Printf.printf "(* %s: %d more at %s%s *)\n" query (List.length more)
+            (String.concat ", " places)
+            (if List.length more > 8 then ", ... Give Module.name or a narrower directory." else ""))
+    wanted;
+  if missing <> [] then exit 1
+
+(* What the preprocessors made of a source file, and so what a deriver
+   generated for a type. Dune keeps the tree it compiled beside each library's
+   build, for native and Melange libraries alike, most often as a binary
+   syntax tree. `dune describe pp` prints the same for an OCaml source but
+   fails on a Reason source of a Melange library. *)
+let expand file wanted =
+  if not (is_interface file || is_implementation file) then
+    fail "expected an OCaml or Reason source, got %s" file;
+  if not (Sys.file_exists file) then fail "%s: No such file or directory" file;
+  if not (Filename.is_relative file) then
+    fail "give %s relative to the project root, where _build is" file;
+  let file =
+    if String.starts_with ~prefix:"./" file then String.sub file 2 (String.length file - 2) else file
+  in
+  let base = Filename.basename file in
+  let stem = if is_reason file then base else Filename.remove_extension base in
+  let name = stem ^ if is_interface file then ".pp.mli" else ".pp.ml" in
+  let built = Filename.concat "_build/default" (Filename.dirname file) in
+  let tree =
+    match
+      List.filter Sys.file_exists
+        [ Filename.concat built name; Filename.concat (Filename.concat built ".melange_src") name ]
+    with
+    | found :: _ -> found
+    | [] ->
+        if Sys.file_exists built then
+          fail
+            "no preprocessed tree for %s under %s. Its library runs no preprocessor, or \
+             the file has not been built since it was added."
+            file built
+        else
+          fail "%s has not been built. Run dune build %s first." (Filename.dirname file)
+            (Filename.dirname file)
+  in
+  let stale = (Unix.stat tree).Unix.st_mtime < (Unix.stat file).Unix.st_mtime in
+  let text = In_channel.with_open_bin tree In_channel.input_all in
+  let binary = String.starts_with ~prefix:"Caml1999" text in
+  let read (type a) (kind : a Pparse.ast_kind) (parser : Lexing.lexbuf -> a) : a =
+    if binary then (
+      (* Pparse.read_ast deletes the file it has read, so it gets a copy. *)
+      let copy = Filename.temp_file "ocai" ".pp" in
+      Out_channel.with_open_bin copy (fun out -> output_string out text);
+      match Pparse.read_ast kind copy with
+      | tree -> tree
+      | exception _ ->
+          (try Sys.remove copy with Sys_error _ -> ());
+          fail
+            "%s was written by another compiler version than this CLI was built with. \
+             Build both with the same compiler."
+            tree)
+    else
+      let lexbuf = Lexing.from_string text in
+      Location.init lexbuf tree;
+      try parser lexbuf
+      with Syntaxerr.Error _ | Lexer.Error _ | Parsing.Parse_error ->
+        fail "%s is not OCaml syntax" tree
+  in
+  let hidden (attributes : attributes) =
+    List.exists (fun a -> a.attr_name.txt = "merlin.hide") attributes
+  in
+  (* The types of the file, each with what was generated right after it. A
+     type inside a module is named with the module, as in [Admin.t]. *)
+  let groups : (string list * string list * (Format.formatter -> unit)) list =
+    if is_interface file then
+      let rec walk prefix (items : signature) =
+        match items with
+        | { psig_desc =
+              Psig_module
+                { pmd_name = { txt = Some name; _ };
+                  pmd_type = { pmty_desc = Pmty_signature inner; _ };
+                  _ };
+            _ }
+          :: rest ->
+            walk (prefix ^ name ^ ".") inner @ walk prefix rest
+        | { psig_desc = Psig_type (_, declarations); _ } :: rest ->
+            let rec take generated = function
+              | { psig_desc =
+                    Psig_include { pincl_mod = { pmty_desc = Pmty_signature inner; _ }; pincl_attributes; _ };
+                  _ }
+                :: rest
+                when hidden pincl_attributes ->
+                  take (generated @ inner) rest
+              | rest -> (generated, rest)
+            in
+            let generated, rest = take [] rest in
+            let generated =
+              List.filter (fun item ->
+                  match item.psig_desc with Psig_attribute _ -> false | _ -> true)
+                generated
+            in
+            let values =
+              List.filter_map (fun item ->
+                  match item.psig_desc with Psig_value v -> Some v.pval_name.txt | _ -> None)
+                generated
+            in
+            ( List.map (fun (d : type_declaration) -> prefix ^ d.ptype_name.txt) declarations,
+              values,
+              fun ppf -> Pprintast.signature ppf generated )
+            :: walk prefix rest
+        | _ :: rest -> walk prefix rest
+        | [] -> []
+      in
+      walk "" (read Pparse.Signature Parse.interface)
+    else
+      let rec walk prefix (items : structure) =
+        match items with
+        | { pstr_desc = Pstr_module { pmb_name = { txt = Some name; _ }; pmb_expr; _ }; _ } :: rest ->
+            let rec body (expr : module_expr) =
+              match expr.pmod_desc with
+              | Pmod_structure inner -> walk (prefix ^ name ^ ".") inner
+              | Pmod_constraint (expr, _) | Pmod_functor (_, expr) -> body expr
+              | _ -> []
+            in
+            let inside = body pmb_expr in
+            inside @ walk prefix rest
+        | { pstr_desc = Pstr_type (_, declarations); _ } :: rest ->
+            let rec take generated = function
+              | { pstr_desc =
+                    Pstr_include { pincl_mod = { pmod_desc = Pmod_structure inner; _ }; pincl_attributes; _ };
+                  _ }
+                :: rest
+                when hidden pincl_attributes ->
+                  take (generated @ inner) rest
+              | rest -> (generated, rest)
+            in
+            let generated, rest = take [] rest in
+            let named (binding : value_binding) =
+              match binding.pvb_pat.ppat_desc with
+              | Ppat_var name -> Some name.txt
+              | Ppat_constraint ({ ppat_desc = Ppat_var name; _ }, _) -> Some name.txt
+              | _ -> None
+            in
+            (* Derivers also emit bindings to [_] that only silence warnings. *)
+            let generated =
+              List.filter (fun item ->
+                  match item.pstr_desc with
+                  | Pstr_attribute _ -> false
+                  | Pstr_value (_, bindings) -> List.exists (fun b -> named b <> None) bindings
+                  | _ -> true)
+                generated
+            in
+            let values =
+              List.concat_map (fun item ->
+                  match item.pstr_desc with
+                  | Pstr_value (_, bindings) -> List.filter_map named bindings
+                  | _ -> [])
+                generated
+            in
+            ( List.map (fun (d : type_declaration) -> prefix ^ d.ptype_name.txt) declarations,
+              values,
+              fun ppf -> Pprintast.structure ppf generated )
+            :: walk prefix rest
+        | _ :: rest -> walk prefix rest
+        | [] -> []
+      in
+      walk "" (read Pparse.Structure Parse.implementation)
+  in
+  let derived = List.filter (fun (_, values, _) -> values <> []) groups in
+  if stale then
+    Printf.printf "(* %s changed after %s was built. Build again for the current code. *)\n" file tree;
+  match wanted with
+  | None ->
+      if derived = [] then Printf.printf "No derived code in %s (%s).\n" file tree
+      else
+        List.iter (fun (types, values, _) ->
+            Printf.printf "%s: %s\n" (String.concat ", " types) (String.concat ", " values))
+          derived
+  | Some name -> (
+      (* The name as given, or without its modules; a type with generated code
+         before one without. *)
+      let bare qualified =
+        match String.rindex_opt qualified '.' with
+        | Some dot -> String.sub qualified (dot + 1) (String.length qualified - dot - 1)
+        | None -> qualified
+      in
+      let named (types, _, _) = List.exists (fun t -> t = name || bare t = name) types in
+      let candidates = List.filter named groups in
+      match
+        match List.find_opt (fun (_, values, _) -> values <> []) candidates with
+        | Some _ as generated -> generated
+        | None -> List.nth_opt candidates 0
+      with
+      | Some (types, _ :: _, print) ->
+          let full = Option.value ~default:name (List.find_opt (fun t -> t = name || bare t = name) types) in
+          Format.printf "(* generated for %s, %s *)@.%t@." full tree print
+      | Some (_, [], _) -> fail "nothing was generated for type %s in %s" name file
+      | None -> (
+          match close name (List.concat_map (fun (types, _, _) -> types) groups) with
+          | [] -> fail "no type %s in %s" name file
+          | near -> fail "no type %s in %s. Close names: %s" name file (String.concat ", " near)))
+
 let () =
   try
     match Array.to_list Sys.argv with
     | [ _; ("-h" | "--help" | "help") ] -> print_endline usage
+    | [ _; "source"; query ] -> source query "."
+    | [ _; "source"; query; dir ] -> source query dir
+    | [ _; "expand"; file ] -> expand file None
+    | [ _; "expand"; file; name ] -> expand file (Some name)
     | [ _; "brief" ] -> brief "."
     | [ _; "brief"; dir ] -> brief dir
     | [ _; "map" ] -> map "."

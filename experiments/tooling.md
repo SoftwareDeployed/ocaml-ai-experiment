@@ -77,6 +77,28 @@ The times do not show it. The agent with the CLI finished first in one pair of f
 
 **What this run corrected.** After two runs the CLI arm looked 19 s faster, and part of that was a difference in writing that nothing in the traces explained. The third run reversed it, so that part was chance. [What repeats](resync-sessions/README.md#where-the-time-goes) is about 10 s less reading and searching, in 11 pairs of 12. The differences between pairs have a standard deviation of 23 s, so four pairs cannot measure a change worth 10 to 15 s. A change of that size is checked by what it is for, here the build error, and the time is reported with it.
 
+### Agents printed the generated code by hand, and guessed its path
+
+The task fixes the JSON on both builds: a user is an object, a state is a tagged array, a decoder ignores other fields and raises for another shape. Whether `[@deriving json]` does that is in no interface. So the agents went into the deriver. In each of the three runs a session made a median 5.5 to 6 calls into its sources without the CLI and 4 to 4.5 with it, most of them an `rg` over a file of the preprocessor.
+
+Five of the 24 sessions did something better. They printed what the deriver had generated, with `ocamlc -dsource -stop-after parsing` on a tree Dune keeps in its build directory. The generated code answers the question directly: for `auth_state` on the Melange build it tests for an array, reads the tag, and raises `expected ["Authenticated", _] or ["Anonymous"]` for anything else. But the agent has to know that the tree exists and where. Three of the five first guessed a wrong path for the Melange build, which Dune keeps in a hidden `.melange_src` directory under the name of the Reason source.
+
+Dune has a command for this, [`dune describe pp`](https://dune.readthedocs.io/en/stable/reference/cli.html). In Resync it prints the native `Auth.ml` in 105 ms, and for the Reason source of the Melange build it stops with an internal error (Dune 3.25.0). Dune's maintainers have noted that it [already stores the output of preprocessing](https://github.com/ocaml/dune/issues/4470) for every library.
+
+**Change:** `./ocai expand FILE [TYPE]` reads that stored tree. Without a type it lists the generated values by type, such as `user: user_of_json, user_to_json`. With one it prints the generated code, without the bindings a deriver adds only to silence warnings. It works for OCaml and Reason sources of native and Melange libraries and for types inside modules. It says when the source is newer than the build, and it names the reason when there is no tree. The `Derivers in use` line of the summary now ends with `To see how a deriver encodes a type, build and run ./ocai expand FILE TYPE: it prints the generated code.` `dune test test` covers it in `expand.t`. On Resync it was checked against both `Auth` builds with the project's compiler, and on a fixture against libraries with `(include_subdirs ...)`.
+
+It answers after a build, not before one. What an agent wants to know before writing, such as the name of the attribute that lets a decoder ignore unknown fields, is still in the deriver's sources or its documentation.
+
+**Planned check:** four pairs on the same task from the frozen change, alternating which arm runs first, reported whatever the outcome. The [third run](#the-same-build-error-in-14-of-16-sessions) showed that four pairs cannot measure a change of this size in the times, so the measures are whether the sessions with the CLI call `expand` at all, whether any still prints generated code by hand, and the number of calls into the deriver's sources in each arm.
+
+### Two calls for every definition an interface leaves out
+
+Dream's interface does not say what a session call does when the session middleware is missing, or in which order `scope` applies its middlewares. The task needs both. So every one of the first 16 sessions went into Dream's `server/session.ml` and 15 into `server/router.ml`, with a search, a read or both. Of their 43 reads of those two files, 42 were of a part of the file, after an `rg` for a definition such as `invalidate`, `getter` or `let scope`. That is two calls, often two turns, for each thing the agent wanted to know. `show` does not help: it prints what the interface says.
+
+**Change:** `./ocai source NAME[,NAME...] [DIR]` prints the definitions of names as written, with file and line, from the implementations under DIR, which can be an installed library's directory. A name bound in several modules is printed for each, `Module.name` limits the search to one file, a name that is not defined is reported first while the others are answered, and a file that does not parse is skipped. For Dream, `./ocai source invalidate_session,session_field,set_session_field,origin_referrer_check "$(ocamlfind query dream)"` answers in 48 ms with 76 lines: the forwarding definitions in `dream.ml`, the ones behind them in `server/session.ml`, and the whole origin check. The summary's lead paragraph now mentions the command. `dune test test` covers it in `source.t`.
+
+**Planned check:** the same four pairs as for `expand`. The measures are whether the sessions with the CLI call `source` at all, the number of reads of library sources in each arm, and the seconds spent reading and searching within each pair.
+
 ### An eighth of every session went into typing out the request
 
 Splitting the writing by kind of file showed a cost that no CLI command touches. The request spells out one interface in full and two signatures of another, documentation included, and every agent typed them into files: 24.5 to 31.9 s in each of the 24 sessions, a median 26.9 s or 12.5% of a session. It is the same in both arms.

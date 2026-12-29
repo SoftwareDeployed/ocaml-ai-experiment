@@ -14,6 +14,8 @@ usage() {
         '  map [DIR]                 List public symbols declared in .mli files' \
         '  show QUERY[,QUERY...] [DIR]  Show modules or Module.symbol declarations;' \
         '                            without an interface file, the inferred signature' \
+        '  source NAME[,NAME...] [DIR]  Show the definitions of names, as written' \
+        '  expand FILE [TYPE]        Show what derivers generated in FILE at the last build' \
         '  lint [DIR]                Check interfaces are documented and say how they fail' \
         '  sync [--check] [FILE]     Write the brief into AGENTS.md, or check it is current' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
@@ -46,7 +48,7 @@ case ${1:-help} in
         exe=experiments/reconcile/$target.exe
         dune build "$exe"
         exec "${DUNE_BUILD_DIR:-_build}/default/$exe" "$@" ;;
-    brief|map|show|lint|sync) exec dune exec bin/ocai.exe -- "$@" ;;
+    brief|map|show|source|expand|lint|sync) exec dune exec bin/ocai.exe -- "$@" ;;
     type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
     holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
     check|verify|selftest) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
