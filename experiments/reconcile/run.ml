@@ -30,16 +30,28 @@ let answer raw =
   require (text <> "" && not fenced) "missing or malformed submission";
   text ^ "\n"
 
-let prepare project arm =
-  copy_starter project;
-  if arm = "ocai" then (
-    let p = Process.execute ~cwd:"." ~deadline:(Process.now () +. 60.)
-        [ "./ocai"; "bootstrap"; project ] in
-    if p.status <> 0 then fail "bootstrap failed: %s" (String.trim p.err));
-  snapshot project
+(* Untimed setup. Only the enhanced project gets the CLI, its skill and the
+   generated AGENTS.md. The summary is written by the operator's own build, so
+   the installed CLI is still unbuilt when the agent starts. *)
+let prepare ~starter project arm =
+  copy_starter ~starter project;
+  let instructions =
+    if arm <> "ocai" then ""
+    else (
+      let setup ~cwd command =
+        let p = Process.execute ~cwd ~deadline:(Process.now () +. 120.) command in
+        if p.status <> 0 then fail "setup failed: %s" (String.trim p.err)
+      in
+      setup ~cwd:"." [ "./ocai"; "bootstrap"; project ];
+      setup ~cwd:project
+        [ "dune"; "exec"; "--no-print-directory"; "--root"; Unix.realpath ".";
+          "./bin/ocai.exe"; "--"; "sync" ];
+      read (project / "AGENTS.md"))
+  in
+  snapshot project, instructions
 
-let compile_source ~deadline project source =
-  copy_starter project;
+let compile_source ~starter ~deadline project source =
+  copy_starter ~starter project;
   write (project / "main.ml") source;
   let p = Process.execute ~cwd:project ~deadline
       ~env:(Pi_session.child_env (Unix.environment ()))
@@ -62,12 +74,12 @@ let grade_exe ~deadline exe =
           write b payments;
           run_program ~deadline:(min deadline (Process.now () +. 3.)) ~cwd exe a b))
 
-let rebuild file expected =
+let rebuild ~starter file expected =
   with_temp (fun tmp ->
       let source = read file in
       require (digest source = expected) "submission changed";
       let deadline = Process.now () +. 60. in
-      let exe = compile_source ~deadline (tmp / "check") source in
+      let exe = compile_source ~starter ~deadline (tmp / "check") source in
       grade_exe ~deadline exe)
 
 type trial = {
@@ -76,6 +88,8 @@ type trial = {
   timeout : int;
   sessions : (string, unit) Hashtbl.t;
   mutable system : string option;
+  starter : string;
+  mutable instructions : string option;  (* what the enhanced arm was given *)
 }
 
 let unpack trial ~arm ~project ~request raw =
@@ -95,8 +109,14 @@ let unpack trial ~arm ~project ~request raw =
 let attempt trial ~prompt ~arm ~folder =
   with_temp (fun scratch ->
       let project = scratch / "project" in
-      let original = prepare project arm in
-      let request = request_for prompt arm in
+      let original, instructions = prepare ~starter:trial.starter project arm in
+      if arm = "ocai" then (
+        match trial.instructions with
+        | None ->
+            trial.instructions <- Some instructions;
+            write (folder / "instructions.md") instructions
+        | Some first -> require (first = instructions) "project instructions changed");
+      let request = request_for ~instructions prompt arm in
       let invoices, payments, expected = sample prompt in
       let id = In_channel.with_open_bin "/dev/urandom" (fun ic ->
           match In_channel.really_input_string ic 16 with
@@ -121,7 +141,7 @@ let attempt trial ~prompt ~arm ~folder =
             0o600 (folder / id) (fun oc -> output_string oc source);
           require (snapshot project = original) "starter changed";
           let build = scratch / "sample" in
-          let exe = compile_source ~deadline build source in
+          let exe = compile_source ~starter:trial.starter ~deadline build source in
           write (build / "invoices.csv") invoices;
           write (build / "payments.csv") payments;
           let output = run_program ~deadline ~cwd:build exe "invoices.csv" "payments.csv" in
@@ -135,12 +155,14 @@ let attempt trial ~prompt ~arm ~folder =
       add "elapsed_s" (stamp ());
       status, `Assoc !details)
 
-let evaluate folder (status, row) =
+let evaluate trial folder (status, row) =
   let ok, status =
     if status <> "built" then false, status
     else
       try
-        let report = rebuild (folder / string "id" row) (string "source_sha256" row) in
+        let report =
+          rebuild ~starter:trial.starter (folder / string "id" row) (string "source_sha256" row)
+        in
         true, report
       with
       | Failure _ -> false, "acceptance failed"
@@ -153,7 +175,7 @@ let pair trial ~prompt ~folder order =
   let id (_, (_, row)) = string "id" row in
   let graded =
     List.sort (fun a b -> String.compare (id a) (id b)) submissions
-    |> List.map (fun (arm, entry) -> arm, evaluate folder entry)
+    |> List.map (fun (arm, entry) -> arm, evaluate trial folder entry)
   in
   let fields = ("order", strings order) :: graded in
   `Assoc (fields @ pair_stats (`Assoc fields))
@@ -167,9 +189,12 @@ let create_output path =
   require (path <> "" && not (Sys.file_exists path)) "expected a new results directory";
   let rec create path =
     if Sys.file_exists path then (
-      let dir = Unix.realpath path and base = Unix.realpath starter in
-      require (dir <> base && not (String.starts_with ~prefix:(base ^ "/") dir))
-        "results cannot be stored in the starter")
+      let dir = Unix.realpath path in
+      List.iter (fun base ->
+          let base = Unix.realpath base in
+          require (dir <> base && not (String.starts_with ~prefix:(base ^ "/") dir))
+            "results cannot be stored in the starter")
+        [ starter; documented ])
     else (
       let name = Filename.basename path in
       require (name <> ".." && name <> ".") "invalid results directory";
@@ -182,9 +207,10 @@ let create_output path =
 let run ~out ~count ~seed ~timeout ~model ~command =
   let folder = create_output out in
   let prompt = prompt () in
-  let trial = { command; model; timeout; sessions = Hashtbl.create 8; system = None } in
+  let trial = { command; model; timeout; sessions = Hashtbl.create 8; system = None;
+                starter = documented; instructions = None } in
   let metadata =
-    [ "prompt_sha256", `String (digest prompt); "starter", snapshot starter;
+    [ "prompt_sha256", `String (digest prompt); "starter", snapshot trial.starter;
       "runner_sha256", `String (runner_hash ()); "grader_sha256", `String (grader_hash ());
       "pi", (match model with None -> `Null | Some m -> `String m);
       "ocaml", `String (version ["ocamlc"; "-version"]);
@@ -197,8 +223,11 @@ let run ~out ~count ~seed ~timeout ~model ~command =
     let rev_pairs = record :: rev_pairs in
     let pairs = List.rev rev_pairs in
     let stats = summary pairs in
-    let audit = match trial.system with
-      | None -> [] | Some h -> ["system_sha256", `String h] in
+    let audit =
+      (match trial.system with None -> [] | Some h -> ["system_sha256", `String h])
+      @ (match trial.instructions with
+         | None -> [] | Some text -> ["instructions_sha256", `String (digest text)])
+    in
     let manifest = `Assoc (metadata @ audit @ ["pairs", `List pairs; "summary", stats]) in
     let tmp = folder / "results.tmp" in
     write tmp (Json.pretty_to_string manifest ^ "\n");

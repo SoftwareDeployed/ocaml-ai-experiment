@@ -1,5 +1,21 @@
 # Workflow improvements from real tasks
 
+## Invoice reconciliation: a library pays only when the agent need not look it up
+
+Three diagnostic setups with the plain agent, all answers passing 48/48, showed what the task's two helper modules are worth. With no helpers the agent wrote the CSV and money handling itself: no lookups, 20.6 s of writing, 21.1 s in total and 3,512 bytes. With the helpers it read them in two turns (7.1 s) and wrote for 14.9 s: 22.0 s and 2,699 bytes. The helpers cut writing by 28% but cost more to discover than they saved. With the `./ocai brief` output placed in the request the total fell to 18.7 s. One turn remained, because every agent opened `feed.ml` and `money.ml`: the interfaces did not say how the readers behave or fail.
+
+Stock Dune already gives the fast loop at this size (84 OCaml files): 71 ms to type-check after an edit, about 0.4 s to rerun only the affected test, a five-line type error and a shrunk property-test failure. A syntax dialect did not help either: in Reason syntax the same agent passed 4 of 4 but took 26.8 s against 21.9 s, wrote 24% more tokens, and once spent three extra turns checking its own syntax with `refmt`.
+
+**Change:** two commands make the library reach the agent without a lookup. `./ocai sync` writes the `brief` into a generated block in [`AGENTS.md`](https://agents.md/), where harnesses load it up front, and `--check` (also run by the installed `./ocai verify`) fails when it is stale. `./ocai lint` checks that interfaces are sufficient on their own: every public value documented, a value that can raise saying so (odoc's [`@raise`](https://ocaml.org/p/odoc/latest/doc/odoc_for_authors.html) or plain prose), and no direct use of the file system, clock, randomness or standard streams behind an interface unless the module is marked `[@@@ocai.edge]`. The generated block states whether the lint is clean, so an agent knows when to trust an interface. On the original starter the lint reports exactly the gaps that sent agents into the implementations.
+
+The lint is syntactic and per module. It follows helpers in the same file, not calls into other modules, and a local name that shadows a listed function is a false positive. Existing linters such as [zanuda](https://github.com/Kakadu/zanuda) work on a fully compiled project and do not check these rules ([survey](https://sim642.eu/blog/2024/05/01/ocaml-linting)). `dune test test` covers both commands and `sh scripts/test-bootstrap.sh` an installed copy.
+
+The benchmark now starts both arms from a [documented copy](reconcile/documented) of the starter that passes the lint. Its modules differ from the original only in comments and the edge marker. The enhanced arm's request carries the generated `AGENTS.md`, standing in for a harness that loads it. Earlier runs stay replayable against the original starter and their own instructions.
+
+Replaying the task before freezing the change, two enhanced sessions each made no call and finished in 17.1 s and 17.2 s, both passing 48/48.
+
+**Planned check:** one four-pair run with the unchanged task, acceptance cases, model, seed and limit, reported whatever the outcome. The expectation from the probes is that the enhanced agent makes no call and finishes in about 17 s against about 22 s. This repository's own `example` and `demos` interfaces still have lint findings; they are trial inputs or older code and were left as they are.
+
 ## Invoice reconciliation: discovery took extra model turns
 
 In all four [paired runs](reconcile/README.md#measured-results) the enhanced agents reached a working program a median 1.3–3.4 s later. Timestamped Pi events for two diagnostic pairs (all four answers passed 48/48) showed where. The plain agent used three model turns: `ls`, one parallel batch of six reads, then the program. The enhanced agent used four or five: read the skill, run `map` and `show`, then go back for `dune`, a listing or the implementations. Each of those turns cost 1.2–4.3 s of model time, even when the action took 5 ms to run. Writing the program took about 15 s in both arms, and the cold lookup itself 0.55–0.60 s.

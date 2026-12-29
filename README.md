@@ -12,13 +12,17 @@ From this checkout, with OCaml 5.3 and Dune 3.12+ on `PATH`:
 ./ocai bootstrap /path/to/my-project
 cd /path/to/my-project
 ./ocai brief
+./ocai lint
+./ocai sync      # optional: put the summary in AGENTS.md
 ./ocai check
 ./ocai test
 ```
 
 This installs a local `./ocai` and one [usage-only skill](consumer/SKILL.md) with its support files under `.agents/skills/ocai/`. It leaves `AGENTS.md`, build files and other skills alone. It does **not** install the self-improvement instructions, demos or experiment. Rerunning it is safe with identical files; conflicting files and symlinked skill directories are rejected. No dependency installs or global configuration changes are made.
 
-`brief`, `map` and `show` use the [OCaml interface parser](bin/ocai.ml). For `type`, `definition`, `refs` and `holes`, install `merlin` and `yojson` in the same switch. The [OCaml adapter](bin/merlin_query.ml) runs Merlin and formats its JSON responses. `refs` also needs `ocaml-index`. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
+`sync` is the one command that touches `AGENTS.md`, and only when you run it. It writes the `brief` into a generated block, where agents load it without a call, and leaves the rest of the file alone. `./ocai verify` then fails while that block is stale.
+
+`brief`, `map`, `show`, `lint` and `sync` use the [OCaml parser](bin/ocai.ml). For `type`, `definition`, `refs` and `holes`, install `merlin` and `yojson` in the same switch. The [OCaml adapter](bin/merlin_query.ml) runs Merlin and formats its JSON responses. `refs` also needs `ocaml-index`. Run commands from the target root. The installed `test` runs that project's `dune runtest`, not the fixture below. Restart or reload your agent to discover the new skill.
 
 ## Try it in this repository
 
@@ -38,6 +42,8 @@ opam install . --deps-only --with-test
 ```
 
 `brief` is the starting point for an agent. One call lists the Dune and OCaml sources with sizes, then prints the Dune files, interfaces and modules without an interface in full, up to 8 KB. Interfaces over that budget are summarized by symbol, and implementations behind an interface are listed but not printed. Hidden directories, build output and links are skipped.
+
+`lint` checks that interfaces are sufficient on their own, so an agent has no reason to open an implementation. It reports a public value without documentation, a value that can raise without saying so, and a module behind an interface that uses the file system, clock, randomness or standard streams directly. Fix the last by taking the service as an argument, or mark the one module that owns it with `[@@@ocai.edge]`. The check reads syntax, one module at a time. It follows helpers in the same file, not calls into other modules.
 
 `map` lists top-level names in `.mli` files. `show` prints a module interface or the declaration containing one name. To inspect several at once, run `./ocai show User,User_service.register example/lib`. Batch queries share a directory scan and label each result with its source file. A missing or ambiguous name fails the whole batch. Both use the OCaml parser, not regular expressions. They don't infer signatures from `.ml`, expand includes, or resolve dependencies. Pass a directory to narrow the search when modules share a name.
 

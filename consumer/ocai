@@ -7,6 +7,8 @@ usage() {
         '  brief [DIR]               Print sources, Dune files and interfaces in one call' \
         '  map [DIR]                 List declarations in .mli files' \
         '  show QUERY[,QUERY...] [DIR]  Show modules or Module.symbol declarations' \
+        '  lint [DIR]                Check interfaces are documented and say how they fail' \
+        '  sync [--check] [FILE]     Write the brief into AGENTS.md, or check it is current' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
         '  definition FILE LINE:COL  Locate the implementation' \
         '  refs FILE LINE:COL        Find project occurrences' \
@@ -19,7 +21,7 @@ usage() {
 
 case ${1:-help} in
     help|-h|--help) usage; exit 0 ;;
-    brief|map|show) exec dune exec --no-print-directory --root "$skill" ./bin/ocai.bc -- "$@" ;;
+    brief|map|show|lint|sync) exec dune exec --no-print-directory --root "$skill" ./bin/ocai.bc -- "$@" ;;
     type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
     holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
     check|test|verify) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
@@ -31,5 +33,11 @@ case $1 in
         exec dune exec --no-print-directory --root "$skill" ./bin/merlin_query.bc -- "$@" ;;
     check) exec dune build @check ;;
     test) exec dune runtest ;;
-    verify) dune build @all && exec dune runtest ;;
+    verify)
+        dune build @all
+        dune runtest
+        # A generated summary in AGENTS.md has to match the sources.
+        if grep -q 'BEGIN ocai sync' AGENTS.md 2>/dev/null; then
+            exec dune exec --no-print-directory --root "$skill" ./bin/ocai.bc -- sync --check
+        fi ;;
 esac

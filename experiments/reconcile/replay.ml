@@ -32,6 +32,8 @@ type protocol = {
   audit : bool;                    (* fresh-session evidence was recorded *)
   guide : string;                  (* what the enhanced arm was told *)
   followed : string list -> bool;  (* evidence that it did so *)
+  starter : string;                (* the project both arms began with *)
+  sheet : bool;                    (* the request carried generated instructions *)
 }
 
 let protocol hash seed =
@@ -44,11 +46,17 @@ let protocol hash seed =
       | _ -> failwith "use the original checkout for other historical seeds"
     in
     { first; grader = old_grader; audit; guide = skill_first;
-      followed = (fun used -> used = [ "map"; "show"; "skill" ]) }
+      followed = (fun used -> used = [ "map"; "show"; "skill" ]);
+      starter; sheet = false }
   in
   let brief_first_run grader =
     { first = first_arm seed; grader; audit = true; guide = brief_first;
-      followed = List.mem "brief" }
+      followed = List.mem "brief"; starter; sheet = false }
+  in
+  (* Runs from this checkout: documented starter, summary in the request. *)
+  let sheet_first_run grader =
+    { first = first_arm seed; grader; audit = true; guide = sheet_first;
+      followed = (fun _ -> true); starter = documented; sheet = true }
   in
   if hash = legacy then skill_first_run ~audit:false
   else if hash = audited then skill_first_run ~audit:true
@@ -57,13 +65,13 @@ let protocol hash seed =
     brief_first_run brief_grader)
   else (
     require (hash = Run.runner_hash ()) "runner hash mismatch; use the original checkout";
-    brief_first_run (Run.grader_hash ()))
+    sheet_first_run (Run.grader_hash ()))
 
 let verify_inputs record =
   let p = protocol (string "runner_sha256" record) (J.member "seed" record |> J.to_int) in
   require (string "grader_sha256" record = p.grader) "grader hash mismatch";
   require (digest (prompt ()) = string "prompt_sha256" record) "prompt hash mismatch";
-  require (Json.equal (snapshot starter) (J.member "starter" record)) "starter files changed";
+  require (Json.equal (snapshot p.starter) (J.member "starter" record)) "starter files changed";
   p
 
 let verify_source folder seen row =
@@ -80,6 +88,21 @@ let verify_source folder seen row =
 (* Validate every row, fingerprint, statistic and source before running code. *)
 let validate folder record =
   let p = verify_inputs record in
+  (* The exact instructions are archived with the run; later tool versions may print others. *)
+  let instructions =
+    if not p.sheet then (
+      require (J.member "instructions_sha256" record = `Null) "unexpected project instructions";
+      "")
+    else (
+      let file = folder / "instructions.md" in
+      (match Unix.lstat file with
+       | { st_kind = Unix.S_REG; _ } -> ()
+       | _ | exception Unix.Unix_error _ -> failwith "missing project instructions");
+      let text = read file in
+      require (J.member "instructions_sha256" record = `String (digest text))
+        "project instructions mismatch";
+      text)
+  in
   let pairs = J.member "pairs" record |> J.to_list in
   require (pairs <> []) "no recorded pairs";
   let model = J.member "pi" record |> J.to_string_option in
@@ -111,7 +134,9 @@ let validate folder record =
           if not (is_hex 64 key) || Hashtbl.mem sessions key then reject "missing or reused session";
           Hashtbl.add sessions key ();
           let system = string "system_sha256" record in
-          let request = request_for ~ocai:p.guide (prompt ()) arm |> String.trim |> digest in
+          let request =
+            request_for ~ocai:p.guide ~instructions (prompt ()) arm |> String.trim |> digest
+          in
           if not (is_hex 64 system) || string "system_sha256" row <> system
              || string "request_sha256" row <> request then reject "context mismatch")
   in
@@ -124,11 +149,11 @@ let validate folder record =
   let stats = summary pairs in
   require (Json.equal stats (J.member "summary" record)) "summary mismatch";
   List.iter (fun pair -> List.iter (fun arm -> verify_source folder ids (J.member arm pair)) arms) pairs;
-  pairs, stats, Hashtbl.length sessions
+  pairs, stats, Hashtbl.length sessions, p.starter
 
 let replay folder =
   let record = Json.from_file (folder / "results.json") in
-  let pairs, stats, sessions = validate folder record in
+  let pairs, stats, sessions, starter = validate folder record in
   if sessions > 0 then
     Printf.printf "Verified %d distinct session fingerprints and matching prompts.\n" sessions;
   print_endline "Rebuilding submissions. Times below are from the original agent runs.";
@@ -136,7 +161,7 @@ let replay folder =
       List.iter (fun arm ->
           let row = J.member arm p in
           let id = string "id" row in
-          let result = Run.rebuild (folder / id) (string "source_sha256" row) in
+          let result = Run.rebuild ~starter (folder / id) (string "source_sha256" row) in
           if string "status" row <> result then fail "pair %d %s: replay failed" (i+1) arm;
           Printf.printf "%d  %-5s  %s  %.3f s  %s\n%!" (i+1) arm id (elapsed row) result)
         arms) pairs;

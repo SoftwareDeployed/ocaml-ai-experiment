@@ -3,12 +3,19 @@ open Parsetree
 let usage = {|Usage: ocai brief [DIR]
        ocai map [DIR]
        ocai show QUERY[,QUERY...] [DIR]
+       ocai lint [DIR]
+       ocai sync [--check] [FILE]
 
 brief lists the Dune and OCaml sources under DIR (default: .) with their sizes,
 then prints Dune files, interfaces and modules without an interface in full,
 up to 8000 bytes. What does not fit is summarized.
 map lists top-level declarations in .mli files under DIR (default: .).
 show prints a parsed interface or declaration group per query, e.g. Foo.t,Bar.
+lint reports public values without documentation, values that can raise without
+saying so, and modules behind an interface that use the file system, clock,
+randomness or standard streams directly. It reads syntax, one module at a time.
+sync writes the brief for the current directory into a generated block in FILE
+(default: AGENTS.md) and keeps the rest of the file. --check fails if it is stale.
 Module names come from filenames. Includes are not expanded or type-checked.|}
 
 let fail fmt =
@@ -42,15 +49,28 @@ let interfaces dir =
   |> List.map (fun (path, _) -> (module_name path, path))
   |> List.sort compare
 
-let parse path =
+let parse_with parser kind path =
   In_channel.with_open_text path (fun channel ->
       let lexbuf = Lexing.from_channel channel in
       Location.init lexbuf path;
-      try Parse.interface lexbuf with
+      try parser lexbuf with
       | Syntaxerr.Error _ | Lexer.Error _ | Parsing.Parse_error ->
           let pos = Lexing.lexeme_start_p lexbuf in
-          fail "%s:%d:%d: invalid interface syntax" path pos.pos_lnum
-            (pos.pos_cnum - pos.pos_bol + 1))
+          fail "%s:%d:%d: invalid %s syntax" path pos.pos_lnum
+            (pos.pos_cnum - pos.pos_bol + 1) kind)
+
+let parse = parse_with Parse.interface "interface"
+
+let label path =
+  if String.starts_with ~prefix:"./" path
+  then String.sub path 2 (String.length path - 2) else path
+
+let find_sub sub s =
+  let n = String.length sub and m = String.length s in
+  let rec at i =
+    if i + n > m then None else if String.sub s i n = sub then Some i else at (i + 1)
+  in
+  at 0
 
 (* Keep a mutually recursive declaration group intact when selecting a name. *)
 let names item =
@@ -77,17 +97,13 @@ let map dir = List.iter (fun item -> print_endline (summary item)) (interfaces d
    Implementations behind an interface are listed, never printed. *)
 let budget = 8000
 
-let brief dir =
+let brief_text dir =
   let source entry =
     List.mem entry [ "dune"; "dune-project"; "dune-workspace" ]
     || Filename.check_suffix entry ".ml" || Filename.check_suffix entry ".mli"
   in
   let sources = files source dir in
   if sources = [] then fail "no Dune or OCaml sources under %s" dir;
-  let label path =
-    if String.starts_with ~prefix:"./" path
-    then String.sub path 2 (String.length path - 2) else path
-  in
   let out = Buffer.create 4096 in
   Buffer.add_string out "Sources in bytes (hidden and build directories skipped):\n";
   let listed = List.length sources <= 200 in
@@ -138,8 +154,220 @@ let brief dir =
           Printf.bprintf out "  %s\n" (summary (module_name path, label path))
         else Printf.bprintf out "  %s %d\n" (label path) size)
       (List.rev omitted));
-  (* Nothing is printed if an interface cannot be parsed. *)
-  print_string (Buffer.contents out)
+  Buffer.contents out
+
+(* Nothing is printed if an interface cannot be parsed. *)
+let brief dir = print_string (brief_text dir)
+
+(* Is each interface sufficient on its own? A reader who trusts it should not
+   need the implementation: public values are documented, a value that can
+   raise says so, and a module behind an interface does not reach for the
+   outside world unless it is the edge that owns it. The check is syntactic
+   and per module: it follows helpers in the same file, not other modules. *)
+let raisers =
+  [ "raise"; "raise_notrace"; "failwith"; "invalid_arg"; "exit"; "assert false";
+    "int_of_string"; "float_of_string"; "bool_of_string"; "List.hd"; "List.tl";
+    "List.nth"; "List.find"; "List.assoc"; "Hashtbl.find"; "Option.get";
+    "String.index"; "Sys.getenv" ]
+
+let ambient name =
+  List.mem name
+    [ "print_string"; "print_endline"; "print_newline"; "print_int"; "print_char";
+      "print_float"; "prerr_string"; "prerr_endline"; "prerr_newline"; "read_line";
+      "open_in"; "open_in_bin"; "open_out"; "open_out_bin"; "stdin"; "stdout";
+      "stderr"; "Printf.printf"; "Printf.eprintf"; "Format.printf";
+      "Format.eprintf"; "Sys.argv"; "Sys.getenv"; "Sys.getenv_opt"; "Sys.time";
+      "Sys.file_exists"; "Sys.is_directory"; "Sys.readdir"; "Sys.remove";
+      "Sys.rename"; "Sys.command"; "Sys.getcwd"; "Sys.chdir"; "Filename.temp_file";
+      "Filename.temp_dir"; "In_channel.with_open_bin"; "In_channel.with_open_text";
+      "In_channel.open_bin"; "In_channel.open_text"; "In_channel.stdin";
+      "Out_channel.with_open_bin"; "Out_channel.with_open_text";
+      "Out_channel.open_bin"; "Out_channel.open_text"; "Out_channel.stdout";
+      "Out_channel.stderr" ]
+  || List.exists (fun m -> String.starts_with ~prefix:(m ^ ".") name)
+       [ "Unix"; "UnixLabels"; "Random" ]
+
+(* Value names used below a syntax node, with the line of each use. *)
+let uses (visit : Ast_iterator.iterator -> unit) =
+  let found = ref [] in
+  let rec name = function
+    | Longident.Lident s -> Some s
+    | Longident.Ldot (path, s) -> Option.map (fun p -> p ^ "." ^ s) (name path)
+    | Longident.Lapply _ -> None
+  in
+  let expr self (e : expression) =
+    let line = e.pexp_loc.Location.loc_start.Lexing.pos_lnum in
+    (match e.pexp_desc with
+     | Pexp_ident { txt; _ } ->
+         Option.iter (fun n -> found := (n, line) :: !found) (name txt)
+     | Pexp_assert { pexp_desc = Pexp_construct ({ txt = Lident "false"; _ }, None); _ } ->
+         found := ("assert false", line) :: !found
+     | _ -> ());
+    Ast_iterator.default_iterator.expr self e
+  in
+  visit { Ast_iterator.default_iterator with expr };
+  List.rev !found
+
+let bindings (structure : structure) =
+  List.concat_map (fun item ->
+      match item.pstr_desc with
+      | Pstr_value (_, group) ->
+          List.filter_map (fun binding ->
+              let rec bound pattern =
+                match pattern.ppat_desc with
+                | Ppat_var { txt; _ } -> Some txt
+                | Ppat_constraint (inner, _) -> bound inner
+                | _ -> None
+              in
+              Option.map
+                (fun id -> (id, uses (fun it -> it.expr it binding.pvb_expr)))
+                (bound binding.pvb_pat))
+            group
+      | _ -> [])
+    structure
+
+(* What each top-level value can raise, itself or through same-module helpers. *)
+let can_raise bound =
+  let pick keep (id, used) = (id, List.sort_uniq compare (List.filter_map keep used)) in
+  let direct =
+    List.map (pick (fun (n, _) -> if List.mem n raisers then Some n else None)) bound
+  in
+  let helpers =
+    List.map (fun ((id, _) as binding) ->
+        pick (fun (n, _) -> if n <> id && List.mem_assoc n bound then Some n else None)
+          binding)
+      bound
+  in
+  let rec settle table =
+    let next =
+      List.map (fun (id, causes) ->
+          let through = List.concat_map (fun h -> List.assoc h table) (List.assoc id helpers) in
+          (id, List.sort_uniq compare (causes @ through)))
+        table
+    in
+    if next = table then table else settle next
+  in
+  settle direct
+
+let doc (attributes : attributes) =
+  List.find_map (fun attribute ->
+      if attribute.attr_name.txt <> "ocaml.doc" then None
+      else
+        match attribute.attr_payload with
+        | PStr [ { pstr_desc = Pstr_eval ({ pexp_desc = Pexp_constant
+              { pconst_desc = Pconst_string (text, _, _); _ }; _ }, _); _ } ] ->
+            Some text
+        | _ -> Some "")
+    attributes
+
+let lint_interface mli =
+  let modname = module_name mli and ml = Filename.chop_suffix mli "i" in
+  let implementation =
+    if Sys.file_exists ml
+    then Some (parse_with Parse.implementation "implementation" ml) else None
+  in
+  let causes = match implementation with Some s -> can_raise (bindings s) | None -> [] in
+  let values =
+    List.filter_map (fun item ->
+        match item.psig_desc with
+        | Psig_value v ->
+            let id = v.pval_name.txt in
+            let line = v.pval_loc.Location.loc_start.Lexing.pos_lnum in
+            let raises = Option.value ~default:[] (List.assoc_opt id causes) in
+            let cause = String.concat ", " raises in
+            (match doc v.pval_attributes with
+             | None ->
+                 Some (mli, line, Printf.sprintf "%s.%s has no documentation%s." modname id
+                         (if raises = [] then ""
+                          else Printf.sprintf "; it can raise (%s)" cause))
+             | Some text
+               when raises <> [] && find_sub "raise" (String.lowercase_ascii text) = None ->
+                 Some (mli, line, Printf.sprintf
+                         "%s.%s can raise (%s) but its documentation does not say so. \
+                          Return an option or result, or document it." modname id cause)
+             | Some _ -> None)
+        | _ -> None)
+      (parse mli)
+  in
+  let edge structure =
+    List.exists (fun item ->
+        match item.pstr_desc with
+        | Pstr_attribute a -> a.attr_name.txt = "ocai.edge"
+        | _ -> false)
+      structure
+  in
+  let outside =
+    match implementation with
+    | Some s when not (edge s) ->
+        uses (fun it -> it.structure it s)
+        |> List.fold_left (fun seen (n, line) ->
+               if ambient n && not (List.mem_assoc n seen) then (n, line) :: seen else seen)
+             []
+        |> List.rev_map (fun (n, line) ->
+               (ml, line, Printf.sprintf
+                  "%s uses %s directly. Take it as an argument, or mark the module \
+                   [@@@ocai.edge]." modname n))
+    | _ -> []
+  in
+  values @ outside
+
+let lint_findings dir =
+  files (fun entry -> Filename.check_suffix entry ".mli") dir
+  |> List.concat_map (fun (mli, _) -> lint_interface mli)
+  |> List.sort (fun (p, l, _) (q, m, _) -> compare (p, l) (q, m))
+
+let lint dir =
+  match lint_findings dir with
+  | [] ->
+      let n = List.length (interfaces dir) in
+      Printf.printf "ocai lint: %d interface%s, no findings\n" n (if n = 1 then "" else "s")
+  | findings ->
+      List.iter (fun (path, line, text) ->
+          Printf.printf "%s:%d: %s\n" (label path) line text) findings;
+      exit 1
+
+(* The same summary, placed where agents load it without a call. *)
+let begin_mark = "<!-- BEGIN ocai sync: generated by ./ocai sync, do not edit -->"
+let end_mark = "<!-- END ocai sync -->"
+
+let sync ~check file =
+  let status =
+    match List.length (lint_findings ".") with
+    | 0 -> "`./ocai lint` is clean: every public value is documented, including how it can fail."
+    | n ->
+        Printf.sprintf
+          "`./ocai lint` reports %d finding%s: where an interface is silent, check the \
+           implementation." n (if n = 1 then "" else "s")
+  in
+  let block =
+    String.concat "\n"
+      [ begin_mark; "## Project summary"; "";
+        "Current sources, build files and interfaces from `./ocai brief`. Work from \
+         these interfaces and run `./ocai show Module.symbol` for a declaration that \
+         is not shown. " ^ status;
+        ""; "````text"; brief_text "." ^ "````"; end_mark; "" ]
+  in
+  let current =
+    if Sys.file_exists file then In_channel.with_open_bin file In_channel.input_all else ""
+  in
+  let updated =
+    match (find_sub begin_mark current, find_sub end_mark current) with
+    | Some start, Some stop when start < stop ->
+        let rest = stop + String.length end_mark in
+        let rest =
+          if rest < String.length current && current.[rest] = '\n' then rest + 1 else rest
+        in
+        String.sub current 0 start ^ block
+        ^ String.sub current rest (String.length current - rest)
+    | _ when current = "" -> block
+    | _ -> current ^ (if String.ends_with ~suffix:"\n" current then "\n" else "\n\n") ^ block
+  in
+  if updated = current then ()
+  else if check then
+    fail "%s %s; run ./ocai sync" file
+      (if find_sub begin_mark current = None then "has no generated summary"
+       else "is out of date")
+  else Out_channel.with_open_bin file (fun out -> output_string out updated)
 
 let select files query =
   let name, symbol =
@@ -186,6 +414,12 @@ let () =
     | [ _; "map"; dir ] -> map dir
     | [ _; "show"; query ] -> show query "."
     | [ _; "show"; query; dir ] -> show query dir
+    | [ _; "lint" ] -> lint "."
+    | [ _; "lint"; dir ] -> lint dir
+    | [ _; "sync" ] -> sync ~check:false "AGENTS.md"
+    | [ _; "sync"; "--check" ] -> sync ~check:true "AGENTS.md"
+    | [ _; "sync"; "--check"; file ] -> sync ~check:true file
+    | [ _; "sync"; file ] -> sync ~check:false file
     | _ -> prerr_endline usage; exit 2
   with
   | Sys_error msg -> fail "%s" msg

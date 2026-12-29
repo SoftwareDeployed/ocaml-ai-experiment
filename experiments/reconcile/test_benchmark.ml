@@ -28,16 +28,38 @@ let change_plain r key x =
   change_pair r (set "plain" (set key x (get "plain" p)) p)
 
 let matching_starts () = with_temp (fun dir ->
-    let plain = Run.prepare (dir / "a") "plain" and enhanced = Run.prepare (dir / "b") "ocai" in
+    let plain, nothing = Run.prepare ~starter:documented (dir / "a") "plain" in
+    let enhanced, instructions = Run.prepare ~starter:documented (dir / "b") "ocai" in
     let names = List.map fst (J.to_assoc plain) in
     check (names = ["dune"; "dune-project"; "feed.ml"; "feed.mli"; "main.ml"; "money.ml"; "money.mli"]);
-    let starter = J.to_assoc enhanced |> List.filter (fun (key,_) ->
-        key <> "ocai" && not (String.starts_with ~prefix:".agents/" key)) in
-    check (plain = `Assoc starter);
+    let project = J.to_assoc enhanced |> List.filter (fun (key,_) ->
+        not (List.mem key ["ocai"; "AGENTS.md"] || String.starts_with ~prefix:".agents/" key)) in
+    check (plain = `Assoc project);
     List.iter (fun key -> check (get key enhanced <> `Null))
-      ["ocai"; ".agents/skills/ocai/SKILL.md"; ".agents/skills/ocai/bin/merlin_query.ml"];
+      ["ocai"; "AGENTS.md"; ".agents/skills/ocai/SKILL.md"; ".agents/skills/ocai/bin/merlin_query.ml"];
+    (* Only the enhanced arm gets the generated summary, and its own CLI is still unbuilt. *)
+    check (nothing = "" && instructions = read (dir / "b/AGENTS.md"));
+    List.iter (fun part -> check (contains instructions part))
+      ["BEGIN ocai sync"; "`./ocai lint` is clean"; "== feed.mli"; "val invoices : string -> invoice list";
+       "== main.ml"];
+    check (not (contains instructions "In_channel.with_open_bin"));
     List.iter (fun key -> check (not (Sys.file_exists (dir / key / "_build"))))
       ["a"; "b"; "b/.agents/skills/ocai"])
+
+(* The documented starter is the same task: only comments and the edge marker differ. *)
+let documented_starter () =
+  List.iter (fun name -> check (read (starter / name) = read (documented / name)))
+    ["dune"; "dune-project"; "main.ml"; "money.ml"];
+  let lines path = String.split_on_char '\n' (read path) in
+  (match lines (documented / "feed.ml") with
+   | _comment :: "[@@@ocai.edge]" :: "" :: rest -> check (rest = lines (starter / "feed.ml"))
+   | _ -> failwith "unexpected documented feed.ml");
+  check (files documented = files starter);
+  check (contains (cli ["lint"; documented]) "2 interfaces, no findings");
+  let report = cli ~status:1 ["lint"; starter] in
+  List.iter (fun part -> check (contains report part))
+    ["Feed.invoices has no documentation"; "Feed.payments has no documentation";
+     "Money.parse can raise"; "Feed uses In_channel.with_open_bin directly"]
 
 let answers () =
   check (Run.answer "```ocaml\nlet () = ()\n```" = "let () = ()\n");
@@ -94,7 +116,8 @@ let clean_pi_sessions () =
      corrupt assistant (change_message assistant "model" (`String "other"));
      corrupt settled (set "aborted" (`Bool true) settled); [h;system;user;assistant]];
   let trial : Run.trial = {command=[]; model=Some "demo/model"; timeout=1;
-                           sessions=Hashtbl.create 2; system=None} in
+                           sessions=Hashtbl.create 2; system=None;
+                           starter=documented; instructions=None} in
   let unpack events = Run.unpack trial ~project:"." ~request:"task" ~arm:"plain" (stream events) in
   ignore (unpack normal);
   let next key = [header key; with_sections (set key (`String "changed") sections); user; assistant; settled] in
@@ -112,15 +135,16 @@ let access_check () =
   let valid = events (brief @ [finish 1 false]) in
   let _, metadata = parse ~arm:"ocai" valid in
   check (get "calls" (`Assoc metadata) = `Int 1 && used valid = strings ["brief"]);
-  rejects (fun () -> parse valid);
-  (* Later lookups are optional and recorded. *)
+  (* The plain arm has no CLI, so any successful use of it is a mix-up. *)
+  rejects ~reason:"workflow not followed" (fun () -> parse valid);
+  (* The enhanced arm gets the summary in its request: no lookup is required,
+     and whatever it does look up is recorded. *)
+  check (used (events []) = strings [] && used (events (brief @ [finish 1 true])) = strings []);
   let more = [finish 1 false; call 2 "bash" "command" "./ocai show Feed.invoices,Money"; finish 2 false] in
   check (used (events (brief @ more)) = strings ["brief"; "show"]);
-  (* The earlier skill-first sequence no longer follows the instructions. *)
   let old = [call 1 "read" "path" ".agents/skills/ocai/SKILL.md"; finish 1 false;
              call 2 "bash" "command" "./ocai map && ./ocai show Feed,Money"; finish 2 false] in
-  List.iter (fun events -> rejects ~reason:"workflow not followed" (fun () -> parse ~arm:"ocai" events))
-    [events []; events (brief @ [finish 1 true]); events old];
+  check (used (events old) = strings ["map"; "show"; "skill"]);
   rejects ~reason:"unfinished tool call" (fun () -> parse ~arm:"ocai" (events brief))
 
 (* Archived runs are checked against the wording their agents received. *)
@@ -128,13 +152,22 @@ let instructions () =
   let hash ?ocai arm = request_for ?ocai (prompt ()) arm |> String.trim |> digest in
   check (hash "plain" = "4abfce3ba28bdb210207ff1b91b3fb1e6c4b727069c0131719e683006f275b30");
   check (hash ~ocai:skill_first "ocai" = "6670c6878fbdf919952d41ccd54c47fd42b37ff7db1633d9865e4796a58b624a");
-  check (hash "ocai" = hash ~ocai:brief_first "ocai" && hash "ocai" <> hash ~ocai:skill_first "ocai");
+  check (hash ~ocai:brief_first "ocai" = "ffaa3be24b6c2c2b176925cee1e6cba90a8f36b845c768856b2d9323f16e3ecd");
+  check (hash "ocai" = hash ~ocai:sheet_first "ocai");
   (* Both arms get the same task and protocol; only the final access line differs. *)
   let shared arm =
     let lines = String.split_on_char '\n' (request_for (prompt ()) arm) in
     List.filteri (fun i _ -> i < List.length lines - 2) lines in
   check (shared "plain" = shared "ocai" && List.length (shared "ocai") > 5);
-  check (contains brief_first "./ocai brief" && not (contains brief_first "SKILL.md"))
+  (* Generated project instructions go to the enhanced arm only, between the
+     task and the shared protocol. *)
+  let sheet = "<summary>\n" in
+  let request = request_for ~instructions:sheet (prompt ()) in
+  check (request "plain" = request_for (prompt ()) "plain");
+  let before = prompt () ^ "\nProject instructions (AGENTS.md, loaded automatically):\n" ^ sheet in
+  check (String.starts_with ~prefix:(before ^ "\nReturn only the complete main.ml") (request "ocai"));
+  check (String.ends_with ~suffix:(sheet_first ^ "\n") (request "ocai"));
+  check (not (contains sheet_first "brief" || contains sheet_first "SKILL.md"))
 
 let deadline () =
   let start = Process.now () in
@@ -185,7 +218,8 @@ let new_run () = with_temp (fun dir ->
     check (get "order" (first r) = strings arms && get "pi" r = `Null);
     ignore (cli ~status:1 args);
     check (contains (cli ["benchmark";"replay";out]) "1/1 comparable pairs");
-    rejects (fun () -> Run.create_output (starter / "do-not-create"));
+    List.iter (fun dir -> rejects (fun () -> Run.create_output (dir / "do-not-create")))
+      [starter; documented];
     ignore (cli ~status:2 ["benchmark";"run";"--out";dir / "invalid";"--timeout";"0";"--";"cat"]))
 
 let rejected_edits () = with_temp (fun dir ->
@@ -287,7 +321,8 @@ let replays () =
      "brief","1.1282x","2.76 s shorter"]
 
 let () =
-  let tests = ["matching starts", matching_starts; "answers", answers;
+  let tests = ["matching starts", matching_starts; "documented starter", documented_starter;
+               "answers", answers;
                "child isolation", child_isolation; "clean Pi sessions", clean_pi_sessions;
                "workflow checks", access_check; "archived instructions", instructions;
                "deadline and streams", deadline;

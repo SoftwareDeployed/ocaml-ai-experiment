@@ -182,10 +182,9 @@ let parse ~project ~request ~model ~arm ~sessions raw : string * (string * Yojso
   | Some id, Some context, Some answer when !settled && String.trim answer <> "" ->
       require (Hashtbl.to_seq_values calls |> Seq.for_all Option.is_none) "unfinished tool call";
       let used = List.sort_uniq String.compare !used in
-      (* The enhanced arm must have started from the one-call summary. Reading
-         the skill or further lookups are optional and recorded. *)
-      require ((arm = "plain" && used = []) || (arm = "ocai" && List.mem "brief" used))
-        "workflow not followed";
+      (* The enhanced arm receives the project summary in its request, so no
+         lookup is required of it. Any it makes are recorded. *)
+      require (arm = "ocai" || (arm = "plain" && used = [])) "workflow not followed";
       answer,
       [ "session_sha256", `String id; "request_sha256", `String (Common.digest expected);
         "system_sha256", `String context; "model", `String model;

@@ -80,6 +80,25 @@ done
 rm 'with hole.ml'
 ./ocai test
 ./ocai verify
+# The lint reads syntax only. The opt-in summary keeps local instructions, and
+# verify fails while it is stale.
+lint=$(./ocai lint lib) && { echo 'lint accepted an undocumented value' >&2; exit 1; }
+test "$lint" = 'lib/counter.mli:1: Counter.next has no documentation.'
+./ocai sync
+test "$(sed -n '1p' AGENTS.md)" = 'Local policy'
+grep -Fxq 'val next : int -> int' AGENTS.md
+grep -Fq '`./ocai lint` reports 1 finding' AGENTS.md
+./ocai verify
+printf '%s\n' '(** The successor. Never raises. *)' 'val next : int -> int' > lib/counter.mli
+if ./ocai verify 2>"$work/error"; then
+    echo 'verify accepted a stale summary' >&2; exit 1
+fi
+grep -Fq 'AGENTS.md is out of date; run ./ocai sync' "$work/error"
+./ocai sync
+./ocai verify
+grep -Fq '`./ocai lint` is clean' AGENTS.md
+test "$(grep -c 'BEGIN ocai sync' AGENTS.md)" = 1
+test "$(./ocai lint lib)" = 'ocai lint: 1 interface, no findings'
 "$repo/ocai" bootstrap "$app"
 
 # Refuse conflicts before installing anything; do not follow a shared skills link.
