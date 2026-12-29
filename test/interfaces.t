@@ -9,7 +9,8 @@ hidden directories, build output, installed packages, or symlink loops.
   $ ../bin/ocai.exe map src
   Foo (src/foo.mli)  type t  val make
   $ ../bin/ocai.exe show Foo.make src
-  val make : unit -> t
+  val make :
+    unit -> t
   $ ../bin/ocai.exe show Foo.t src
   type t
   $ ../bin/ocai.exe show Foo.private_function src
@@ -27,7 +28,8 @@ print partial results when a later query fails.
   (* Bar: src/bar.mli *)
   val size : int
   (* Foo.make: src/foo.mli *)
-  val make : unit -> t
+  val make :
+    unit -> t
   $ ../bin/ocai.exe show Bar,Foo.unknown src
   ocai: unknown symbol: Foo.unknown
   [1]

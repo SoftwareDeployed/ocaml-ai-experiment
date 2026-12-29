@@ -98,6 +98,12 @@ This is one task, one model and four pairs on a machine shared with other work. 
 
 The Resync branch moved on after the run. A review of the reference found that Dream's origin check refuses a sign-in from an https page when a proxy in front of the server ends TLS, and that Dream leaves `Secure` off the session cookie there, so the branch now carries its own origin check and marks the cookie itself. It also gained a browser client, `AuthClient`, tested in Node against a running server. None of this is in the task: the task, suites and [`reference.patch`](reference.patch) here are the ones the run used. The final branch still passes those suites.
 
+## Second run: declarations as written
+
+The call lists of the first run showed a defect in `show`. The agents with the CLI called it 13 times and cut its output down with `head`, `cut` or `grep` in 6 of them. It printed OCaml documentation comments as one-line attributes with escaped newlines: 3,582 bytes and a line of 1,162 characters for seven of Dream's session declarations. [`show` now prints declarations as written](../tooling.md#what-that-run-showed-about-show-and-the-lint), which is 3,097 bytes with no line over 148 characters for the same seven.
+
+The plan, written before the run: four more pairs on the same task and suites, from the commit that freezes that change, alternating which arm runs first, reported whatever the outcome.
+
 ## Reproduce
 
 You need a clone of Resync that has the base commit, its toolchain (OCaml 5.5.2, Dune, Reason, Melange and Node, here loaded by sourcing a script), its `node_modules` for the `tilia` package, and this repository's own OCaml 5.3 switch. The defaults at the top of each script are the paths used here; override them with `RESYNC`, `RESYNC_ENV`, `RESYNC_NODE_MODULES` and `OCAI_SWITCH_BIN`.

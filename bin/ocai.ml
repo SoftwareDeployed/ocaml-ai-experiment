@@ -13,12 +13,14 @@ then prints Dune files, interfaces and modules without an interface in full,
 up to 8000 bytes. What does not fit is summarized. Above 200 sources it prints
 directory totals, the libraries and preprocessors in use and interface symbols.
 map lists top-level declarations in interfaces under DIR (default: .).
-show prints a parsed interface or declaration group per query, e.g. Foo.t,Bar.
+show prints an interface, or the declarations a query names, as written with
+their documentation comments, e.g. Foo.t,Bar.
 For a module without an interface file it prints the signature the compiler
 inferred, from the last build of the project or from an installed library.
 lint reports public values without documentation, values that can raise without
-saying so, and modules behind an interface that use the file system, clock,
-randomness or standard streams directly. It reads syntax, one module at a time.
+saying so, undocumented types whose deriver adds public values, and modules
+behind an interface that use the file system, clock, randomness or standard
+streams directly. It reads syntax, one module at a time.
 sync writes the brief for the current directory into a generated block in FILE
 (default: AGENTS.md) and keeps the rest of the file. --check fails if it is stale.
 Module names come from filenames. Includes are not expanded or type-checked.|}
@@ -503,7 +505,7 @@ let lint_interface mli =
   in
   let causes = match implementation with Some s -> can_raise (bindings s) | None -> [] in
   let values =
-    List.filter_map (fun item ->
+    List.concat_map (fun item ->
         match item.psig_desc with
         | Psig_value v ->
             let id = v.pval_name.txt in
@@ -512,16 +514,37 @@ let lint_interface mli =
             let cause = String.concat ", " raises in
             (match doc v.pval_attributes with
              | None ->
-                 Some (mli, line, Printf.sprintf "%s.%s has no documentation%s." modname id
-                         (if raises = [] then ""
-                          else Printf.sprintf "; it can raise (%s)" cause))
+                 [ (mli, line, Printf.sprintf "%s.%s has no documentation%s." modname id
+                      (if raises = [] then ""
+                       else Printf.sprintf "; it can raise (%s)" cause)) ]
              | Some text
                when raises <> [] && find_sub "raise" (String.lowercase_ascii text) = None ->
-                 Some (mli, line, Printf.sprintf
-                         "%s.%s can raise (%s) but its documentation does not say so. \
-                          Return an option or result, or document it." modname id cause)
-             | Some _ -> None)
-        | _ -> None)
+                 [ (mli, line, Printf.sprintf
+                      "%s.%s can raise (%s) but its documentation does not say so. \
+                       Return an option or result, or document it." modname id cause) ]
+             | Some _ -> [])
+        | Psig_type (_, declarations) ->
+            (* A deriver adds public values that are written nowhere, so the
+               documentation of the type is the only place to describe them. *)
+            List.filter_map (fun (d : type_declaration) ->
+                match
+                  List.find_opt (fun a -> a.attr_name.txt = "deriving") d.ptype_attributes
+                with
+                | Some deriving when doc d.ptype_attributes = None ->
+                    let derivers =
+                      match deriving.attr_payload with
+                      | PStr [ { pstr_desc = Pstr_eval (e, _); _ } ] ->
+                          Format.asprintf "%a" Pprintast.expression e
+                      | _ -> "values"
+                    in
+                    Some (mli, d.ptype_loc.Location.loc_start.Lexing.pos_lnum,
+                          Printf.sprintf
+                            "%s.%s derives %s, which adds public values that are written \
+                             nowhere. Document the type, or write their signatures out."
+                            modname d.ptype_name.txt derivers)
+                | _ -> None)
+              declarations
+        | _ -> [])
       (parse mli)
   in
   let edge structure =
@@ -708,18 +731,40 @@ let select dir files query =
              its last build, so build the project first." name
       | paths -> fail "ambiguous module %s: %s" name (String.concat ", " paths))
 
-(* Reason is shown as written. refmt's item locations cover a declaration
-   together with its documentation comment and attributes. *)
+(* Declarations are shown as written, with their documentation comments.
+   refmt's item locations cover the comment. OCaml's do not: the parser
+   attaches a documentation comment as an attribute with a location of its
+   own, so an OCaml item is widened to every attribute under it. A comment
+   that belongs to two neighbours is printed once. *)
 let written path (signature : signature) =
   let lines =
     In_channel.with_open_bin path In_channel.input_all
     |> String.split_on_char '\n' |> Array.of_list
   in
-  List.concat_map (fun item ->
-      let first = max 1 item.psig_loc.Location.loc_start.Lexing.pos_lnum in
-      let last = min (Array.length lines) item.psig_loc.Location.loc_end.Lexing.pos_lnum in
-      if last < first then [] else Array.to_list (Array.sub lines (first - 1) (last - first + 1)))
-    signature
+  let range item =
+    let first = ref item.psig_loc.Location.loc_start.Lexing.pos_lnum in
+    let last = ref item.psig_loc.Location.loc_end.Lexing.pos_lnum in
+    if not (is_reason path) then (
+      let widen _ (attribute : attribute) =
+        let loc = attribute.attr_loc in
+        if (not loc.Location.loc_ghost) && loc.loc_start.pos_lnum > 0 then (
+          first := min !first loc.loc_start.pos_lnum;
+          last := max !last loc.loc_end.pos_lnum)
+      in
+      let iterator = { Ast_iterator.default_iterator with attribute = widen } in
+      iterator.signature_item iterator item);
+    (max 1 !first, min (Array.length lines) !last)
+  in
+  List.fold_left (fun merged item ->
+      match (range item, merged) with
+      | (first, last), _ when last < first -> merged
+      | (first, last), (start, stop) :: rest when first <= stop ->
+          (min start first, max stop last) :: rest
+      | next, _ -> next :: merged)
+    [] signature
+  |> List.rev
+  |> List.concat_map (fun (first, last) ->
+         Array.to_list (Array.sub lines (first - 1) (last - first + 1)))
   |> String.concat "\n"
 
 let show queries dir =
@@ -730,12 +775,9 @@ let show queries dir =
   List.map (select dir files) requests
   |> List.iter (function
        | query, Written (path, signature) ->
-           if is_reason path then (
-             if batch then Printf.printf "/* %s: %s */\n" query path;
-             print_endline (written path signature))
-           else (
-             if batch then Format.printf "(* %s: %s *)@." query path;
-             Format.printf "%a@." Pprintast.signature signature)
+           if batch then
+             Printf.printf (if is_reason path then "/* %s: %s */\n" else "(* %s: %s *)\n") query path;
+           print_endline (written path signature)
        | query, Inferred (path, items) ->
            (* Always say where this came from: it has no documentation and is
               only as current as the build. *)

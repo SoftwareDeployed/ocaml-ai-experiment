@@ -84,3 +84,12 @@ Marking a module as an edge does not excuse an undocumented failure.
   $ ../bin/ocai.exe lint app/lib
   app/lib/store.mli:20: Store.size can raise (failwith) but its documentation does not say so. Return an option or result, or document it.
   [1]
+
+A deriver in an interface adds public values that are written nowhere. The
+documentation of the type is the one place to describe them.
+
+  $ mkdir derive && echo '(library (name derive))' > derive/dune
+  $ printf '%s\n' 'type user = { id : string } [@@deriving json, show]' '' '(** A point. Its JSON is [[x, y]]. *)' 'type point = int * int [@@deriving json]' 'type plain = int' > derive/shape.mli
+  $ ../bin/ocai.exe lint derive
+  derive/shape.mli:1: Shape.user derives (json, show), which adds public values that are written nowhere. Document the type, or write their signatures out.
+  [1]

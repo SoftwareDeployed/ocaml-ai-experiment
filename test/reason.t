@@ -94,3 +94,10 @@ A file refmt cannot parse stops the command.
   ocai: app/js/Bad.rei: invalid Reason syntax
   $ ../bin/ocai.exe map app 2> /dev/null
   [1]
+
+A deriver on a Reason type is reported the same way.
+
+  $ rm app/js/Bad.rei
+  $ printf '%s\n' '[@deriving json]' 'type page = {title: string};' > app/js/Page.rei
+  $ ../bin/ocai.exe lint app | grep Page
+  app/js/Page.rei:2: Page.page derives json, which adds public values that are written nowhere. Document the type, or write their signatures out.

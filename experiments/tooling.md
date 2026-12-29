@@ -25,6 +25,16 @@ The agents now used the CLI as intended. Each opened with `brief` on the two dir
 
 The lint missed something here. Six agents declared the codecs by putting `[@deriving json]` on the types in the interface. The lint reads syntax before preprocessing, so values a deriver adds are invisible to it and their missing documentation went unreported.
 
+### What that run showed about `show` and the lint
+
+The four agents with the CLI called `show` 13 times and cut its output down with `head`, `cut` or `grep` in 6 of them. For seven of Dream's session declarations it printed 3,582 bytes in 21 lines, one of them 1,162 characters long. The OCaml printer turns a documentation comment into an `[@@ocaml.doc "..."]` attribute on one line with escaped newlines, and an agent that keeps the first 130 characters of each line throws most of it away.
+
+**Change:** `show` now prints OCaml declarations as written, as it already did for Reason. The parser attaches a documentation comment as an attribute with its own location, so each declaration is widened to cover the comments before, after and inside it, and a comment the parser gives to two neighbours is printed once. The same seven declarations take 3,097 bytes and no line is longer than 148 characters.
+
+The lint now reports a type in an interface that carries `[@@deriving ...]` and has no documentation. The values a deriver adds are written nowhere, so the type's comment is the one place to describe them. `dune test test` covers both in `written.t`, `lint.t` and `reason.t`.
+
+**Planned check:** four more pairs on the same task from the frozen change, alternating which arm runs first, reported whatever the outcome.
+
 ## Installing into a real project: newer compilers, Reason and a large tree
 
 The first run of the installed CLI in [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 409 sources, failed in three ways.
