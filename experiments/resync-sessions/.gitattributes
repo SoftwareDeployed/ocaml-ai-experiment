@@ -1,0 +1,5 @@
+# Saved requests, call lists and submissions are kept as they were.
+*.patch -whitespace
+request.md -whitespace
+calls.tsv -whitespace
+pilot/task.md -whitespace

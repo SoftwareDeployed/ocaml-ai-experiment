@@ -56,7 +56,7 @@ val next : int -> int'
 if ./ocai show Counters lib 2>"$work/error"; then
     echo 'Unexpected interface for an unwrapped library name' >&2; exit 1
 fi
-grep -Fxq 'ocai: unknown module: Counters' "$work/error"
+grep -Fq 'ocai: unknown module: Counters.' "$work/error"
 # Resolve the installed OCaml API, not one assumed from a newer release.
 grep -Fq '$(ocamlc -where)' "$skill"
 stdlib=$(ocamlc -where)

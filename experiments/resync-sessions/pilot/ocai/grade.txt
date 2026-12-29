@@ -1,0 +1,5 @@
+melange-library: builds
+acceptance: pass (10 tests run)
+existing-auth-tests: pass (6 tests run)
+existing-middleware-tests: pass (39 tests run)
+interface lint on the auth package: 16 findings

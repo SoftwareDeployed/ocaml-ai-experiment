@@ -1,5 +1,26 @@
 # Workflow improvements from real tasks
 
+## A feature in a real project: the summary named no convention, and most code had no interface
+
+The first paired trial in [Resync](https://github.com/SoftwareDeployed/resync) asked for sign-in sessions: JSON for the shared `Auth` module on both targets, two functions on the server builder and a new Dream library, with the interfaces given in the request. Both agents passed the hidden suite. The plain agent took 246 s and the agent with the CLI 307 s. That is one pair, so it says nothing reliable about speed, but the [traces](resync-sessions/README.md#pilot) show where the time went.
+
+- **94% of each run was the model working**: 230 s and 288 s, against 6 s and 7 s in tools. A turn cost 6 to 7 s, and there were 37 and 41 of them. On a task like this the CLI can only save time by removing turns.
+- **The agent with the CLI used it twice in 49 calls**: `./ocai help`, then `brief` on the package together with `show Server_builder`. After that it read the same files and searched the same installed sources as the plain agent. Each made 15 calls before its first edit.
+- **The generated summary in `AGENTS.md` was 3.8 KB of directory totals and the root Dune file.** It named no interface and nothing the project is built from.
+- **Only 19 of the 409 sources have an interface file**, and the JSON library both agents needed ships no `.mli`. `map` and `show` had nothing to say about either. The agents read implementations instead: Dream's session code, `StoreJson.re` and the sources of two JSON libraries.
+
+Writing the feature by hand first, I also designed its interface against the wrong convention: string codecs named `to_json` and `of_json`, in a project where those names mean `[@deriving json]` codecs on `Melange_json.t`. 32 Dune stanzas use that preprocessor on one target or the other. Nothing in the summary pointed to it, and the pilot ran on that first interface.
+
+**Change:** three additions, all for trees where interfaces are rare.
+
+- Above 200 sources `brief`, and so the `sync` block, prints the libraries and preprocessors named in the Dune files with the number of stanzas using each, then the interfaces by symbol within half the budget. Twin directories that give a module the same symbols share a line. The root Dune files are listed, no longer printed. For Resync this is 5.3 KB and begins `melange.js 34, server-reason-react.js 23, yojson 19, melange-json-native 17`.
+- `show` falls back to the compiled interface when a module has no interface file. It finds the `.cmi` in Dune's object directories after a build, or in an installed library's directory, reads it with the compiler's `Cmi_format` and prints it with the printer `ocamlc -i` uses. The output says it was inferred and names the file. In Resync the 44.7 KB `middleware.ml` shows as 7.5 KB and the 41 KB router as 13.7 KB, each in about 60 ms, and `./ocai show Melange_json "$(ocamlfind query melange-json-native)"` answers for the library without an `.mli`. A module built for two targets is ambiguous until the directory says which.
+- The `sync` block of a large tree says to run `brief` on the directory to change and `show` for modules that are only called.
+
+`dune test test` covers these in `brief.t`, `sync.t` and `inferred.t`. An inferred signature has no documentation and is as current as the last build.
+
+**Planned check:** four pairs from the frozen change, alternating which arm runs first, on the [second version of the task](resync-sessions/README.md#task), reported whatever the outcome.
+
 ## Installing into a real project: newer compilers, Reason and a large tree
 
 The first run of the installed CLI in [Resync](https://github.com/SoftwareDeployed/resync), a Reason and OCaml 5.5.2 monorepo of 409 sources, failed in three ways.

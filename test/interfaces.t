@@ -16,7 +16,7 @@ hidden directories, build output, installed packages, or symlink loops.
   ocai: unknown symbol: Foo.private_function
   [1]
   $ ../bin/ocai.exe show Bar src
-  ocai: unknown module: Bar
+  ocai: unknown module: Bar. A module without an interface file is shown from its last build, so build the project first.
   [1]
 
 Batch related queries in one process, preserving the requested order. Do not

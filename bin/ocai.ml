@@ -10,9 +10,12 @@ OCaml (.ml, .mli) and Reason (.re, .rei) sources are read alike. map, show and
 lint need refmt on PATH for Reason files.
 brief lists the Dune, OCaml and Reason sources under DIR (default: .) with sizes,
 then prints Dune files, interfaces and modules without an interface in full,
-up to 8000 bytes. What does not fit is summarized.
+up to 8000 bytes. What does not fit is summarized. Above 200 sources it prints
+directory totals, the libraries and preprocessors in use and interface symbols.
 map lists top-level declarations in interfaces under DIR (default: .).
 show prints a parsed interface or declaration group per query, e.g. Foo.t,Bar.
+For a module without an interface file it prints the signature the compiler
+inferred, from the last build of the project or from an installed library.
 lint reports public values without documentation, values that can raise without
 saying so, and modules behind an interface that use the file system, clock,
 randomness or standard streams directly. It reads syntax, one module at a time.
@@ -23,41 +26,65 @@ Module names come from filenames. Includes are not expanded or type-checked.|}
 let fail fmt =
   Printf.ksprintf (fun msg -> Printf.eprintf "ocai: %s\n%!" msg; exit 1) fmt
 
+(* The atoms and parentheses of a Dune file. A comment runs to the end of its
+   line, and a quoted name loses its quotes. A missing file has none. *)
+let dune_tokens path =
+  let text =
+    match In_channel.with_open_bin path In_channel.input_all with
+    | text -> text
+    | exception Sys_error _ -> ""
+  in
+  let atom = Buffer.create 16 and found = ref [] in
+  let comment = ref false and quoted = ref false in
+  let flush () =
+    if Buffer.length atom > 0 then (
+      found := Buffer.contents atom :: !found;
+      Buffer.clear atom)
+  in
+  String.iter (fun c ->
+      if !comment then (if c = '\n' then comment := false)
+      else if !quoted then (
+        if c = '"' then (quoted := false; flush ()) else Buffer.add_char atom c)
+      else
+        match c with
+        | ';' -> flush (); comment := true
+        | '"' -> flush (); quoted := true
+        | '(' | ')' -> flush (); found := String.make 1 c :: !found
+        | ' ' | '\t' | '\n' | '\r' -> flush ()
+        | c -> Buffer.add_char atom c)
+    text;
+  flush ();
+  List.rev !found
+
+(* The names in one field of the given Dune files, such as libraries or pps,
+   with the number of fields that name each, most used first. Flags, variables
+   and nested forms are left out. *)
+let dune_uses field paths =
+  let counts = Hashtbl.create 64 in
+  let rec scan = function
+    | "(" :: name :: rest when name = field -> args 0 rest
+    | _ :: rest -> scan rest
+    | [] -> ()
+  and args depth = function
+    | "(" :: rest -> args (depth + 1) rest
+    | ")" :: rest -> if depth = 0 then scan rest else args (depth - 1) rest
+    | name :: rest ->
+        if depth = 0 && not (List.mem name.[0] [ '-'; ':'; '%' ]) then
+          Hashtbl.replace counts name
+            (1 + Option.value ~default:0 (Hashtbl.find_opt counts name));
+        args depth rest
+    | [] -> ()
+  in
+  List.iter (fun path -> scan (dune_tokens path)) paths;
+  Hashtbl.fold (fun name uses rest -> (name, uses) :: rest) counts []
+  |> List.sort (fun (a, n) (b, m) -> if n <> m then compare m n else compare a b)
+
 (* Subdirectories that Dune itself ignores from [dir]: those left out by a
    (dirs ...) stanza and those named in (data_only_dirs ...) or
    (vendored_dirs ...). Plain names, :standard and \ are understood. Any other
    form keeps every directory. *)
 let dune_skips dir =
-  let text =
-    match In_channel.with_open_bin (Filename.concat dir "dune") In_channel.input_all with
-    | text -> text
-    | exception Sys_error _ -> ""
-  in
-  (* Atoms and parentheses. A comment runs to the end of its line, and a
-     quoted name loses its quotes. *)
-  let tokens =
-    let atom = Buffer.create 16 and found = ref [] in
-    let comment = ref false and quoted = ref false in
-    let flush () =
-      if Buffer.length atom > 0 then (
-        found := Buffer.contents atom :: !found;
-        Buffer.clear atom)
-    in
-    String.iter (fun c ->
-        if !comment then (if c = '\n' then comment := false)
-        else if !quoted then (
-          if c = '"' then (quoted := false; flush ()) else Buffer.add_char atom c)
-        else
-          match c with
-          | ';' -> flush (); comment := true
-          | '"' -> flush (); quoted := true
-          | '(' | ')' -> flush (); found := String.make 1 c :: !found
-          | ' ' | '\t' | '\n' | '\r' -> flush ()
-          | c -> Buffer.add_char atom c)
-      text;
-    flush ();
-    List.rev !found
-  in
+  let tokens = dune_tokens (Filename.concat dir "dune") in
   let rec scan depth acc = function
     | "(" :: (("dirs" | "data_only_dirs" | "vendored_dirs") as kind) :: rest when depth = 0 ->
         let rec names taken = function
@@ -208,7 +235,8 @@ let summary (name, path) =
 let map dir = interfaces dir |> List.map summary |> List.iter print_endline
 
 (* Orientation in one call: what exists, how it builds and the public contract.
-   Implementations behind an interface are listed, never printed. *)
+   Implementations behind an interface are listed, never printed. The result
+   says whether the tree was too large to print in full. *)
 let budget = 8000
 
 let brief_text dir =
@@ -237,8 +265,8 @@ let brief_text dir =
   in
   Buffer.add_string out "Sources in bytes (hidden and build directories skipped):\n";
   if List.length sources > 200 then (
-    (* A large tree: totals two levels down and this directory's own build
-       files. The caller narrows from there. *)
+    (* A large tree: totals two levels down, what it is built from and its
+       interfaces by symbol. The caller narrows from there. *)
     let group path =
       let folder = Filename.dirname path and prefix = String.length dir + 1 in
       if String.length folder <= prefix then dir
@@ -260,17 +288,67 @@ let brief_text dir =
     |> List.iter (fun (key, (files, bytes)) ->
            Printf.bprintf out "  %s/  %d file%s, %d bytes\n" (label key) files
              (if files = 1 then "" else "s") bytes);
+    let paths keep = List.filter_map (fun (path, _) -> if keep path then Some path else None) sources in
+    let interfaces = paths is_interface in
     Printf.bprintf out
-      "%d sources, %d of them interfaces: too many to print. Below are this \
-       directory's own Dune files. Run ./ocai brief DIR on a directory above, or \
-       ./ocai map DIR for interface symbols.\n"
-      (List.length sources)
-      (List.length (List.filter (fun (path, _) -> is_interface path) sources));
-    List.iter (fun (path, size) ->
-        if Filename.dirname path = dir && rank path = Some 0 && size > 0 && size <= budget
-        then print path)
-      sources;
-    Buffer.contents out)
+      "%d sources, %d of them interfaces: too many to print. Run ./ocai brief DIR on \
+       the directory you will change.\n"
+      (List.length sources) (List.length interfaces);
+    (* What the tree is built from, so new code follows it. *)
+    let dunes = paths (fun path -> Filename.basename path = "dune") in
+    let vocabulary title field =
+      let uses = dune_uses field dunes in
+      let shown = List.filteri (fun i _ -> i < 24) uses in
+      if uses <> [] then
+        Printf.bprintf out "%s: %s%s\n" title
+          (String.concat ", " (List.map (fun (name, n) -> Printf.sprintf "%s %d" name n) shown))
+          (match List.length uses - List.length shown with
+           | 0 -> ""
+           | more -> Printf.sprintf ", %d more" more)
+    in
+    vocabulary "Libraries, with the number of Dune stanzas using each" "libraries";
+    vocabulary "Preprocessors" "pps";
+    (* The contracts, by symbol, while half the budget lasts. Twin directories
+       that give one module the same symbols share a line. *)
+    let symbols path =
+      String.concat ""
+        (List.map (fun (kind, id) -> Printf.sprintf "  %s %s" kind id)
+           (List.concat_map names (parse path)))
+    in
+    let line (name, found, symbols) =
+      Printf.bprintf out "  %s (%s)%s\n" name (String.concat ", " (List.rev found)) symbols
+    in
+    if interfaces <> [] then
+      Buffer.add_string out "Interfaces (./ocai show MODULE DIR prints one in full):\n";
+    let pending, hidden, _ =
+      List.sort compare (List.map (fun path -> (module_name path, label path)) interfaces)
+      |> List.fold_left (fun (pending, hidden, left) (name, path) ->
+             if left <= 0 then (pending, hidden + 1, left)
+             else
+               let symbols = symbols path in
+               match pending with
+               | Some (twin, found, same) when twin = name && same = symbols ->
+                   (Some (twin, path :: found, same), hidden, left - String.length path)
+               | _ ->
+                   Option.iter line pending;
+                   let cost = String.length name + String.length path + String.length symbols in
+                   if cost > left then (None, hidden + 1, 0)
+                   else (Some (name, [ path ], symbols), hidden, left - cost))
+           (None, 0, budget / 2)
+    in
+    Option.iter line pending;
+    if hidden > 0 then
+      Printf.bprintf out "  %d more interface%s (./ocai map DIR)\n" hidden
+        (if hidden = 1 then "" else "s");
+    (match
+       List.filter (fun (path, _) -> Filename.dirname path = dir && rank path = Some 0) sources
+     with
+     | [] -> ()
+     | own ->
+         Printf.bprintf out "Build files here:%s\n"
+           (String.concat ""
+              (List.map (fun (path, size) -> Printf.sprintf "  %s %d" (label path) size) own)));
+    (true, Buffer.contents out))
   else (
   List.sort_uniq compare (List.map (fun (path, _) -> Filename.dirname path) sources)
   |> List.iter (fun folder ->
@@ -315,10 +393,10 @@ let brief_text dir =
     let count n what = Printf.sprintf "%d %s%s" n what (if n = 1 then "" else "s") in
     if hidden > 0 then Printf.bprintf out "  %s (./ocai map DIR)\n" (count hidden "more interface");
     if others > 0 then Printf.bprintf out "  %s\n" (count others "other file"));
-  Buffer.contents out)
+  (false, Buffer.contents out))
 
 (* Nothing is printed if an interface cannot be parsed. *)
-let brief dir = print_string (brief_text dir)
+let brief dir = print_string (snd (brief_text dir))
 
 (* Is each interface sufficient on its own? A reader who trusts it should not
    need the implementation: public values are documented, a value that can
@@ -497,13 +575,25 @@ let sync ~check file =
           "`./ocai lint` reports %d finding%s: where an interface is silent, check the \
            implementation." n (if n = 1 then "" else "s")
   in
+  let large, summary = brief_text "." in
+  let lead =
+    if large then
+      "Directory totals, the libraries in use and interface symbols from `./ocai \
+       brief`. The tree is too large to print in full. Before changing code, run \
+       `./ocai brief DIR` on the directory you will work in. For a module you call \
+       but will not change, run `./ocai show Module DIR`: it prints the interface, \
+       or the signature the compiler inferred at the last build when there is no \
+       interface file. The same works for an installed library with `./ocai show \
+       Module \"$(ocamlfind query LIBRARY)\"`. "
+    else
+      "Current sources, build files and interfaces from `./ocai brief`. Work from \
+       these interfaces and run `./ocai show Module.symbol` for a declaration that \
+       is not shown. "
+  in
   let block =
     String.concat "\n"
-      [ begin_mark; "## Project summary"; "";
-        "Current sources, build files and interfaces from `./ocai brief`. Work from \
-         these interfaces and run `./ocai show Module.symbol` for a declaration that \
-         is not shown. " ^ status;
-        ""; "````text"; brief_text "." ^ "````"; end_mark; "" ]
+      [ begin_mark; "## Project summary"; ""; lead ^ status;
+        ""; "````text"; summary ^ "````"; end_mark; "" ]
   in
   let current =
     if Sys.file_exists file then In_channel.with_open_bin file In_channel.input_all else ""
@@ -527,7 +617,59 @@ let sync ~check file =
        else "is out of date")
   else Out_channel.with_open_bin file (fun out -> output_string out updated)
 
-let select files query =
+(* A module without an interface file still has the interface the compiler
+   inferred. The compiled interfaces of [name] for [dir]: in Dune's build
+   directory when [dir] is inside the workspace, and in [dir] itself for an
+   installed library. The builds of one library for several modes count once. *)
+let compiled dir name =
+  let wanted file =
+    Filename.check_suffix file ".cmi"
+    &&
+    let base = Filename.chop_suffix file ".cmi" in
+    String.capitalize_ascii base = name || String.ends_with ~suffix:("__" ^ name) base
+  in
+  let rec walk ~hidden dir acc =
+    match Sys.readdir dir with
+    | exception Sys_error _ -> acc
+    | entries ->
+        Array.fold_left (fun acc entry ->
+            let path = Filename.concat dir entry in
+            match Unix.lstat path with
+            | { Unix.st_kind = Unix.S_DIR; _ } ->
+                if (not hidden)
+                   && (String.starts_with ~prefix:"." entry
+                       || List.mem entry [ "_build"; "_opam"; "node_modules" ])
+                then acc
+                else walk ~hidden path acc
+            | { Unix.st_kind = Unix.S_REG; _ } when wanted entry -> path :: acc
+            | _ -> acc
+            | exception Unix.Unix_error _ -> acc)
+          acc entries
+  in
+  let built = Filename.concat "_build/default" dir in
+  let found =
+    (if Filename.is_relative dir && Sys.file_exists built then walk ~hidden:true built [] else [])
+    @ walk ~hidden:false dir []
+  in
+  let library path =
+    let mode = Filename.dirname path in
+    let objects = Filename.dirname mode in
+    if List.mem (Filename.basename mode) [ "byte"; "native"; "melange" ]
+       && String.ends_with ~suffix:"objs" (Filename.basename objects)
+    then objects
+    else path
+  in
+  List.fold_left (fun kept path ->
+      if List.exists (fun other -> library other = library path) kept then kept
+      else path :: kept)
+    [] (List.sort compare found)
+  |> List.rev
+
+type selected =
+  | Written of string * signature  (* an interface file *)
+  | Inferred of string * Types.signature  (* a compiled interface *)
+
+let select dir files query =
   let name, symbol =
     match String.split_on_char '.' query with
     | [ name ] when name <> "" -> (name, None)
@@ -535,22 +677,36 @@ let select files query =
     | _ -> fail "expected MODULE[.symbol], got %S" query
   in
   let name = String.capitalize_ascii name in
+  let pick all matches =
+    match symbol with
+    | None -> all
+    | Some id ->
+        let items = List.filter (matches id) all in
+        if items = [] then fail "unknown symbol: %s" query;
+        items
+  in
   match List.filter (fun (m, _) -> m = name) files with
-  | [] -> fail "unknown module: %s" name
   | [ (_, path) ] ->
-      let signature = parse path in
-      let selected =
-        match symbol with
-        | None -> signature
-        | Some id ->
-            let matches item = List.exists (fun (_, n) -> n = id) (names item) in
-            let items = List.filter matches signature in
-            if items = [] then fail "unknown symbol: %s" query;
-            items
-      in
-      (query, path, selected)
-  | paths ->
+      let matches id item = List.exists (fun (_, n) -> n = id) (names item) in
+      (query, Written (path, pick (parse path) matches))
+  | _ :: _ as paths ->
       fail "ambiguous module %s: %s" name (String.concat ", " (List.map snd paths))
+  | [] -> (
+      match compiled dir name with
+      | [ path ] ->
+          let all =
+            match Cmi_format.read_cmi path with
+            | cmi -> cmi.Cmi_format.cmi_sign
+            | exception Cmi_format.Error _ ->
+                fail "%s cannot be read by this compiler; rebuild the project" path
+          in
+          let matches id item = Ident.name (Types.signature_item_id item) = id in
+          (query, Inferred (path, pick all matches))
+      | [] ->
+          fail
+            "unknown module: %s. A module without an interface file is shown from \
+             its last build, so build the project first." name
+      | paths -> fail "ambiguous module %s: %s" name (String.concat ", " paths))
 
 (* Reason is shown as written. refmt's item locations cover a declaration
    together with its documentation comment and attributes. *)
@@ -571,14 +727,20 @@ let show queries dir =
   let requests = String.split_on_char ',' queries in
   let batch = List.length requests > 1 in
   (* Resolve everything before printing, so a bad query cannot look complete. *)
-  List.map (select files) requests
-  |> List.iter (fun (query, path, signature) ->
-         if is_reason path then (
-           if batch then Printf.printf "/* %s: %s */\n" query path;
-           print_endline (written path signature))
-         else (
-           if batch then Format.printf "(* %s: %s *)@." query path;
-           Format.printf "%a@." Pprintast.signature signature))
+  List.map (select dir files) requests
+  |> List.iter (function
+       | query, Written (path, signature) ->
+           if is_reason path then (
+             if batch then Printf.printf "/* %s: %s */\n" query path;
+             print_endline (written path signature))
+           else (
+             if batch then Format.printf "(* %s: %s *)@." query path;
+             Format.printf "%a@." Pprintast.signature signature)
+       | query, Inferred (path, items) ->
+           (* Always say where this came from: it has no documentation and is
+              only as current as the build. *)
+           Format.printf "(* %s: no interface file. Inferred by the compiler, %s *)@." query path;
+           Format.printf "%a@." (Printtyp.printed_signature path) items)
 
 let () =
   try

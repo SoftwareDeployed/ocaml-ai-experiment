@@ -1,0 +1,7 @@
+(melange.emit
+ (target dist)
+ (modules AuthCodecTest)
+ (module_systems (esm "mjs"))
+ (libraries melange-json melange.js universal_reason_react_auth_js)
+ (preprocess
+  (pps melange.ppx melange-json.ppx)))

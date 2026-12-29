@@ -12,7 +12,8 @@ usage() {
         '  benchmark test            Run offline benchmark regressions' \
         '  brief [DIR]               Print sources, Dune files and interfaces in one call' \
         '  map [DIR]                 List public symbols declared in .mli files' \
-        '  show QUERY[,QUERY...] [DIR]  Show modules or Module.symbol declarations' \
+        '  show QUERY[,QUERY...] [DIR]  Show modules or Module.symbol declarations;' \
+        '                            without an interface file, the inferred signature' \
         '  lint [DIR]                Check interfaces are documented and say how they fail' \
         '  sync [--check] [FILE]     Write the brief into AGENTS.md, or check it is current' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
