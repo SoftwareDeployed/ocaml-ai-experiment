@@ -15,6 +15,10 @@ for pair in "$run"/pair*; do
     # Counted from the full commands in the raw events, not the shortened list.
     use=$(jq -c -s -f "$here/cli-use.jq" "$d/events.jsonl")
     activity=$(jq -c -s -f "$here/activity.jq" "$d/events.jsonl")
+    written=$(jq -c -s -f "$here/written.jq" "$d/events.jsonl")
+    # Lines the submission adds to test sources.
+    test_lines=$(awk '/^diff --git / { test = ($0 ~ /\/test[^\/]*\/|_test\.|Test\./) && ($0 !~ /\/dune$/) }
+                      test && /^\+/ && !/^\+\+\+/ { n++ } END { print n + 0 }' "$d/agent.patch")
     inferred=$(jq -r 'select(.type == "tool_execution_end") | .result.content[]? | select(.type == "text") | .text' "$d/events.jsonl" \
       | grep -c 'no interface file. Inferred by the compiler' || true)
     jq -c --arg pair "$(basename "$pair")" --arg arm "$arm" --arg wall "$wall" \
@@ -23,7 +27,8 @@ for pair in "$run"/pair*; do
       --arg calls "$(printf '%s\n' "$calls" | grep -c . || true)" \
       --arg before "$(printf '%s\n' "$calls" | awk -F'\t' '{n++; split($3, w, " ")} (w[1] == "edit" || w[1] == "write") && !f {f = 1; print n - 1}')" \
       --arg first "$(printf '%s\n' "$calls" | awk -F'\t' '{split($3, w, " ")} (w[1] == "edit" || w[1] == "write") && !f {f = 1; print $1}')" \
-      --argjson use "$use" --argjson activity "$activity" --arg inferred "$inferred" \
+      --argjson use "$use" --argjson activity "$activity" --argjson written "$written" \
+      --arg inferred "$inferred" --arg test_lines "$test_lines" \
       --arg read "$(jq -s '[ .[] | select(.type == "message_end" and .role == "toolResult") | .parts[]? | select(startswith("text ")) | capture("text (?<n>[0-9]+) chars").n | tonumber ] | add // 0' "$d/summary.jsonl")" \
       --arg lint "$(grep -oE 'auth package: [0-9]+' "$d/grade.txt" | grep -oE '[0-9]+$')" \
       '{pair: $pair, arm: $arm, start: ($start | tonumber), seconds: ($wall | tonumber | . * 10 | round / 10),
@@ -31,7 +36,8 @@ for pair in "$run"/pair*; do
         calls_before_first_edit: ($before | tonumber? // null), first_edit_s: ($first | tonumber? // null),
         output_tokens, lint_findings: ($lint | tonumber)}
        + $use + {inferred_signatures_shown: ($inferred | tonumber),
-                 tool_output_chars: ($read | tonumber), activity: $activity}' "$d/phases.json"
+                 tool_output_chars: ($read | tonumber), activity: $activity,
+                 test_lines_added: ($test_lines | tonumber)} + $written' "$d/phases.json"
   done
 done | jq -s '
   def median: sort | if length == 0 then null
@@ -73,5 +79,17 @@ done | jq -s '
                                                ocai: ([ $ok[].ocai.activity[$k].seconds ] | median | r(10)) } })
            | from_entries),
         median_tool_s: { plain: ([ $ok[].plain.tool_s ] | median | r(10)), ocai: ([ $ok[].ocai.tool_s ] | median | r(10)) },
+        median_seconds_written:
+          ([ "interfaces", "implementations", "tests", "build_files" ]
+           | map(. as $k | { key: $k, value: { plain: ([ $ok[].plain.written[$k].seconds ] | median | r(10)),
+                                               ocai: ([ $ok[].ocai.written[$k].seconds ] | median | r(10)) } })
+           | from_entries),
+        median_given_in_the_request:
+          { seconds: ([ $ok[] | .plain.given_in_the_request.seconds, .ocai.given_in_the_request.seconds ] | median | r(10)),
+            tokens: ([ $ok[] | .plain.given_in_the_request.tokens, .ocai.given_in_the_request.tokens ] | median) },
+        median_test_lines_added: { plain: ([ $ok[].plain.test_lines_added ] | median), ocai: ([ $ok[].ocai.test_lines_added ] | median) },
+        sessions_with_a_build_failing_on_a_converter:
+          { plain: ([ $ok[] | select(.plain.builds_failing_on_a_converter > 0) ] | length),
+            ocai: ([ $ok[] | select(.ocai.builds_failing_on_a_converter > 0) ] | length) },
         show_commands: ([ $ok[].ocai.show_commands ] | add),
         show_cut_down: ([ $ok[].ocai.show_cut_down ] | add) } }'

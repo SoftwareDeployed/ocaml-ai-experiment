@@ -164,6 +164,14 @@ Each session can be split by what the model was producing at each moment. [`acti
 
 A much larger gain on a task like this has to come from the writing share: less code to write, through a library or a generator that does more per call, or a model that writes faster. On the [invoice task](../tooling.md#invoice-reconciliation-a-library-pays-only-when-the-agent-need-not-look-it-up) two helper modules cut writing time by 28%.
 
+## Third run: what the project's derivers need
+
+The first two runs were read for what the agents looked up. Read for what they wrote and built, they show one build error in 14 of the 16 sessions: `Unbound value string_of_json`, in both `Auth` files, right after the agent put `[@deriving json]` on a record. Six of the eight plain sessions hit it and all eight with the CLI. Each agent then looked up how the project uses the deriver, added `open Melange_json.Primitives` to both files and built again.
+
+The task says to follow the project's `[@deriving json]` conventions, and the generated summary named the preprocessor. Neither says that a file which derives has to open the primitives. [`brief` now does](../tooling.md#the-same-build-error-in-14-of-16-sessions): for Resync its summary gains the line `Derivers in use: json in 10 files, 9 of which open Melange_json.Primitives; jsConverter in 1 file. A file that derives usually needs the same open.`
+
+The plan, written before the run: four more pairs on the same task and suites, from the commit that freezes that change, alternating which arm runs first, reported whatever the outcome. Besides the times, the run counts the sessions of each arm in which a build fails on an unbound converter. The CLI of this run also has the `show` changes made after the second run, so the two cannot be told apart, and the change was designed from traces of this same task.
+
 ## Reproduce
 
 You need a clone of Resync that has the base commit, its toolchain (OCaml 5.5.2, Dune, Reason, Melange and Node, here loaded by sourcing a script), its `node_modules` for the `tilia` package, and this repository's own OCaml 5.3 switch. The defaults at the top of each script are the paths used here; override them with `RESYNC`, `RESYNC_ENV`, `RESYNC_NODE_MODULES` and `OCAI_SWITCH_BIN`.

@@ -39,7 +39,31 @@
             "seconds": 10.3,
             "tokens": 240
           }
-        }
+        },
+        "test_lines_added": 153,
+        "written": {
+          "interfaces": {
+            "seconds": 29.4,
+            "tokens": 1314
+          },
+          "implementations": {
+            "seconds": 35.9,
+            "tokens": 1635
+          },
+          "tests": {
+            "seconds": 33.7,
+            "tokens": 1515
+          },
+          "build_files": {
+            "seconds": 16.5,
+            "tokens": 461
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 25.7,
+          "tokens": 1159
+        },
+        "builds_failing_on_a_converter": 1
       },
       "ocai": {
         "seconds": 215.7,
@@ -81,7 +105,31 @@
             "seconds": 13.9,
             "tokens": 281
           }
-        }
+        },
+        "test_lines_added": 184,
+        "written": {
+          "interfaces": {
+            "seconds": 29.4,
+            "tokens": 1371
+          },
+          "implementations": {
+            "seconds": 33.4,
+            "tokens": 1532
+          },
+          "tests": {
+            "seconds": 32,
+            "tokens": 1458
+          },
+          "build_files": {
+            "seconds": 16.3,
+            "tokens": 473
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 26,
+          "tokens": 1219
+        },
+        "builds_failing_on_a_converter": 1
       },
       "saved_s": 18.2,
       "speedup": 1.084
@@ -125,7 +173,31 @@
             "seconds": 9.9,
             "tokens": 237
           }
-        }
+        },
+        "test_lines_added": 108,
+        "written": {
+          "interfaces": {
+            "seconds": 28.4,
+            "tokens": 1346
+          },
+          "implementations": {
+            "seconds": 34.4,
+            "tokens": 1592
+          },
+          "tests": {
+            "seconds": 35.4,
+            "tokens": 1647
+          },
+          "build_files": {
+            "seconds": 11.2,
+            "tokens": 442
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 24.5,
+          "tokens": 1174
+        },
+        "builds_failing_on_a_converter": 1
       },
       "ocai": {
         "seconds": 212.2,
@@ -167,7 +239,31 @@
             "seconds": 12.8,
             "tokens": 282
           }
-        }
+        },
+        "test_lines_added": 98,
+        "written": {
+          "interfaces": {
+            "seconds": 30.7,
+            "tokens": 1411
+          },
+          "implementations": {
+            "seconds": 33.6,
+            "tokens": 1548
+          },
+          "tests": {
+            "seconds": 30.1,
+            "tokens": 1325
+          },
+          "build_files": {
+            "seconds": 14.1,
+            "tokens": 454
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 26.9,
+          "tokens": 1232
+        },
+        "builds_failing_on_a_converter": 1
       },
       "saved_s": 17,
       "speedup": 1.08
@@ -211,7 +307,31 @@
             "seconds": 15.5,
             "tokens": 273
           }
-        }
+        },
+        "test_lines_added": 100,
+        "written": {
+          "interfaces": {
+            "seconds": 35.9,
+            "tokens": 1379
+          },
+          "implementations": {
+            "seconds": 40.9,
+            "tokens": 1629
+          },
+          "tests": {
+            "seconds": 27.6,
+            "tokens": 1130
+          },
+          "build_files": {
+            "seconds": 18.5,
+            "tokens": 453
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 29.2,
+          "tokens": 1217
+        },
+        "builds_failing_on_a_converter": 1
       },
       "ocai": {
         "seconds": 182.7,
@@ -253,7 +373,31 @@
             "seconds": 13.4,
             "tokens": 236
           }
-        }
+        },
+        "test_lines_added": 48,
+        "written": {
+          "interfaces": {
+            "seconds": 29.6,
+            "tokens": 1374
+          },
+          "implementations": {
+            "seconds": 35.8,
+            "tokens": 1618
+          },
+          "tests": {
+            "seconds": 14.4,
+            "tokens": 654
+          },
+          "build_files": {
+            "seconds": 17.2,
+            "tokens": 458
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 25.9,
+          "tokens": 1221
+        },
+        "builds_failing_on_a_converter": 1
       },
       "saved_s": 70.9,
       "speedup": 1.388
@@ -297,7 +441,31 @@
             "seconds": 13.5,
             "tokens": 285
           }
-        }
+        },
+        "test_lines_added": 102,
+        "written": {
+          "interfaces": {
+            "seconds": 28.2,
+            "tokens": 1305
+          },
+          "implementations": {
+            "seconds": 36,
+            "tokens": 1654
+          },
+          "tests": {
+            "seconds": 35.4,
+            "tokens": 1277
+          },
+          "build_files": {
+            "seconds": 15.5,
+            "tokens": 473
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 24.6,
+          "tokens": 1149
+        },
+        "builds_failing_on_a_converter": 0
       },
       "ocai": {
         "seconds": 193.9,
@@ -339,7 +507,31 @@
             "seconds": 12.6,
             "tokens": 214
           }
-        }
+        },
+        "test_lines_added": 58,
+        "written": {
+          "interfaces": {
+            "seconds": 32.4,
+            "tokens": 1455
+          },
+          "implementations": {
+            "seconds": 34.9,
+            "tokens": 1572
+          },
+          "tests": {
+            "seconds": 18,
+            "tokens": 800
+          },
+          "build_files": {
+            "seconds": 11.6,
+            "tokens": 464
+          }
+        },
+        "given_in_the_request": {
+          "seconds": 27.9,
+          "tokens": 1250
+        },
+        "builds_failing_on_a_converter": 1
       },
       "saved_s": 27.2,
       "speedup": 1.14
@@ -399,6 +591,36 @@
     "median_tool_s": {
       "plain": 5.8,
       "ocai": 5.4
+    },
+    "median_seconds_written": {
+      "interfaces": {
+        "plain": 28.9,
+        "ocai": 30.2
+      },
+      "implementations": {
+        "plain": 36,
+        "ocai": 34.3
+      },
+      "tests": {
+        "plain": 34.6,
+        "ocai": 24.1
+      },
+      "build_files": {
+        "plain": 16,
+        "ocai": 15.2
+      }
+    },
+    "median_given_in_the_request": {
+      "seconds": 26,
+      "tokens": 1218
+    },
+    "median_test_lines_added": {
+      "plain": 105,
+      "ocai": 78
+    },
+    "sessions_with_a_build_failing_on_a_converter": {
+      "plain": 3,
+      "ocai": 4
     },
     "show_commands": 34,
     "show_cut_down": 26

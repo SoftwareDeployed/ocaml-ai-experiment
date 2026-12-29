@@ -59,6 +59,18 @@ Two sources shaped the first point. [Anthropic's notes on writing tools for agen
 
 **Not measured.** These change what happens after a wrong guess, which cost one extra call in about half the sessions. On this task that is a few seconds, and four pairs cannot resolve a difference that small.
 
+### The same build error in 14 of 16 sessions
+
+Reading the 16 sessions of the two runs for what the agents wrote, not what they read, showed one build error in 14 of them: `Unbound value string_of_json`, in both `Auth` files, right after the agent put `[@deriving json]` on a record. Six of the eight plain agents hit it and all eight with the CLI. Each then looked the convention up, with `rg 'open Melange_json'` or by reading a demo's model, added `open Melange_json.Primitives` to both files and built again: a failed build, a lookup and two edits.
+
+The summary named `melange-json.ppx` among the preprocessors. It did not say how the project uses it. That is the same gap as the [pilot's](#a-feature-in-a-real-project-the-summary-named-no-convention-and-most-code-had-no-interface), one step further in.
+
+This is not peculiar to one library. A deriver calls converters for the primitive types and expects them in scope. [melange-json](https://ocaml.org/p/melange-json-native/2.0.0/doc/README.html) asks for `open Melange_json.Primitives`, and [ppx_yojson_conv](https://github.com/janestreet/ppx_yojson_conv) for `open Ppx_yojson_conv_lib.Yojson_conv.Primitives`, as the [OCaml cookbook](https://ocaml.org/cookbook/deserialise-from-json/ppx_yojson_conv) shows.
+
+**Change:** `brief`, and so the `sync` block, names the derivers the sources use, the number of files using each and what at least half of those files open. For Resync the line is `Derivers in use: json in 10 files, 9 of which open Melange_json.Primitives; jsConverter in 1 file. A file that derives usually needs the same open.` It is counted from the text of every source, so a deriver named in a comment counts too; the whole brief of Resync's 392 sources still takes 130 ms. `dune test test` covers it in `derivers.t`.
+
+**Planned check:** four pairs on the same task from the frozen change, alternating which arm runs first, reported whatever the outcome. The sharper measure is not the time but the error: how many sessions of each arm still fail a build on an unbound converter. The run also carries the `show` changes above, which cannot be separated from it, and the design comes from traces of this same task.
+
 ### What the author's own checks missed
 
 Before the pull request I had reviewed the feature myself and made 25 hand-made mutations of it, each caught by a test. A reviewer in a clean context then read the same ten commits in under three minutes and found six things to change:

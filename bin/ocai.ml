@@ -12,6 +12,8 @@ brief lists the Dune, OCaml and Reason sources under DIR (default: .) with sizes
 then prints Dune files, interfaces and modules without an interface in full,
 up to 8000 bytes. What does not fit is summarized. Above 200 sources it prints
 directory totals, the libraries and preprocessors in use and interface symbols.
+Either way it names the derivers the sources use and what the files using one
+open, counted from the text of every source.
 map lists top-level declarations in interfaces under DIR (default: .).
 show prints an interface, or the declarations a query names, as written with
 their documentation comments, e.g. Foo.t,Bar. A query that names nothing is
@@ -243,6 +245,130 @@ let map dir = interfaces dir |> List.map summary |> List.iter print_endline
    says whether the tree was too large to print in full. *)
 let budget = 8000
 
+(* A deriver needs helpers in scope, and each project has its own way of
+   providing them: usually the file opens a module of primitives. Without it
+   the first build fails with an unbound value. This names the derivers the
+   sources use, the number of files using each, and the modules that at least
+   half of those files open. It reads text, not syntax: a count over every
+   source, so a deriver named in a comment counts too. *)
+let derivers sources =
+  let part c =
+    match c with 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '.' | '\'' -> true | _ -> false
+  in
+  let find text from sub =
+    let n = String.length sub and m = String.length text in
+    let rec same i j = j = n || (text.[i + j] = sub.[j] && same i (j + 1)) in
+    let rec at i = if i + n > m then None else if same i 0 then Some i else at (i + 1) in
+    at from
+  in
+  (* The names in the payload of one attribute. Options in braces and
+     arguments after a tilde are not derivers. *)
+  let names payload =
+    let token = Buffer.create 16 and found = ref [] and braces = ref 0 and argument = ref false in
+    let flush () =
+      let name = Buffer.contents token in
+      Buffer.clear token;
+      if name <> "" then (
+        (match name.[0] with
+         | 'a' .. 'z' | '_' when !braces = 0 && not !argument -> found := name :: !found
+         | _ -> ());
+        argument := false)
+    in
+    String.iter (fun c ->
+        match c with
+        | '{' -> flush (); incr braces
+        | '}' -> flush (); decr braces
+        | '~' -> flush (); argument := true
+        | c when part c -> Buffer.add_char token c
+        | _ -> flush ())
+      payload;
+    flush ();
+    !found
+  in
+  let used text =
+    let length = String.length text in
+    let rec scan from found =
+      match find text from "deriving" with
+      | None -> found
+      | Some at ->
+          let rec back i = if i >= 0 && text.[i] = ' ' then back (i - 1) else i in
+          let i = back (at - 1) in
+          let attribute =
+            i >= 1 && text.[i] = '@'
+            && (text.[i - 1] = '[' || (i >= 2 && text.[i - 1] = '@' && text.[i - 2] = '['))
+          in
+          let start = at + String.length "deriving" in
+          if not attribute then scan start found
+          else
+            let rec close i depth =
+              if i >= length then length
+              else
+                match text.[i] with
+                | ']' when depth = 0 -> i
+                | ']' -> close (i + 1) (depth - 1)
+                | '[' -> close (i + 1) (depth + 1)
+                | _ -> close (i + 1) depth
+            in
+            let stop = close start 0 in
+            scan stop (names (String.sub text start (stop - start)) @ found)
+    in
+    List.sort_uniq compare (scan 0 [])
+  in
+  let opened text =
+    List.filter_map (fun line ->
+        let line = String.trim line in
+        let after prefix =
+          if String.starts_with ~prefix line then
+            Some (String.sub line (String.length prefix) (String.length line - String.length prefix))
+          else None
+        in
+        match (after "open! ", after "open ") with
+        | Some rest, _ | None, Some rest ->
+            let rest = String.trim rest in
+            let stop = ref 0 in
+            while !stop < String.length rest && part rest.[!stop] do incr stop done;
+            let name = String.sub rest 0 !stop in
+            if name <> "" && Char.uppercase_ascii name.[0] = name.[0] && name.[0] <> '_' then Some name
+            else None
+        | None, None -> None)
+      (String.split_on_char '\n' text)
+    |> List.sort_uniq compare
+  in
+  let uses = Hashtbl.create 16 in
+  List.iter (fun (path, _) ->
+      if is_interface path || is_implementation path then
+        let text = In_channel.with_open_bin path In_channel.input_all in
+        match used text with
+        | [] -> ()
+        | found ->
+            let opens = opened text in
+            List.iter (fun name ->
+                let files, seen = Option.value ~default:(0, []) (Hashtbl.find_opt uses name) in
+                Hashtbl.replace uses name (files + 1, opens @ seen))
+              found)
+    sources;
+  Hashtbl.fold (fun name (files, opens) rest -> (name, files, opens) :: rest) uses []
+  |> List.sort (fun (a, m, _) (b, n, _) -> compare (n, a) (m, b))
+  |> List.filteri (fun i _ -> i < 8)
+  |> List.map (fun (name, files, opens) ->
+         let counted =
+           List.sort_uniq compare opens
+           |> List.map (fun m -> (List.length (List.filter (( = ) m) opens), m))
+           |> List.filter (fun (n, _) -> files >= 2 && 2 * n >= files)
+           |> List.sort (fun (m, a) (n, b) -> compare (n, a) (m, b))
+           |> List.filteri (fun i _ -> i < 2)
+         in
+         Printf.sprintf "%s in %d file%s%s" name files
+           (if files = 1 then "" else "s")
+           (match counted with
+            | [] -> ""
+            | _ ->
+                ", "
+                ^ String.concat " and "
+                    (List.mapi (fun i (n, m) ->
+                         Printf.sprintf "%d %sopen %s" n (if i = 0 then "of which " else "") m)
+                       counted)))
+
 let brief_text dir =
   let source entry =
     List.mem entry [ "dune"; "dune-project"; "dune-workspace" ]
@@ -266,6 +392,16 @@ let brief_text dir =
     else if not (is_implementation path) then Some 0
     else if List.mem_assoc (sibling path) sources then None
     else Some 2
+  in
+  (* How the sources use derivers, so new code brings the same helpers in. *)
+  let conventions () =
+    match derivers sources with
+    | [] -> ()
+    | found ->
+        Printf.bprintf out "Derivers in use: %s%s\n" (String.concat "; " found)
+          (if List.exists (fun line -> find_sub " open " line <> None) found then
+             ". A file that derives usually needs the same open."
+           else "")
   in
   Buffer.add_string out "Sources in bytes (hidden and build directories skipped):\n";
   if List.length sources > 200 then (
@@ -312,6 +448,7 @@ let brief_text dir =
     in
     vocabulary "Libraries, with the number of Dune stanzas using each" "libraries";
     vocabulary "Preprocessors" "pps";
+    conventions ();
     (* The contracts, by symbol, while half the budget lasts. Twin directories
        that give one module the same symbols share a line. *)
     let symbols path =
@@ -361,6 +498,7 @@ let brief_text dir =
          List.iter (fun (path, size) ->
              Printf.bprintf out "  %s %d" (Filename.basename path) size) here;
          Buffer.add_char out '\n');
+  conventions ();
   Printf.bprintf out
     "In full below, up to %d bytes: Dune files, interfaces, modules without an \
      interface. Other implementations are listed only.\n" budget;
