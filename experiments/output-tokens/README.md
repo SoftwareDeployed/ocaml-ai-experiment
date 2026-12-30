@@ -611,6 +611,23 @@ The plan, written before the run: eight blocks of the three arms, the order rota
 - **With it**: the implementation and test code sent, the calls and the seconds.
 - **The gates** are the grade of the maintenance pilot: only the three files changed, the public signatures kept, the project's build and tests, the operator's assertions, and tests that fail on the implementation the task started from.
 
+## Seventh measured run: a test kit
+
+A fifth of a Resync session is the agent's own test, 849 tokens, and a part of every one of those tests is the same client: a request with the right headers, the cookie kept from one call to the next, a line printed for each answer. Step 4 planned a kit for that and left it to the owner of Resync. This run measures what such a kit is worth, in the trial and not in Resync itself.
+
+| Arm | What the agent starts with |
+| --- | --- |
+| `less_given` | the section on writing less, and the task's two interfaces in the tree |
+| `less_given_kit` | the same, and a [test kit](../resync-sessions/kit/handler_client.mli) in the tree: a client for a Dream handler that keeps the cookie and prints each answer. The request shows its interface |
+
+The kit is one module of 20 lines in a library of its own beside the middleware. It was checked against the reference feature before the run.
+
+The plan, written before the run: six blocks of the two arms, the order alternating, from the commit that holds this plan, reported whatever the outcome.
+
+- **The measure** is the test code the agent sends, the row of the budget, `less_given` minus `less_given_kit` within blocks, as a mean with its 95% interval.
+- **With it**: the output tokens the API reports, the seconds, how many attempts use the kit, and what the tests check.
+- **The gates** of the earlier runs.
+
 ## Risks
 
 - **Quality traded for tokens.** It happened four times. In the pilot the first brief made agents drop documentation and both briefs came with tests that check less, in the first run "at most one test" became no test in two attempts, and in the fifth one program of eight dropped one of its two indexes and goes through the invoices instead. No suite noticed any of it. Hence the gates, the reading of what the tests record, and the reading of the programs.

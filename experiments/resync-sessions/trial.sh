@@ -11,6 +11,8 @@
 #   the request says so. After _given, _ml (less_given_ml) asks for the new
 #   module in OCaml syntax: the interface in the tree and in the request is
 #   then given-ml/AuthSession.mli, the given one put through refmt.
+#   Last of all, _kit (less_given_kit) puts a test kit into the tree, kit/,
+#   a client for a Dream handler, and the request shows its interface.
 #   Nothing is written to the Resync clone or to SNAP.
 # TRIAL_CHECK tests the grader without calling a model:
 #   reference        apply the reference feature
@@ -43,8 +45,11 @@ git -C "$RESYNC" archive "$base" | tar -x -C "$project"
 ( cd "$project" && git init -q )
 commit 'Starting point'
 
-syntax=reason; base_arm=$arm
-case $arm in *_ml) syntax=ocaml; base_arm=${arm%_ml} ;; esac
+kit=0; syntax=reason; base_arm=$arm
+case $base_arm in *_kit) kit=1; base_arm=${base_arm%_kit} ;; esac
+case $base_arm in *_ml) syntax=ocaml; base_arm=${base_arm%_ml} ;; esac
+kit_dir="$snap/cli/experiments/resync-sessions/kit"
+[ "$kit" -eq 0 ] || test -f "$kit_dir/handler_client.mli"
 tools=${base_arm%_given}
 given=0; [ "$tools" = "$base_arm" ] || given=1
 [ "$syntax" = reason ] || [ "$given" -eq 1 ] || { echo "$arm: _ml comes after _given, since the task spells its interface in Reason" >&2; exit 2; }
@@ -76,6 +81,19 @@ if [ "$given" -eq 1 ]; then
   else git -C "$project" apply "${given_files[@]}" "$snap/reference.patch"; fi
   commit 'Interfaces given by the task'
   access="$access The interface of \`AuthSession\` is already in the tree as \`$auth/dream/$interface\`, and the two new declarations of \`Server_builder\` are already in \`server_builder.mli\`. Leave both files as they are."
+fi
+if [ "$kit" -eq 1 ]; then
+  mkdir -p "$project/$middleware/kit"
+  cp "$kit_dir/handler_client.mli" "$kit_dir/handler_client.ml" "$kit_dir/dune" "$project/$middleware/kit/"
+  # The package names the directories Dune reads.
+  sed -i 's/^(dirs \(.*\))$/(dirs \1 kit)/' "$project/$middleware/dune"
+  grep -q '^(dirs .* kit)$' "$project/$middleware/dune" || { echo 'the kit could not be added to the package' >&2; exit 1; }
+  commit 'Test kit'
+  access="$access A client for testing a Dream handler is in the tree as the library \`reason_realtime_dream_kit\`. Its interface, \`$middleware/kit/handler_client.mli\`:
+
+\`\`\`ocaml
+$(cat "$kit_dir/handler_client.mli")
+\`\`\`"
 fi
 # The task as the request has it. In OCaml syntax it names the file and shows
 # the interface in that syntax; nothing else in it changes.

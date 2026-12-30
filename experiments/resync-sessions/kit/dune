@@ -1,0 +1,7 @@
+; A test kit that an arm of the trial puts into the starting tree, as
+; packages/reason-realtime/dream-middleware/kit.
+(library
+ (name reason_realtime_dream_kit)
+ (modules handler_client)
+ (wrapped false)
+ (libraries dream lwt.unix))
