@@ -258,7 +258,7 @@ The [Android cross-compiler](https://github.com/ocaml-cross/opam-cross-android/t
 
 ## Resync: what an agent writes
 
-Four runs on Resync had made lookups faster and the sessions barely shorter. [A session's time is what the model writes](output-tokens/README.md): a median 32 s per 1,000 output tokens. Counting where those tokens go showed that code is a third of them, that nearly 40% is the packaging of tool calls, and that 11% is documentation the request already contained.
+Four runs on Resync had made lookups faster and the sessions barely shorter. [A session's time is what the model writes](output-tokens/README.md): a median 32 s per 1,000 output tokens. Counting where those tokens go showed that code is a third of them, that 31% is the packaging of tool calls, with a further tenth not accounted for, and that 11% is documentation the request already contained.
 
 **Change:** `./ocai tokens` counts what text costs a model to write. It is byte-pair encoding in OCaml over a published vocabulary and agrees with the reference tokenizer on every file and sample it was tried on. `--session` says where the output tokens of a recorded session went, `--commands` what its shell commands were for, and `--dictionary` which operators are one token and what a dozen OCaml forms cost. A symbol is not cheaper than a word, and Reason converted to OCaml by the tools is 5% longer: what pays is idiom, derivers and writing without layout.
 
@@ -266,19 +266,19 @@ Four runs on Resync had made lookups faster and the sessions barely shorter. [A 
 
 **Result:** the planned check was six blocks of three arms on the sessions task, the order rotating, reported whatever the outcome. In the [first run](output-tokens/README.md#first-measured-run-the-brief-and-the-interfaces-in-the-tree) all 18 attempts passed.
 
-- The section saved 441 output tokens a session, 7%, with an interval from −22 to 904: fewer in all six blocks and not established. No time was saved that six blocks can see.
-- It changed what the agents did more than how much they wrote. Every attempt with it tests both guards of the task, where three of six and none of six did without, and its sources are left formatted, where the others left three unformatted each.
-- Starting with the interfaces the task gives already in the tree saved a further 1,343 tokens, 25%, and 40 s, 24%, both established. That is a change of how a task is handed over, not of tooling.
-- A pilot had promised three times as much for the section. It was compared with sessions of the day before, and the control arm of the run wrote 10% fewer tokens than the same arm had then.
+- The section saved 441 output tokens a session, 7.5%, with an interval from −22 to 904: fewer in all six blocks and not established. No time was saved that six blocks can see.
+- It changed what the agents did more than how much they wrote. In the arm that had the section alone every attempt tests both guards of the task, where two of six tested the one and none the other without it, and all but one of its sources are left formatted, where the others left three unformatted each.
+- Starting with the interfaces the task gives already in the tree saved a further 1,343 tokens, 25%, and 40 s, 24%, both established. That is a change of how a task is handed over, not of tooling. Two of those six attempts wrote no test of their own.
+- A pilot had promised three times as much for the section. It was compared with sessions of the day before, and the control arm of the run wrote 8% fewer tokens than the same arm had then with the same request. A check of ten more sessions found the same drop with the tooling of that day unchanged, so a run is compared only within itself.
 
-Two things in that run cost the agents turns, and both went into the section before the next run. It had said "at most one test", and two attempts that started with the interfaces wrote none: it now asks for exactly one. And code written without layout runs into a trap in Reason, where a `switch` on one line easily begins with `{|`, the start of a string: the formatter failed on it in six of the twelve attempts that had the section. The section now says to keep the space. In the second run no attempt met the trap and every attempt wrote a test that checks all the behaviours counted.
+Two things in that run cost the agents turns, and both went into the section before the next run. It had said "at most one test", and two attempts that started with the interfaces wrote none: it now asks for exactly one. And code written without layout runs into a trap in Reason, where a `switch` on one line easily begins with `{|`, the start of a string: the formatter failed on it in six of the twelve attempts that had the section. The section now says to keep the space. In the second run no attempt met the trap and every attempt wrote a test that checks all the behaviours counted, at more than twice the tokens of the tests before.
 
 **Change:** `./ocai put` applies every change of a step in one call. It reads the changes on standard input, with a directory named once and a section for each change: a whole file, the new text of a definition or a Dune stanza found by its name, text to add at the end, or text to find and its replacement. Nothing is written unless every section applies and stays inside the project. It then formats the changed sources, builds their directories and prints the first error. `./ocai sync --put` asks agents to use it. An independent review found a partial write, paths that left the project and a stanza matched by a name in a comment; those are corrected and in `put.t`.
 
 **Result:** the planned check was eight blocks of two arms that both start with the section and the interfaces, one of them with `put`, reported whatever the outcome. In the [second run](output-tokens/README.md#second-measured-run-one-call-for-the-changes) all 16 attempts passed.
 
 - With `put` the sessions wrote 370 tokens fewer, 8%, and took 25.6 s less, 17%. Both intervals reach zero by a hair, from −25 to 766 tokens and from −0.3 to 51.4 s, so eight blocks leave it just short of established.
-- It halved the calls, a median 15.5 against 27.5, and no attempt with it made a `write` or an `edit` call.
+- It cut the calls by 44%, a median 15.5 against 27.5, and no attempt with it made a `write` or an `edit` call.
 - The agents used it as a batch of edits: 139 of their 184 sections find a text and replace it, and one replaces a definition by its name. So the saving is in the calls and their framing, and the tokens for paths and for text to find did not move.
 - Seven of the 28 `put` calls reported a compile error in what they had written, in the same call.
 

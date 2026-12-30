@@ -23,7 +23,6 @@ clean() {
       -e "s#$(dirname "$run")#\$WORK#g" -e "s#$(dirname "$(dirname "$run")")#\$WORK/..#g" -e "s#$HOME#\$HOME#g"
 }
 mkdir -p "$dest"
-bash "$here/results.sh" "$run" "${arms[@]}" > "$dest/results.json"
 for arm in "${arms[@]}"; do
   # Every block of a run sends the same request to an arm.
   [ "$(cat "$run"/block*/"$arm"/request | sha256sum)" = "$(for d in "$run"/block*/"$arm"; do cat "$run/block1/$arm/request"; done | sha256sum)" ] \
@@ -49,9 +48,12 @@ done
 if grep -rIl -e "$HOME" -e "$(dirname "$run")" "$dest" | head -n 5 | grep .; then
   echo 'absolute paths left in the files above' >&2; exit 1
 fi
-# The archive gives the same summary as the run it was made from.
-bash "$here/results.sh" "$dest" "${arms[@]}" | jq -S 'del(.by_arm[].where_the_tokens_went, .blocks[].arms[].where_the_tokens_went)' > "$dest/.check.json"
+# The summary is made from the archive, so that the archive reproduces it.
+# Where the tokens went is then counted on shortened paths. Everything else
+# has to be what the run itself gives.
+bash "$here/results.sh" "$dest" "${arms[@]}" > "$dest/results.json"
+bash "$here/results.sh" "$run" "${arms[@]}" | jq -S 'del(.by_arm[].where_the_tokens_went, .blocks[].arms[].where_the_tokens_went)' > "$dest/.check.json"
 jq -S 'del(.by_arm[].where_the_tokens_went, .blocks[].arms[].where_the_tokens_went)' "$dest/results.json" | cmp -s - "$dest/.check.json" \
-  || { echo 'the archive does not reproduce results.json' >&2; exit 1; }
+  || { echo 'the archive does not give the summary of the run' >&2; exit 1; }
 rm -f "$dest/.check.json"
 du -sh "$dest" | cut -f1

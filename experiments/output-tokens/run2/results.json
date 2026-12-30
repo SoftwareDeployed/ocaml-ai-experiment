@@ -213,7 +213,7 @@
             "recorded test output": 0,
             "documentation comments of interfaces": 0,
             "other comments": 0,
-            "paths": 693,
+            "paths": 659,
             "argument names and JSON structure": 197,
             "JSON escaping of file text": 273,
             "JSON escaping of commands": 9,
@@ -221,7 +221,7 @@
             "shell commands without their paths": 543,
             "messages to the user": 104,
             "reasoning": 148,
-            "not accounted": 260
+            "not accounted": 294
           }
         }
       }
@@ -384,7 +384,7 @@
             "recorded test output": 0,
             "documentation comments of interfaces": 0,
             "other comments": 15,
-            "paths": 675,
+            "paths": 658,
             "argument names and JSON structure": 457,
             "JSON escaping of file text": 145,
             "JSON escaping of commands": 15,
@@ -392,7 +392,7 @@
             "shell commands without their paths": 428,
             "messages to the user": 97,
             "reasoning": 152,
-            "not accounted": 464
+            "not accounted": 481
           }
         },
         "put_given": {
@@ -1053,19 +1053,19 @@
       "to": "put_given",
       "output_tokens_saved": {
         "blocks": 8,
-        "mean": 370.4,
-        "low": -25.5,
-        "high": 766.2
+        "mean": 370.38,
+        "low": -25.38,
+        "high": 766.13
       },
       "seconds_saved": {
         "blocks": 8,
-        "mean": 25.6,
-        "low": -0.3,
-        "high": 51.4
+        "mean": 25.59,
+        "low": -0.26,
+        "high": 51.43
       },
       "fewer_tokens_in": 5,
       "ratio_of_mean_tokens": 0.918,
-      "ratio_of_mean_seconds": 0.835
+      "ratio_of_mean_seconds": 0.8346
     }
   ]
 }

@@ -1,0 +1,103 @@
+user json: {"id":"u1","role":"admin"}
+anonymous json: ["Anonymous"]
+authenticated json: ["Authenticated",{"id":"u1","role":"admin"}]
+record: {"who":{"id":"u1","role":"admin"},"status":["Anonymous"]}
+extra fields: ["Authenticated",{"id":"u1","role":"admin"}]
+user null: Of_json_error
+user []: Of_json_error
+user {"id":"u1"}: Of_json_error
+user {"id":1,"role":"a"}: Of_json_error
+state "Anonymous": Of_json_error
+state []: Of_json_error
+state ["Anonymous",1]: Of_json_error
+state ["Authenticated"]: Of_json_error
+state ["Other"]: Of_json_error
+state {}: Of_json_error
+store: memory
+session: 200 "[\"Anonymous\"]" type=application/json location=-
+/private: 401 "" type=- location=-
+/redirect: 303 "" type=- location=/login
+/root: 401 "" type=- location=-
+denied: 401 "{\"error\":\"denied\"}" type=application/json location=-
+sign-in: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}]" type=application/json location=-
+id changed: true
+/auth/session: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}]" type=application/json location=-
+/private: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}]" type=- location=-
+/admin: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}]" type=- location=-
+/root: 403 "" type=- location=-
+2026-12-30T03:30:18.585Z    dream.origin  WARN Origin-Host mismatch: 'http://b.test' vs. 'a.test'
+cross site: 400 "" type=- location=-
+2026-12-30T03:30:18.585Z    dream.origin  WARN Origin and Referer headers both missing
+no origin: 400 "" type=- location=-
+sign-out: 200 "[\"Anonymous\"]" type=application/json location=-
+after: 200 "[\"Anonymous\"]" type=application/json location=-
+old cookie: 200 "[\"Anonymous\"]" type=application/json location=-
+store: cookie
+session: 200 "[\"Anonymous\"]" type=application/json location=-
+/private: 401 "" type=- location=-
+/redirect: 303 "" type=- location=/login
+/root: 401 "" type=- location=-
+denied: 401 "{\"error\":\"denied\"}" type=application/json location=-
+sign-in: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}]" type=application/json location=-
+id changed: true
+/auth/session: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}]" type=application/json location=-
+/private: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}]" type=- location=-
+/admin: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}]" type=- location=-
+/root: 403 "" type=- location=-
+2026-12-30T03:30:18.586Z    dream.origin  WARN Origin-Host mismatch: 'http://b.test' vs. 'a.test'
+cross site: 400 "" type=- location=-
+2026-12-30T03:30:18.586Z    dream.origin  WARN Origin and Referer headers both missing
+no origin: 400 "" type=- location=-
+sign-out: 200 "[\"Anonymous\"]" type=application/json location=-
+after: 200 "[\"Anonymous\"]" type=application/json location=-
+old cookie: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}]" type=application/json location=-
+same request: 200 "[\"Authenticated\",{\"id\":\"u1\",\"role\":\"admin\"}] then none" type=- location=-
+2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+state: 200 "Missing session middleware" type=- location=-
+2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+user: 200 "Missing session middleware" type=- location=-
+2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+sign_in: 200 "Missing session middleware" type=- location=-
+2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+sign_out: 200 "Missing session middleware" type=- location=-
+2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+require: 200 "Missing session middleware" type=- location=-
+2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+require_role: 200 "Missing session middleware" type=- location=-
+server: middleware order
+middleware: first
+middleware: second
+/x: 200 "x" type=- location=-
+middleware: first
+middleware: second
+refused: 403 "" type=- location=-
+readyz: 200 "ok" type=- location=-
+--- lines that differ from what the attempt recorded (< attempt, > reference):
+27a28
+> 2026-12-30T03:30:18.585Z    dream.origin  WARN Origin-Host mismatch: 'http://b.test' vs. 'a.test'
+28a30
+> 2026-12-30T03:30:18.585Z    dream.origin  WARN Origin and Referer headers both missing
+44a47
+> 2026-12-30T03:30:18.586Z    dream.origin  WARN Origin-Host mismatch: 'http://b.test' vs. 'a.test'
+45a49
+> 2026-12-30T03:30:18.586Z    dream.origin  WARN Origin and Referer headers both missing
+51,56c55,66
+< state: 200 "AuthSession.middleware is not installed" type=- location=-
+< user: 200 "AuthSession.middleware is not installed" type=- location=-
+< sign_in: 200 "AuthSession.middleware is not installed" type=- location=-
+< sign_out: 200 "AuthSession.middleware is not installed" type=- location=-
+< require: 200 "AuthSession.middleware is not installed" type=- location=-
+< require_role: 200 "AuthSession.middleware is not installed" type=- location=-
+---
+> 2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+> state: 200 "Missing session middleware" type=- location=-
+> 2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+> user: 200 "Missing session middleware" type=- location=-
+> 2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+> sign_in: 200 "Missing session middleware" type=- location=-
+> 2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+> sign_out: 200 "Missing session middleware" type=- location=-
+> 2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+> require: 200 "Missing session middleware" type=- location=-
+> 2026-12-30T03:30:18.586Z   dream.session ERROR Missing session middleware
+> require_role: 200 "Missing session middleware" type=- location=-

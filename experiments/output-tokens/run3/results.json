@@ -51,15 +51,15 @@
             "recorded test output": 0,
             "documentation comments of interfaces": 628,
             "other comments": 105,
-            "paths": 526,
+            "paths": 504,
             "argument names and JSON structure": 93,
             "JSON escaping of file text": 440,
             "JSON escaping of commands": 74,
             "text to find, in edits": 0,
-            "shell commands without their paths": 2143,
+            "shell commands without their paths": 2123,
             "messages to the user": 477,
             "reasoning": 8087,
-            "not accounted": 3771
+            "not accounted": 3813
           }
         },
         "less_given": {
@@ -102,15 +102,15 @@
             "recorded test output": 0,
             "documentation comments of interfaces": 0,
             "other comments": 36,
-            "paths": 394,
+            "paths": 378,
             "argument names and JSON structure": 70,
             "JSON escaping of file text": 645,
             "JSON escaping of commands": 8,
             "text to find, in edits": 0,
-            "shell commands without their paths": 1447,
+            "shell commands without their paths": 1445,
             "messages to the user": 350,
             "reasoning": 7301,
-            "not accounted": 3658
+            "not accounted": 3676
           }
         }
       }
@@ -162,15 +162,15 @@
             "recorded test output": 0,
             "documentation comments of interfaces": 628,
             "other comments": 65,
-            "paths": 946,
+            "paths": 924,
             "argument names and JSON structure": 84,
             "JSON escaping of file text": 576,
             "JSON escaping of commands": 18,
             "text to find, in edits": 0,
-            "shell commands without their paths": 1921,
+            "shell commands without their paths": 1922,
             "messages to the user": 531,
             "reasoning": 7595,
-            "not accounted": 4474
+            "not accounted": 4495
           }
         },
         "less_given": {
@@ -213,15 +213,15 @@
             "recorded test output": 0,
             "documentation comments of interfaces": 0,
             "other comments": 11,
-            "paths": 408,
+            "paths": 386,
             "argument names and JSON structure": 70,
             "JSON escaping of file text": 294,
             "JSON escaping of commands": 48,
             "text to find, in edits": 0,
-            "shell commands without their paths": 1234,
+            "shell commands without their paths": 1235,
             "messages to the user": 360,
             "reasoning": 6560,
-            "not accounted": 2585
+            "not accounted": 2606
           }
         }
       }
@@ -273,15 +273,15 @@
             "recorded test output": 0,
             "documentation comments of interfaces": 628,
             "other comments": 67,
-            "paths": 570,
+            "paths": 550,
             "argument names and JSON structure": 105,
             "JSON escaping of file text": 456,
             "JSON escaping of commands": 110,
             "text to find, in edits": 0,
-            "shell commands without their paths": 2256,
+            "shell commands without their paths": 2255,
             "messages to the user": 379,
             "reasoning": 7463,
-            "not accounted": 4220
+            "not accounted": 4241
           }
         },
         "less_given": {
@@ -384,15 +384,15 @@
             "recorded test output": 0,
             "documentation comments of interfaces": 628,
             "other comments": 365,
-            "paths": 614,
+            "paths": 592,
             "argument names and JSON structure": 77,
             "JSON escaping of file text": 513,
             "JSON escaping of commands": 128,
             "text to find, in edits": 0,
-            "shell commands without their paths": 1489,
+            "shell commands without their paths": 1490,
             "messages to the user": 425,
             "reasoning": 8972,
-            "not accounted": 3741
+            "not accounted": 3762
           }
         },
         "less_given": {
@@ -507,15 +507,15 @@
         "recorded test output": 0,
         "documentation comments of interfaces": 628,
         "other comments": 86,
-        "paths": 592,
+        "paths": 571,
         "argument names and JSON structure": 88.5,
         "JSON escaping of file text": 484.5,
         "JSON escaping of commands": 92,
         "text to find, in edits": 0,
-        "shell commands without their paths": 2032,
+        "shell commands without their paths": 2022.5,
         "messages to the user": 451,
         "reasoning": 7841,
-        "not accounted": 3995.5
+        "not accounted": 4027
       }
     },
     "less_given": {
@@ -575,12 +575,12 @@
         "recorded test output": 0,
         "documentation comments of interfaces": 0,
         "other comments": 5.5,
-        "paths": 401.5,
+        "paths": 390.5,
         "argument names and JSON structure": 73.5,
         "JSON escaping of file text": 320.5,
         "JSON escaping of commands": 15,
         "text to find, in edits": 0,
-        "shell commands without their paths": 1461,
+        "shell commands without their paths": 1460,
         "messages to the user": 355,
         "reasoning": 7111,
         "not accounted": 3056.5
@@ -593,19 +593,19 @@
       "to": "less_given",
       "output_tokens_saved": {
         "blocks": 4,
-        "mean": 3696.3,
-        "low": 87.9,
-        "high": 7304.6
+        "mean": 3696.25,
+        "low": 87.46,
+        "high": 7305.04
       },
       "seconds_saved": {
         "blocks": 4,
-        "mean": 77.4,
-        "low": 60.8,
-        "high": 93.9
+        "mean": 77.38,
+        "low": 60.83,
+        "high": 93.92
       },
       "fewer_tokens_in": 4,
-      "ratio_of_mean_tokens": 0.804,
-      "ratio_of_mean_seconds": 0.589
+      "ratio_of_mean_tokens": 0.8039,
+      "ratio_of_mean_seconds": 0.5889
     }
   ]
 }

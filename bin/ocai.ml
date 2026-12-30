@@ -1391,7 +1391,7 @@ let stanza_names = function
         fields
   | _ -> []
 
-(* One call for all the changes of a step. Nearly 40% of what an agent writes
+(* One call for all the changes of a step. About 30% of what an agent writes
    is the packaging of its tool calls: the path of every call, the JSON around
    it, the text an edit has to find. `put` reads every change of a step from
    standard input, with a path named once and a definition addressed by its

@@ -29,6 +29,10 @@ as_given() { # FILE PATTERN: true or false
   done < <(given "$2")
   echo "$result"
 }
+# What a test of the attempt checks is read from its source and from the
+# output it recorded. A guard is checked when a route other than the sign-in
+# answers 401, and the role guard when a route made with require_role
+# answers 403: a 401 for a refused sign-in is not a guard.
 # Lines the attempt adds to files that match a pattern.
 added() { awk -v file="$1" '/^diff --git /{on = ($0 ~ file)} on && /^\+/ && !/^\+\+\+/ {print substr($0, 2)}' "$2"; }
 has() { if grep -qE "$1"; then echo true; else echo false; fi; }
@@ -58,8 +62,8 @@ for block in "$run"/block*; do
       --arg test_lines "$(printf '%s\n' "$test_source" | grep -c . || true)" \
       --arg observations "$(printf '%s\n' "$recorded" | grep -c . || true)" \
       --argjson codecs "$(printf '%s' "$test_source" | has '_of_json|_to_json')" \
-      --argjson guard_401 "$(printf '%s' "$own" | has '401|Unauthorized')" \
-      --argjson guard_403 "$(printf '%s' "$own" | has '403|Forbidden')" \
+      --argjson guard_401 "$(printf '%s' "$own" | grep -E '401|Unauthorized' | { grep -v -E 'sign-in|sign_in|denied' || true; } | has .)" \
+      --argjson guard_403 "$(if printf '%s' "$test_source" | grep -q 'require_role' && printf '%s' "$own" | grep -qE '403|Forbidden'; then echo true; else echo false; fi)" \
       --argjson sign_out "$(printf '%s' "$own" | has 'sign-out|sign_out')" \
       --argjson cross_site "$(printf '%s' "$own" | has '(^|[^0-9])400([^0-9]|$)|Bad_Request')" \
       --argjson budget "$budget" \
@@ -87,14 +91,14 @@ done | jq -s --args '
   def median: sort | if length % 2 == 1 then .[(length - 1) / 2] else (.[length / 2 - 1] + .[length / 2]) / 2 end;
   def r(n): . * n | round / n;
   # Two-sided 95% points of the t distribution, by degrees of freedom.
-  def t95: { "1": 12.706, "2": 4.303, "3": 3.182, "4": 2.776, "5": 2.571, "6": 2.447, "7": 2.365, "8": 2.306,
-             "9": 2.262, "10": 2.228, "11": 2.201, "12": 2.179, "13": 2.16, "14": 2.145, "15": 2.131 }[tostring] // 1.96;
+  def t95: { "1": 12.7062, "2": 4.3027, "3": 3.1824, "4": 2.7764, "5": 2.5706, "6": 2.4469, "7": 2.3646, "8": 2.306,
+             "9": 2.2622, "10": 2.2281, "11": 2.201, "12": 2.1788, "13": 2.1604, "14": 2.1448, "15": 2.1314 }[tostring] // 1.96;
   def interval:
     length as $n | mean as $m
     | (if $n < 2 then null else ((map(. - $m | . * .) | add) / ($n - 1) | sqrt) end) as $sd
-    | { blocks: $n, mean: ($m | r(10)),
-        low: (if $sd == null then null else ($m - ($n - 1 | t95) * $sd / ($n | sqrt) | r(10)) end),
-        high: (if $sd == null then null else ($m + ($n - 1 | t95) * $sd / ($n | sqrt) | r(10)) end) };
+    | { blocks: $n, mean: ($m | r(100)),
+        low: (if $sd == null then null else ($m - ($n - 1 | t95) * $sd / ($n | sqrt) | r(100)) end),
+        high: (if $sd == null then null else ($m + ($n - 1 | t95) * $sd / ($n | sqrt) | r(100)) end) };
   $ARGS.positional as $arms
   | . as $all
   | ([ $all | group_by(.block)[] | { block: .[0].block, order: (sort_by(.start) | map(.arm)),
@@ -139,5 +143,5 @@ done | jq -s --args '
               output_tokens_saved: ([ $ok[] | .arms[$from].output_tokens - .arms[$to].output_tokens ] | interval),
               seconds_saved: ([ $ok[] | .arms[$from].seconds - .arms[$to].seconds ] | interval),
               fewer_tokens_in: ([ $ok[] | select(.arms[$from].output_tokens > .arms[$to].output_tokens) ] | length),
-              ratio_of_mean_tokens: (([ $ok[] | .arms[$to].output_tokens ] | mean) / ([ $ok[] | .arms[$from].output_tokens ] | mean) | r(1000)),
-              ratio_of_mean_seconds: (([ $ok[] | .arms[$to].seconds ] | mean) / ([ $ok[] | .arms[$from].seconds ] | mean) | r(1000)) } ] }' "${arms[@]}"
+              ratio_of_mean_tokens: (([ $ok[] | .arms[$to].output_tokens ] | mean) / ([ $ok[] | .arms[$from].output_tokens ] | mean) | r(10000)),
+              ratio_of_mean_seconds: (([ $ok[] | .arms[$to].seconds ] | mean) / ([ $ok[] | .arms[$from].seconds ] | mean) | r(10000)) } ] }' "${arms[@]}"

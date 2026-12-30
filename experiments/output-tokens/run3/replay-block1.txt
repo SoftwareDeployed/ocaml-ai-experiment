@@ -1,0 +1,125 @@
+2026-12-30T03:30:31.324Z    dream.origin  WARN Origin and Referer headers both missing
+2026-12-30T03:30:31.324Z    dream.origin  WARN Origin-Host mismatch: 'http://evil' vs. 'localhost'
+2026-12-30T03:30:31.324Z    dream.origin  WARN Origin and Referer headers both missing
+2026-12-30T03:30:31.324Z    dream.origin  WARN Origin and Referer headers both missing
+2026-12-30T03:30:31.324Z    dream.origin  WARN Origin-Host mismatch: 'http://evil' vs. 'localhost'
+2026-12-30T03:30:31.325Z    dream.origin  WARN Origin and Referer headers both missing
+2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+user {"id":"u1","role":"admin","extra":1} -> {"id":"u1","role":"admin"}
+user {"id":"u1"} -> Of_json_error
+user {"id":1,"role":"a"} -> Of_json_error
+user [] -> Of_json_error
+user null -> Of_json_error
+state ["Anonymous"] -> ["Anonymous"]
+state ["Authenticated",{"id":"u1","role":"admin","x":0}] -> ["Authenticated",{"id":"u1","role":"admin"}]
+state "Anonymous" -> Of_json_error
+state ["Anonymous",1] -> Of_json_error
+state ["Authenticated"] -> Of_json_error
+state ["Other"] -> Of_json_error
+state {} -> Of_json_error
+{"user":{"id":"u1","role":"admin"},"auth_state":["Anonymous"]}
+memory
+  GET /auth/session -> 200 application/json [new cookie] ["Anonymous"]
+  GET / -> 200 - [] nobody
+  GET /private -> 401 - [] 
+  GET /login -> 303 - [/in] 
+  GET /boss -> 401 - [] 
+  GET /readyz -> 200 - [] ok
+  POST /auth/sign-in -> 400 - [] 
+  POST /auth/sign-in -> 400 - [] 
+  POST /auth/sign-in?bad -> 401 application/json [] {"error":"no \"such\" user"}
+  POST /auth/sign-in -> 200 application/json [new cookie] ["Authenticated",{"id":"u1","role":"admin"}]
+  GET /auth/session -> 200 application/json [] ["Authenticated",{"id":"u1","role":"admin"}]
+  GET /private -> 200 - [] hello u1
+  GET /boss -> 403 - [] 
+  GET /admin -> 200 - [] hello u1
+  POST /auth/sign-out -> 400 - [] 
+  POST /auth/sign-out -> 200 application/json [new cookie] ["Anonymous"]
+  GET /auth/session -> 200 application/json [] ["Anonymous"]
+  GET /auth/session -> 200 application/json [new cookie] ["Anonymous"]
+  GET /now -> 200 - [new cookie] ["Authenticated",{"id":"u1","role":"admin"}]
+cookie
+  GET /auth/session -> 200 application/json [new cookie] ["Anonymous"]
+  GET / -> 200 - [] nobody
+  GET /private -> 401 - [] 
+  GET /login -> 303 - [/in] 
+  GET /boss -> 401 - [] 
+  GET /readyz -> 200 - [] ok
+  POST /auth/sign-in -> 400 - [] 
+  POST /auth/sign-in -> 400 - [] 
+  POST /auth/sign-in?bad -> 401 application/json [] {"error":"no \"such\" user"}
+  POST /auth/sign-in -> 200 application/json [new cookie] ["Authenticated",{"id":"u1","role":"admin"}]
+  GET /auth/session -> 200 application/json [] ["Authenticated",{"id":"u1","role":"admin"}]
+  GET /private -> 200 - [] hello u1
+  GET /boss -> 403 - [] 
+  GET /admin -> 200 - [] hello u1
+  POST /auth/sign-out -> 400 - [] 
+  POST /auth/sign-out -> 200 application/json [new cookie] ["Anonymous"]
+  GET /auth/session -> 200 application/json [] ["Anonymous"]
+  GET /auth/session -> 200 application/json [] ["Authenticated",{"id":"u1","role":"admin"}]
+  GET /now -> 200 - [new cookie] ["Authenticated",{"id":"u1","role":"admin"}]
+state without middleware: Failure Missing session middleware
+user without middleware: Failure Missing session middleware
+sign_in without middleware: Failure Missing session middleware
+sign_out without middleware: Failure Missing session middleware
+require without middleware: Failure Missing session middleware
+require_role without middleware: Failure Missing session middleware
+order and scope
+  enter first
+  enter second
+  GET /x -> 200 - [] x
+  GET /readyz -> 200 - [] ok
+  GET /missing -> 404 - [] 
+--- lines that differ from what the attempt recorded (< attempt, > reference):
+0a1,12
+> 2026-12-30T03:30:31.324Z    dream.origin  WARN Origin and Referer headers both missing
+> 2026-12-30T03:30:31.324Z    dream.origin  WARN Origin-Host mismatch: 'http://evil' vs. 'localhost'
+> 2026-12-30T03:30:31.324Z    dream.origin  WARN Origin and Referer headers both missing
+> 2026-12-30T03:30:31.324Z    dream.origin  WARN Origin and Referer headers both missing
+> 2026-12-30T03:30:31.324Z    dream.origin  WARN Origin-Host mismatch: 'http://evil' vs. 'localhost'
+> 2026-12-30T03:30:31.325Z    dream.origin  WARN Origin and Referer headers both missing
+> 2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+> 2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+> 2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+> 2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+> 2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+> 2026-12-30T03:30:31.325Z   dream.session ERROR Missing session middleware
+21,22c33,34
+<   POST /auth/sign-in -> 400 application/json [] 
+<   POST /auth/sign-in -> 400 application/json [] 
+---
+>   POST /auth/sign-in -> 400 - [] 
+>   POST /auth/sign-in -> 400 - [] 
+29c41
+<   POST /auth/sign-out -> 400 application/json [] 
+---
+>   POST /auth/sign-out -> 400 - [] 
+41,42c53,54
+<   POST /auth/sign-in -> 400 application/json [] 
+<   POST /auth/sign-in -> 400 application/json [] 
+---
+>   POST /auth/sign-in -> 400 - [] 
+>   POST /auth/sign-in -> 400 - [] 
+49c61
+<   POST /auth/sign-out -> 400 application/json [] 
+---
+>   POST /auth/sign-out -> 400 - [] 
+54,59c66,71
+< state without middleware: Failure AuthSession.middleware is not installed
+< user without middleware: Failure AuthSession.middleware is not installed
+< sign_in without middleware: Failure AuthSession.middleware is not installed
+< sign_out without middleware: Failure AuthSession.middleware is not installed
+< require without middleware: Failure AuthSession.middleware is not installed
+< require_role without middleware: Failure AuthSession.middleware is not installed
+---
+> state without middleware: Failure Missing session middleware
+> user without middleware: Failure Missing session middleware
+> sign_in without middleware: Failure Missing session middleware
+> sign_out without middleware: Failure Missing session middleware
+> require without middleware: Failure Missing session middleware
+> require_role without middleware: Failure Missing session middleware
