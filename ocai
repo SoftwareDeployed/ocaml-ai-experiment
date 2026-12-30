@@ -6,6 +6,7 @@ usage() {
     printf '%s\n' \
         'Usage: ./ocai COMMAND' \
         '  bootstrap PROJECT         Install the standalone CLI and usage skill' \
+        '  package [COMMIT]          Make a commit of the pi extension alone, on the branch pi' \
         '  benchmark replay [DIR]    Rebuild and grade saved invoice trials offline' \
         '  benchmark run ARGS...     Time new plain vs ocai trials (see run --help)' \
         '  benchmark grade EXE       Check a compiled invoice implementation' \
@@ -41,6 +42,11 @@ case ${1:-help} in
         [ "$#" -eq 2 ] && [ -n "$2" ] || { usage >&2; exit 2; }
         repo=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
         exec dune exec --no-print-directory --root "$repo" ./bin/bootstrap.bc -- "$repo" "$2" ;;
+    package)
+        [ "$#" -le 2 ] || { usage >&2; exit 2; }
+        shift
+        cd -- "$(dirname "$0")"
+        exec dune exec --no-print-directory --root . ./bin/package.bc -- "$@" ;;
     benchmark)
         shift
         case ${1:-help} in

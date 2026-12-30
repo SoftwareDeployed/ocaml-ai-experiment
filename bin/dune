@@ -1,8 +1,8 @@
 (include consumer.dune)
 
-(executable
- (name bootstrap)
- (modules bootstrap)
+(executables
+ (names bootstrap package)
+ (modules bootstrap package)
  (modes byte)
  (libraries unix))
 

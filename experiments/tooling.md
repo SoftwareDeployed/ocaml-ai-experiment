@@ -385,9 +385,11 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 **Change:** the extension is a pi package, and its `put` changes files by calls of `write` and `edit`.
 
 - A project had a copy of 1,335 lines, to be brought up to date by hand. pi now installs the package from git, at the commit that the project names in `.pi/settings.json`, and Dune builds the program in that clone. `./ocai bootstrap --pi` is gone.
+- pi clones the whole repository into the project. In Resync a plain `grep -r` for `Mutation_json` then found 26 lines in the records of the experiments, and 10 in the project. So the package is a commit of its own, on the branch `pi`, with no more than its files: `./ocai package` makes it.
 - `put` wrote to the disk itself, so an editor that shows changes for review did not show these, and other extensions did not see them. `./ocai put --plan` now only works out what each file is to hold, and the extension makes each change by a call of pi's own `write` or `edit`. A second `put` goes on from the text under review. What the model writes is the same as before.
 - That gives something up. Nothing is changed unless every section applies, as before. But from there on each file is on its own: one can fail, or be turned down in review, and the others stay. The result names each.
 - `put` no longer formats and type-checks by itself. The check does, for these changes as for any other.
+- A review found four faults, each now with a test. pi's `write` reads `~` as the home directory, so `== ~/file` changed a file there. A line that was taken out left an empty one. A text under review that could not be read whole was taken for none, and lost. And `--plan` wrote through a link. 120,000 random changes were then made by pi's own `edit` and `write`, and each file held what was planned.
 
 Still open is a second large task in another project.
 

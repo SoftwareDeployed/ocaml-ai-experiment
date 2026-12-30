@@ -45,9 +45,9 @@ and prints the first error. A source is formatted if it is new or was in the
 formatter's layout before. One with a layout of its own is left in it, and
 named. A line of a text cannot begin with "== ".
 put --plan DIR changes no file. For a harness that does so with tools of its own
-it writes to DIR, under the same paths, in before/ what the files hold and in
-after/ what they are to hold, and their names to DIR/paths. A text in
-DIR/drafts takes the place of the one on disk.
+it writes to DIR, which has no plan in it yet, under the same paths, in before/
+what the files hold and in after/ what they are to hold, and their names to
+DIR/paths. A text in DIR/drafts takes the place of the one on disk.
 put --after PATH... does only that last part for files that something else
 has just written. --texts DIR names a directory that has, under the same paths,
 in before/ what was in them right before and in after/ what was written.
@@ -1572,8 +1572,14 @@ let put ?plan ~format ~build () =
   in
   if sections = [] then fail "put: no section. A section begins with a line == PATH";
   (* A harness needs to know the files even if a section does not apply: one can
-     have a newer text than the disk. *)
+     have a newer text than the disk. What is in the directory already is not
+     written over, nor written through if it is a link. *)
   Option.iter (fun dir ->
+      List.iter (fun name ->
+          match Unix.lstat (Filename.concat dir name) with
+          | _ -> fail "put --plan: there is a plan in %s. Each call needs a directory of its own" dir
+          | exception Unix.Unix_error (Unix.ENOENT, _, _) -> ())
+        [ "paths"; "before"; "after" ];
       let named (header, _) =
         match List.filter (( <> ) "") (String.split_on_char ' ' header) with raw :: _ -> Result.to_option (place raw) | [] -> None
       in

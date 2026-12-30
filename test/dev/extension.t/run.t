@@ -339,6 +339,21 @@ the beginning that some have. A line that is there several times is the right on
   - other
   - same
 
+A line that is taken out leaves no empty one. A path is one of the project, also
+where pi's own tools would take it for the home directory.
+
+  $ printf 'one\ntwo\nthree\n' > lines.txt && mkdir ../home && echo mine > ../home/a.txt
+  $ HOME=$PWD/../home pi put <<'END' && cat lines.txt ../home/a.txt '~/a.txt' && rm -r lines.txt '~' ../home
+  > [[{"call": "put", "arguments": {"changes": "== lines.txt\none\nthree\n== ~/a.txt\nof the project"}}]]
+  > END
+  put
+    lines.txt: replaced
+    ~/a.txt: created
+  one
+  three
+  mine
+  of the project
+
 Where an editor shows changes for review, those of `put` are under review too. The
 next change goes on from there, and not from the file on disk.
 
@@ -366,6 +381,18 @@ next change goes on from there, and not from the file on disk.
   let one = 10
   ls: cannot access 'lib/n.ml': No such file or directory
   [2]
+
+If the text under review cannot be read whole, a change would lose the rest of it.
+The call fails then. Here a line is too long for the tool that reads it.
+
+  $ long=$(head -c 60000 /dev/zero | tr '\0' x)
+  $ echo "[[{\"call\": \"write\", \"arguments\": {\"path\": \"long.txt\", \"content\": \"$long\"}}], [{\"call\": \"put\", \"arguments\": {\"changes\": \"== long.txt +\\nmore\"}}], [{\"call\": \"edit\", \"arguments\": {\"path\": \"long.txt\", \"edits\": [{\"oldText\": \"$long\", \"newText\": \"all there\"}]}}]]" | pi put staged
+  write
+    Pending review. Nothing written yet.
+  put failed
+    long.txt waits for review, and put cannot read the text there: line 1 is too long. Nothing was changed.
+  edit
+    Pending review. Nothing written yet.
 
 `protect` refuses a change of a listed file by any of the three tools and under
 any name of it, and leaves other files alone.

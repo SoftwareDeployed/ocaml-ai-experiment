@@ -512,8 +512,8 @@ takes the place of the one on disk.
   out/before/lib/a.ml:let one = 1
   a.ml
   let one = 1
-  $ mkdir -p out/drafts/lib && echo 'let drafted = 1' > out/drafts/lib/a.ml
-  $ printf '%s\n' '== lib/a.ml @ drafted' 'let drafted = 2' | ../bin/ocai.exe put --plan out && cat out/before/lib/a.ml out/after/lib/a.ml
+  $ mkdir -p next/drafts/lib && echo 'let drafted = 1' > next/drafts/lib/a.ml
+  $ printf '%s\n' '== lib/a.ml @ drafted' 'let drafted = 2' | ../bin/ocai.exe put --plan next && cat next/before/lib/a.ml next/after/lib/a.ml
   lib/a.ml: drafted replaced
   let drafted = 1
   let drafted = 2
@@ -521,11 +521,18 @@ takes the place of the one on disk.
 The files are named even if a section does not apply, since that can be for want
 of such a text. The tools of a harness take text, so nothing else is planned.
 
-  $ printf 'let caf\351 = 1\n' > lib/latin.ml && printf '%s\n' '== lib/latin.ml +' 'let y = 1' '== lib/a.ml ~' 'not there' '==>' 'x' | ../bin/ocai.exe put --plan out
+  $ printf 'let caf\351 = 1\n' > lib/latin.ml && printf '%s\n' '== lib/latin.ml +' 'let y = 1' '== lib/a.ml ~' 'not there' '==>' 'x' | { mkdir third && ../bin/ocai.exe put --plan third; }
   ocai: lib/a.ml: the text to find is not in it
   ocai: lib/latin.ml is not UTF-8 text
   ocai: nothing was written
   [1]
-  $ cat out/paths
+  $ cat third/paths
   lib/latin.ml
   lib/a.ml
+
+Nothing in the directory is written over, or through where it is a link.
+
+  $ echo mine > mine.txt && mkdir linked && ln -s ../mine.txt linked/paths && for dir in out linked; do printf '%s\n' '== x.txt' 'hi' | ../bin/ocai.exe put --plan $dir; done; cat mine.txt
+  ocai: put --plan: there is a plan in out. Each call needs a directory of its own
+  ocai: put --plan: there is a plan in linked. Each call needs a directory of its own
+  mine

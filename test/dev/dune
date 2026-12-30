@@ -1,6 +1,6 @@
 ; Tools of this repository that ./ocai bootstrap does not install.
 (cram
- (deps ../../bin/tokens.exe))
+ (deps ../../bin/tokens.exe ../../bin/package.bc))
 
 ; The extension runs in pi itself, with a model that follows a script.
 (cram

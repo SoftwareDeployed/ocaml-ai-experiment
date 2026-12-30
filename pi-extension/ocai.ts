@@ -333,6 +333,9 @@ function onDisk(cwd: string, path: string): string | undefined {
 	}
 }
 
+/** A path of the project as pi's tools are to be given it. They read `~` as the home directory. */
+const given = (path: string) => (/^[\w.]/.test(path) ? path : `./${path}`);
+
 /** The file of the project that a call writes, if it writes one. */
 function written(cwd: string, call: { toolName: string; input: unknown }): string | undefined {
 	return call.toolName === "write" || call.toolName === "edit" ? inProject(cwd, (call.input as { path?: unknown }).path) : undefined;
@@ -345,7 +348,7 @@ function written(cwd: string, call: { toolName: string; input: unknown }): strin
  * text that an editor has under review, where there is one.
  */
 function callFor(path: string, before: string | undefined, after: string): { name: "write" | "edit"; input: Record<string, unknown> } | undefined {
-	if (before === undefined || before.trim() === "") return before === after ? undefined : { name: "write", input: { path, content: after } };
+	if (before === undefined || before.trim() === "") return before === after ? undefined : { name: "write", input: { path: given(path), content: after } };
 	// `edit` keeps the line endings of a file, and the mark some begin with.
 	const lines = (text: string) => text.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n").split("\n");
 	const old = lines(before);
@@ -357,17 +360,18 @@ function callFor(path: string, before: string | undefined, after: string): { nam
 	while (bottom < old.length - top && bottom < now.length - top && old[old.length - 1 - bottom] === now[now.length - 1 - bottom]) bottom++;
 	// The text to find has to be in the file once, and pi compares loosely: not
 	// by the kind of quotes and dashes or the spaces that end a line. If its
-	// letters and digits alone are there once, so is the text.
+	// letters and digits alone are there once, so is the text. And a line has to
+	// be left in the place of others: no line is not the same as an empty one.
 	const letters = (text: string) => text.normalize("NFKC").replace(/\W/g, "");
 	const all = letters(old.join("\n"));
-	for (;;) {
+	for (let more = 1; ; more *= 2) {
 		const oldText = old.slice(top, old.length - bottom).join("\n");
 		const own = letters(oldText);
-		if ((top === 0 && bottom === 0) || (own !== "" && all.indexOf(own) === all.lastIndexOf(own))) {
-			return { name: "edit", input: { path, edits: [{ oldText, newText: now.slice(top, now.length - bottom).join("\n") }] } };
+		if ((top === 0 && bottom === 0) || (now.length - bottom > top && own !== "" && all.indexOf(own) === all.lastIndexOf(own))) {
+			return { name: "edit", input: { path: given(path), edits: [{ oldText, newText: now.slice(top, now.length - bottom).join("\n") }] } };
 		}
-		if (top > 0) top--;
-		if (bottom > 0) bottom--;
+		top = Math.max(0, top - more);
+		bottom = Math.max(0, bottom - more);
 	}
 }
 
@@ -375,16 +379,27 @@ const textOf = (result: { content?: { type: string; text?: string }[] }) => (res
 
 /**
  * The text of a file that an editor has under review, or nothing if there is
- * none. pi-ide has a tool that reads it, some pages at a time.
+ * none. pi-ide has a tool that reads it, some pages at a time. If there is one
+ * that cannot be read whole, a change would lose the rest of it.
  */
 async function draftOf(ctx: ExtensionToolContext, path: string, signal?: AbortSignal): Promise<string | undefined> {
+	const unread = (why: string) => new Error(`${path} waits for review, and put cannot read the text there: ${why} Nothing was changed.`);
+	if (!ctx.tools.some((tool) => tool.name === "read_ide_draft")) {
+		if (onDisk(ctx.cwd, path) === undefined) throw unread("this session has no tool for it.");
+		return undefined;
+	}
 	const pages: string[] = [];
 	for (let offset = 1; ; ) {
-		const { result, isError } = await ctx.executeTool("read_ide_draft", { path, offset }, { signal });
-		if (isError) return undefined;
+		const { result, isError } = await ctx.executeTool("read_ide_draft", { path: given(path), offset }, { signal });
+		if (isError) {
+			const why = textOf(result);
+			// Accepted or turned down by now, or it never was under review.
+			if (pages.length === 0 && /\bno\b[^.]*\bdraft\b/i.test(why)) return undefined;
+			throw unread(why);
+		}
 		const page = (result.details as { truncation?: { content: string; outputLines: number } } | undefined)?.truncation;
 		if (page === undefined) return [...pages, textOf(result)].join("\n");
-		if (page.outputLines === 0) return undefined;
+		if (page.outputLines === 0) throw unread(`line ${offset} is too long.`);
 		pages.push(page.content);
 		offset += page.outputLines;
 	}
@@ -481,37 +496,41 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 			async execute(_toolCallId, params, signal, _onUpdate, ctx) {
 				const missing = ["write", "edit"].find((name) => !ctx.tools.some((tool) => tool.name === name));
 				if (missing !== undefined) throw new Error(`put changes files by calls of write and edit, and this session has no ${missing}.`);
-				const directory = await mkdtemp(join(tmpdir(), "ocai-plan-"));
+				const directories: string[] = [];
 				try {
 					const { file, args } = await program(PLAN).catch((error) => {
 						throw new Error(`put cannot run: ${messageOf(error)}. Nothing was changed.`);
 					});
-					const plan = async () => {
+					/** What each file is to hold, by a run that has a directory of its own. */
+					const plan = async (drafts: Map<string, string>) => {
+						const directory = await mkdtemp(join(tmpdir(), "ocai-plan-"));
+						directories.push(directory);
+						for (const [path, text] of drafts) {
+							await mkdir(dirname(join(directory, "drafts", path)), { recursive: true });
+							await writeFile(join(directory, "drafts", path), text, "utf8");
+						}
 						const planned = await run(ctx.cwd, { file, args: [...args, directory] }, params.changes, signal, CHECK_SECONDS).catch((error) => {
 							throw new Error(`put cannot run: ${messageOf(error)}. Nothing was changed.`);
 						});
 						if (planned.stopped !== undefined) throw new Error("put was stopped. Nothing was changed.");
-						return planned;
+						return { ...planned, directory };
 					};
-					let planned = await plan();
-					const paths = (onDisk(directory, "paths") ?? "").split("\n").filter((path) => path !== "");
+					let planned = await plan(new Map());
+					const paths = (onDisk(planned.directory, "paths") ?? "").split("\n").filter((path) => path !== "");
 					const listed = protectedPaths(ctx.cwd);
-					const refused = [...new Set(paths.map((path) => inProject(ctx.cwd, path) ?? path))].filter((path) => listed.has(path));
+					const refused = [...new Set(paths.map((path) => inProject(ctx.cwd, given(path)) ?? path))].filter((path) => listed.has(path));
 					if (refused.length > 0) throw new Error(`Nothing was changed: ${refused.join(", ")} is listed in ${PROTECTED} and is not to be changed.`);
 					// A change goes on from the text under review, if there is one.
-					let drafts = false;
-					for (const path of paths.filter((path) => proposed.has(inProject(ctx.cwd, path) ?? path))) {
+					const drafts = new Map<string, string>();
+					for (const path of paths.filter((path) => proposed.has(inProject(ctx.cwd, given(path)) ?? path))) {
 						const text = await draftOf(ctx, path, signal);
-						if (text === undefined) continue;
-						await mkdir(dirname(join(directory, "drafts", path)), { recursive: true });
-						await writeFile(join(directory, "drafts", path), text, "utf8");
-						drafts = true;
+						if (text !== undefined) drafts.set(path, text);
 					}
-					if (drafts) planned = await plan();
+					if (drafts.size > 0) planned = await plan(drafts);
 					if (planned.code !== 0) throw new Error(await cut(planned.output.trim() === "" ? `ocai put ended with ${planned.code} and said nothing.` : planned.output.trimEnd()));
 
 					const looks: Promise<unknown>[] = [];
-					pi.events.emit(CHANGING, { ctx, paths, wait: (work) => looks.push(work) } satisfies Changing);
+					pi.events.emit(CHANGING, { ctx, paths: paths.map(given), wait: (work) => looks.push(work) } satisfies Changing);
 					await Promise.all(looks);
 					const failed: { path: string; why: string }[] = [];
 					const same: string[] = [];
@@ -521,7 +540,7 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 					const left = [...paths];
 					while (left.length > 0 && !signal?.aborted && !terminate) {
 						const path = left.shift() as string;
-						const call = callFor(path, onDisk(directory, join("before", path)), onDisk(directory, join("after", path)) ?? "");
+						const call = callFor(path, onDisk(planned.directory, join("before", path)), onDisk(planned.directory, join("after", path)) ?? "");
 						if (call === undefined) {
 							same.push(path);
 							continue;
@@ -544,7 +563,7 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 					const text = await cut(lines.filter((line) => line !== "").join("\n"));
 					return { content: [{ type: "text", text }], details: { waiting, failed, left }, isError: failed.length + left.length > 0, terminate };
 				} finally {
-					await rm(directory, { recursive: true, force: true });
+					for (const directory of directories) await rm(directory, { recursive: true, force: true });
 				}
 			},
 		});
