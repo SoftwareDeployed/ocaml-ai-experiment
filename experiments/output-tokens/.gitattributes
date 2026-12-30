@@ -5,3 +5,4 @@ request*.md -whitespace
 calls.tsv -whitespace
 *.jsonl -whitespace
 run*/block*/*/final/* -whitespace
+replay-*.txt -whitespace
