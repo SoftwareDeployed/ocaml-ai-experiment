@@ -1,0 +1,12 @@
+(include consumer.dune)
+
+(executables
+ (names bootstrap package)
+ (modules bootstrap package)
+ (modes byte)
+ (libraries unix))
+
+(executable
+ (name tokens)
+ (modules tokens)
+ (libraries unix yojson))

@@ -1,0 +1,18 @@
+; What follows a change: also beside the pi extension, without the rest.
+(library
+ (name ocai_after)
+ (modules after)
+ (wrapped false)
+ (libraries unix))
+
+(executable
+ (name ocai)
+ (modules ocai)
+ (modes byte exe)
+ (libraries compiler-libs.common unix ocai_after))
+
+(executable
+ (name merlin_query)
+ (modules merlin_query)
+ (modes byte)
+ (libraries unix yojson))
