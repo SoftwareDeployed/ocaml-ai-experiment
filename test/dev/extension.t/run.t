@@ -386,7 +386,7 @@ If the text under review cannot be read whole, a change would lose the rest of i
 The call fails then. Here a line is too long for the tool that reads it.
 
   $ long=$(head -c 60000 /dev/zero | tr '\0' x)
-  $ echo "[[{\"call\": \"write\", \"arguments\": {\"path\": \"long.txt\", \"content\": \"$long\"}}], [{\"call\": \"put\", \"arguments\": {\"changes\": \"== long.txt +\\nmore\"}}], [{\"call\": \"edit\", \"arguments\": {\"path\": \"long.txt\", \"edits\": [{\"oldText\": \"$long\", \"newText\": \"all there\"}]}}]]" | pi put staged
+  $ printf '%s\n' "[[{\"call\": \"write\", \"arguments\": {\"path\": \"long.txt\", \"content\": \"$long\"}}], [{\"call\": \"put\", \"arguments\": {\"changes\": \"== long.txt +\\nmore\"}}], [{\"call\": \"edit\", \"arguments\": {\"path\": \"long.txt\", \"edits\": [{\"oldText\": \"$long\", \"newText\": \"all there\"}]}}]]" | pi put staged
   write
     Pending review. Nothing written yet.
   put failed
