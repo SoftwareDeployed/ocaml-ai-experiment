@@ -1,0 +1,1 @@
+6. Do not retype what is given. The interface of `AuthSession` is already in the tree as `packages/universal-reason-react/auth/dream/AuthSession.rei`, and the two new declarations of `Server_builder` are already in `server_builder.mli`. Leave both files as they are.

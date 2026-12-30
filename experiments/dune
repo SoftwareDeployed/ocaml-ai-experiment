@@ -1,2 +1,2 @@
 ; Trial inputs and archived submissions for another project, not part of this build.
-(data_only_dirs resync-sessions)
+(data_only_dirs resync-sessions output-tokens)

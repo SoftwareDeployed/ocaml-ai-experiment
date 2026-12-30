@@ -1,0 +1,23 @@
+embedded: {"user":{"id":"u1","role":"admin"},"state":["Authenticated",{"id":"u1","role":"admin"}]}
+extra field: u1
+bad payload: refused
+GET /readyz -> 200 ok
+probe sets a cookie: false
+POST /auth/sign-in -> 400 
+GET /admin -> 401 
+POST /auth/sign-in -> 200 ["Authenticated",{"id":"u1","role":"admin"}]
+GET /auth/session -> 200 ["Authenticated",{"id":"u1","role":"admin"}]
+GET /admin -> 200 u1
+GET /admin -> 401 
+POST /auth/sign-out -> 200 ["Anonymous"]
+GET /admin -> 401 
+GET /readyz -> 200 ok
+probe sets a cookie: false
+POST /auth/sign-in -> 400 
+GET /admin -> 401 
+POST /auth/sign-in -> 200 ["Authenticated",{"id":"u1","role":"admin"}]
+GET /auth/session -> 200 ["Authenticated",{"id":"u1","role":"admin"}]
+GET /admin -> 200 u1
+GET /admin -> 401 
+POST /auth/sign-out -> 200 ["Anonymous"]
+GET /admin -> 401 

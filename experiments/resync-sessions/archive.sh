@@ -2,7 +2,8 @@
 # Copy what a run of pairs.sh produced into this directory, without the
 # project copies and raw event streams. Usage: archive.sh RUN_DIR NAME
 #   Writes NAME/results.json, NAME/request-ARM.md and, for each arm of each
-#   pair, the grade, phase summary, call list, versions and patch.
+#   pair, the grade, phase summary, call list, versions, patch and what the
+#   model sent (sent.jsonl: every tool argument in full, no tool results).
 #   Absolute paths of the machine are replaced by $PROJECT, $SWITCH, $WORK
 #   and $HOME.
 set -euo pipefail
@@ -31,6 +32,7 @@ for d in "$run"/pair*/*/; do
   cp "$d/phases.json" "$dest/$pair/$arm/phases.json"
   jq -r -s -f "$here/calls.jq" "$d/summary.jsonl" | clean > "$dest/$pair/$arm/calls.tsv"
   clean < "$d/agent.patch" > "$dest/$pair/$arm/agent.patch"
+  jq -c -f "$here/sent.jq" "$d/events.jsonl" | clean > "$dest/$pair/$arm/sent.jsonl"
 done
 if grep -rIl -e "$HOME" -e "$(dirname "$run")" "$dest" | head -n 5 | grep .; then
   echo 'absolute paths left in the files above' >&2; exit 1

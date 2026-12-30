@@ -1,0 +1,3 @@
+# Saved submissions and recorded test output are kept as they were.
+*.patch -whitespace
+*.expected -whitespace
