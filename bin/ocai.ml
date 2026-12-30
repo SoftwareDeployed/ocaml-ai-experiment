@@ -6,7 +6,7 @@ let usage = {|Usage: ocai brief [DIR]
        ocai source NAME[,NAME...] [DIR]
        ocai expand FILE [TYPE]
        ocai put [--no-format] [--no-build] < CHANGES
-       ocai put [--no-format] [--no-build] [--before DIR] --after PATH...
+       ocai put [--no-format] [--no-build] [--texts DIR] --after PATH...
        ocai lint [DIR]
        ocai sync [--check] [--less|--put|--put-tool] [FILE]
 
@@ -44,8 +44,8 @@ and prints the first error. A source is formatted if it is new or was in the
 formatter's layout before. One with a layout of its own is left in it, and
 named. A line of a text cannot begin with "== ".
 put --after PATH... does only that last part for files that something else
-has just written. --before DIR names a directory that holds, under the same
-paths, what was in them right before.
+has just written. --texts DIR names a directory that has, under the same paths,
+in before/ what was in them right before and in after/ what was written.
 lint reports public values without documentation, values that can raise without
 saying so, undocumented types whose deriver adds public values, and modules
 behind an interface that use the file system, clock, randomness or standard
@@ -1760,7 +1760,7 @@ let put ~format ~build () =
        ^ match error with Sys_error message -> message | Unix.Unix_error (code, _, at) -> at ^ ": " ^ Unix.error_message code | _ -> "");
      nothing ());
   List.iter print_endline (List.rev !notes);
-  if not (After.follow ~format ~build ~before:(fun path -> List.assoc path before) changed) then exit 1
+  if not (After.follow ~format ~build ~before:(fun path -> List.assoc path before) ~expected:(Hashtbl.find_opt planned) changed) then exit 1
 
 (* What the preprocessors made of a source file, and so what a deriver
    generated for a type. Dune keeps the tree it compiled beside each library's

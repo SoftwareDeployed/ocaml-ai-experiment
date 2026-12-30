@@ -214,7 +214,7 @@ takes relative paths of files in this directory.
   ocai: put --after: ../outside.ml is not a file in this directory
   [1]
   $ ../bin/ocai.exe put --after 2>&1 | head -n 1
-  Usage: [--no-format] [--no-build] [--before DIR] [--state DIR] PATH... | --look DIR PATH... | --formatters
+  Usage: [--no-format] [--no-build] [--texts DIR] [--state DIR] PATH... | --look DIR PATH... | --formatters
 
 A link that leads out of the directory is not followed.
 
@@ -237,7 +237,7 @@ compiled. The patterns are those of Dune.
   $ echo 'let one = Both.both' > common/one.ml && echo 'let two = 2' > common/two.ml
   $ echo '(include_subdirs unqualified) (library (name deep))' > deep/dune && echo 'let three = 3' > deep/inner/three.ml
   $ ../bin/ocai.exe put --after js/both.ml
-  compiles: js native
+  compiles: js, native
   $ ../bin/ocai.exe put --after common/one.ml common/two.ml
   compiles: native
   not checked, since Dune compiles them nowhere: common/two.ml
@@ -258,8 +258,8 @@ error, and how much of a line it marks, differs from one to the next.
   $ plain() { sed 's/, characters [0-9-]*//; s/"//g'; }
   $ echo 'let both = 1' > js/both.ml && echo 'let before = Nowhere.at_all' > native/before.ml
   $ ../bin/ocai.exe put --after js/both.ml 2>&1 | plain | head -n 3
-  compiles: js/both.ml
-  Something beside it does not compile, because of the change or since before:
+  compiles: js, js/both.ml in native
+  Errors in other files, because of the change or from before it:
   File native/before.ml, line 1:
   $ echo 'let both = 1 + true' > js/both.ml && ../bin/ocai.exe put --after js/both.ml 2>&1 | head -n 2
   does not compile: js/both.ml, js/both.ml in native
@@ -271,7 +271,7 @@ the others from being looked at.
   $ rm native/before.ml && echo 'let both = 1' > js/both.ml
   $ echo '(dirs :standard \ out)' > dune && echo '(library (name out))' > out/dune && echo 'let x = 1' > out/x.ml
   $ ../bin/ocai.exe put --after js/both.ml out/x.ml
-  compiles: js native
+  compiles: js, native
   not checked, since Dune compiles them nowhere: out/x.ml
 
 The modules of a stanza that Dune does not know them by, here those of an
@@ -279,63 +279,216 @@ The modules of a stanza that Dune does not know them by, here those of an
 
   $ mkdir inc && echo '(include more.inc)' > inc/dune && echo '(library (name inc))' > inc/more.inc && echo 'let a = 1' > inc/a.ml && echo 'let b = Nowhere.b' > inc/b.ml
   $ ../bin/ocai.exe put --after inc/a.ml 2>&1 | plain | head -n 3
-  no error in: inc/a.ml
-  Something beside it does not compile, because of the change or since before:
+  compiles: inc/a.ml
+  Errors in other files, because of the change or from before it:
   File inc/b.ml, line 1:
   $ ../bin/ocai.exe put --after inc/b.ml 2>&1 | plain | head -n 2
   does not compile: inc/b.ml
   File inc/b.ml, line 1:
+
+A stanza can name its modules, and leave out a file that lies beside them or is
+copied there. That Dune is content with the directory says nothing of such a
+file then.
+
+  $ mkdir named && echo '(library (name named) (modules kept))' > named/dune && echo '(copy_files ../js/*.ml)' >> named/dune && echo 'let kept = 1' > named/kept.ml
+  $ echo 'let new_ = 1 + "a"' > named/new.ml && ../bin/ocai.exe put --after js/both.ml named/kept.ml named/new.ml
+  compiles: js, named, native
+  not checked, since Dune compiles them nowhere: named/new.ml
+  $ rm -r named
+
+A module in a subdirectory goes by a longer name where the names are qualified.
+
+  $ mkdir -p tree/some/where && echo '(include_subdirs qualified) (library (name tree))' > tree/dune
+  $ echo 'let leaf = 1' > tree/some/where/leaf.ml && echo 'let other = Nowhere.b' > tree/other.ml
+  $ ../bin/ocai.exe put --after tree/some/where/leaf.ml 2>&1 | plain | head -n 3
+  compiles: tree/some/where/leaf.ml in tree
+  Errors in other files, because of the change or from before it:
+  File tree/other.ml, line 1:
+  $ rm -r tree
+
+An interface is checked with its implementation, also where only one of the two
+begins with a capital.
+
+  $ mkdir pair && echo '(library (name pair))' > pair/dune && echo 'let a = 1' > pair/some.ml && echo 'val a : string' > pair/Some.mli
+  $ ../bin/ocai.exe put --after pair/Some.mli 2>&1 | plain | head -n 2
+  does not compile: pair/Some.mli
+  File pair/some.ml, line 1:
+  $ rm -r pair
+
+A warning beside an error is not an error. An error in no file, such as a cycle,
+is one.
+
+  $ mkdir loud && echo '(library (name loud) (flags (:standard -w +32 -warn-error -32)))' > loud/dune
+  $ echo 'let unused = 1' > loud/warned.ml && echo > loud/warned.mli && echo 'let bad = Nowhere.b' > loud/bad.ml
+  $ ../bin/ocai.exe put --after loud/warned.ml 2>&1 | plain | head -n 3
+  compiles: loud/warned.ml
+  Errors in other files, because of the change or from before it:
+  File loud/bad.ml, line 1:
+  $ rm loud/* && echo '(library (name loud))' > loud/dune && echo 'let a = B.b' > loud/a.ml && echo 'let b = A.a' > loud/b.ml
+  $ ../bin/ocai.exe put --after loud/a.ml 2>&1 | head -n 3
+  does not compile: loud/a.ml
+  Error: Dependency cycle between:
+     transitive deps of loud__A.impl in _build/default/loud
+  $ rm -r loud
+
+A Dune file is looked at with its directory. In one with rules alone there is
+nothing to compile.
+
+  $ mkdir rules && echo '(rule (with-stdout-to x.txt (echo x)))' > rules/dune && ../bin/ocai.exe put --after js/dune rules/dune
+  compiles: js
+  nothing to compile beside: rules/dune
+  $ echo '(rule (with-stdout-to x.txt (echo x))' > rules/dune && ../bin/ocai.exe put --after rules/dune 2>&1 | plain
+  does not compile: rules/dune
+  File rules/dune, line 2:
+  Error: unclosed parenthesis at end of input
+  $ rm -r rules
+
+A checkout inside another one is a project of its own, though Dune takes the
+outermost one for its root.
+
+  $ mkdir -p .trees/one/lib && cd .trees/one && git init -q . && echo '(lang dune 3.12)' > dune-project
+  $ echo '(library (name inner))' > lib/dune && echo 'let x = 1 + true' > lib/x.ml
+  $ ../../../bin/ocai.exe put --after lib/x.ml 2>&1 | head -n 1
+  does not compile: lib/x.ml
+  $ cd ../.. && rm -rf .trees
 
 A harness can have the errors looked up that are there before a change. What it
 is told after the change is then what is new, and what was so before is left out.
 
   $ mkdir state && echo 'let before = Nowhere.at_all' > native/before.ml && echo 'let uses = Both.both + 1' > native/uses.ml
   $ after() { ../bin/ocai.exe put --after --state state "$@" 2>&1 | grep -v '^[0-9 ]* |\|^ *^' | plain; }
-  $ ../bin/ocai.exe put --after --look state js/both.ml && plain < state/errors
-  native/before.ml: Unbound module Nowhere
+  $ ../bin/ocai.exe put --after --look state js/both.ml && cat state/* | plain
+  looked
+  looked
+  native/before.ml: let before = Nowhere.at_all: Unbound module Nowhere
   $ echo 'let both = 3' > js/both.ml && after js/both.ml
-  compiles: js/both.ml
+  compiles: js, js/both.ml in native
   $ echo 'let both = "3"' > js/both.ml && after js/both.ml
-  compiles: js/both.ml
-  Something beside it compiled before the change and does not now:
+  compiles: js, js/both.ml in native
+  Errors in other files that Dune did not report before your changes:
   File native/uses.ml, line 1:
   Error: The value Both.both has type string
          but an expression was expected of type int
-  $ echo 'let before = Nowhere.at_all let more = 1' > native/before.ml && after native/before.ml
-  does not compile, and did not before the change: native/before.ml
-  File native/before.ml, line 1:
+  $ printf '%s\n' '' 'let before = Nowhere.at_all' 'let more = 1' > native/before.ml && after native/before.ml
+  does not compile, as before your changes: native/before.ml
+  File native/before.ml, line 2:
   Error: Unbound module Nowhere
-  Something beside it compiled before the change and does not now:
+  Errors in other files that Dune did not report before your changes:
   File native/uses.ml, line 1:
   Error: The value Both.both has type string
          but an expression was expected of type int
 
+An error that says the same of another line is another error, and so is a second
+one in a file that reads the same altogether.
+
+  $ printf '%s\n' 'let more = Nowhere.else_' 'let before = Nowhere.at_all' > native/before.ml && after native/before.ml | head -n 2
+  does not compile: native/before.ml
+  File native/before.ml, line 1:
+  $ echo 'let both = 3' > js/both.ml && echo 'let f () = let x = 1 in 2' > native/before.ml && mkdir second && ../bin/ocai.exe put --after --look second native/uses.ml
+  $ ../bin/ocai.exe put --after --state second native/uses.ml
+  compiles: native/uses.ml
+  $ echo 'let f () = let x = 1 in 2' >> native/before.ml && ../bin/ocai.exe put --after --state second native/uses.ml | plain | grep -v '^[0-9 ]* |\|^ *^'
+  compiles: native/uses.ml
+  Errors in other files that Dune did not report before your changes:
+  File native/before.ml, line 1:
+  Error (warning 32 [unused-value-declaration]): unused value f.
+  File native/before.ml, line 1:
+  Error (warning 26 [unused-var]): unused variable x.
+  File native/before.ml, line 2:
+  Error (warning 26 [unused-var]): unused variable x.
+
+What a session has broken in one directory does not pass for older when it comes
+to the next, which is built on the first.
+
+  $ mkdir third one two && echo '(library (name one))' > one/dune && echo 'let a = 1' > one/a.ml && echo 'let b = A.a + 1' > one/b.ml
+  $ echo '(library (name two) (libraries one))' > two/dune && echo 'let c = One.B.b' > two/c.ml
+  $ ../bin/ocai.exe put --after --look third one/a.ml && echo 'let a = "1"' > one/a.ml && ../bin/ocai.exe put --after --look third two/c.ml
+  $ ../bin/ocai.exe put --after --state third one/a.ml | plain | head -n 3
+  compiles: one/a.ml
+  Errors in other files that Dune did not report before your changes:
+  File one/b.ml, line 1:
+  $ rm -r one two
+
+If the look could not be had, that is not taken for a directory without errors.
+
+  $ mkdir fourth && without() { echo "$PATH" | tr ':' '\n' | while read -r d; do [ -x "$d/$1" ] || echo "$d"; done | paste -s -d ':' -; }
+  $ PATH=$(without dune) ../bin/ocai.exe put --after --look fourth native/uses.ml
+  $ ../bin/ocai.exe put --after --state fourth native/uses.ml | plain | head -n 3
+  compiles: native/uses.ml
+  Errors in other files, because of the change or from before it:
+  File native/before.ml, line 1:
+
 A Dune that watches the project answers for a second one, in a form of its own:
-whole paths, errors said twice, and no word of a single module. This stands in
-for one.
+whole paths, no word Error, errors said twice, and those of all that it builds
+itself, here one in `elsewhere`. It does not answer for a single module. This
+stands in for one.
 
   $ mkdir shim && cat > shim/dune <<'END'
   > #!/bin/sh
   > case "$*" in *%{*) echo 'Error: Server returned error:'; echo 'server error (error kind: Code_error)'; exit 1;; esac
-  > echo 'Warning: Your build request is being forwarded to a running Dune instance'
-  > for twice in 1 2; do
-  >   printf '%s\n' "File \"$PWD/native/both.ml\", line 1, characters 11-12:" '1 | let both = "3"' '               ^^^' 'This constant has type string but an expression was expected of type' 'int' ''
-  > done
-  > printf '%s\n' "File \"$PWD/native/before.ml\", line 1, characters 13-27:" 'Unbound module Nowhere' 'Error: Build failed with 3 errors.'
+  > echo 'Warning:'
+  > echo 'Your build request is being forwarded to a running Dune instance'
+  > case "$*" in
+  >   *both*) ;;
+  >   *native*)
+  >     for twice in 1 2; do
+  >       printf '%s\n' "File \"$PWD/native/both.ml\", line 1, characters 11-12:" '1 | let both = "3"' '               ^^^' 'This constant has type string but an expression was expected of type' 'int'
+  >     done;;
+  > esac
+  > printf '%s\n' "File \"$PWD/elsewhere/x.ml\", line 1, characters 13-27:" 'Unbound module Nowhere' 'Error: Build failed with 3 errors.'
   > exit 1
   > END
-  $ chmod +x shim/dune && PATH=$PWD/shim:$PATH ../bin/ocai.exe put --after js/both.ml
+  $ chmod +x shim/dune && touch js/both.ml native/uses.ml && PATH=$PWD/shim:$PATH ../bin/ocai.exe put --after js/both.ml
   does not compile: js/both.ml in native
   File "native/both.ml", line 1, characters 11-12:
   1 | let both = "3"
                  ^^^
   This constant has type string but an expression was expected of type
   int
-  Something beside it does not compile, because of the change or since before:
-  File "native/before.ml", line 1, characters 13-27:
-  Unbound module Nowhere
+  no error found, but errors in other files keep Dune from telling for certain: js/both.ml
   [1]
   $ PATH=$PWD/shim:$PATH ../bin/ocai.exe put --after native/uses.ml 2>&1 | head -n 3
-  no error in: native/uses.ml
-  Something beside it does not compile, because of the change or since before:
+  no error found, but errors in other files keep Dune from telling for certain: native/uses.ml
+  Errors in other files, because of the change or from before it:
   File "native/both.ml", line 1, characters 11-12:
+
+An error that was there before is the same one, whoever says it: here Dune itself
+at first and then one that watches, which leaves out some of the words.
+
+  $ mkdir fifth && cat > shim/dune <<'END'
+  > #!/bin/sh
+  > printf '%s\n' "File \"$FROM""native/x.ml\", line 1, characters 4-5:" '1 | let f = 1' '        ^' "$WORD"'unused value '"$QUOTE"'f'"$QUOTE."
+  > [ -z "$FROM" ] || echo 'Error: Build failed with 1 error.'
+  > exit 1
+  > END
+  $ export FROM= WORD='Error (warning 32 [unused-value-declaration]): ' QUOTE='"' && PATH=$PWD/shim:$PATH ../bin/ocai.exe put --after --look fifth native/uses.ml && cat fifth/*
+  looked
+  native/x.ml: let f = 1: unused value f.
+  $ export FROM=$PWD/ WORD= QUOTE= && touch native/uses.ml && PATH=$PWD/shim:$PATH ../bin/ocai.exe put --after --state fifth native/uses.ml
+  no error found, but errors in other files keep Dune from telling for certain: native/uses.ml
+
+Many errors are cut, and that is said.
+
+  $ cat > shim/dune <<'END'
+  > #!/bin/sh
+  > for n in 1 2 3 4 5 6 7 8 9 a b c d e f g h; do printf '%s\n' "File \"native/x$n.ml\", line 1, characters 4-5:" "Error: Unbound value x$n"; done; exit 1
+  > END
+  $ PATH=$PWD/shim:$PATH ../bin/ocai.exe put --after native/uses.ml | tail -n 3
+  File "native/xf.ml", line 1, characters 4-5:
+  Error: Unbound value xf
+  ... and more
+
+One that builds something else at the time, and does not watch, does not answer
+at all. It is waited for.
+
+  $ cat > shim/dune <<'END'
+  > #!/bin/sh
+  > [ -e waited ] || { touch waited; echo 'Error: Server returned error:'; echo 'Build requests require a watch-mode server. (error kind: Invalid_request)'; exit 1; }
+  > END
+  $ PATH=$PWD/shim:$PATH ../bin/ocai.exe put --after js/both.ml
+  compiles: js, native
+
+A source that has the words of such an answer in it is not one.
+
+  $ rm -r shim && echo 'let both = "Build requests require a watch-mode server." + 1' > js/both.ml && ../bin/ocai.exe put --after js/both.ml | head -n 1
+  does not compile: js/both.ml, js/both.ml in native

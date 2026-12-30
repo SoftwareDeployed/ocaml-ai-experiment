@@ -29,7 +29,7 @@ file is written. Here the change compiles, and a file that uses it does not.
   edit
     After the changes of this message:
     compiles: lib/a.ml
-    Something beside it compiled before the change and does not now:
+    Errors in other files that Dune did not report before your changes:
     File "lib/c.ml", line 1, characters 10-15:
     1 | let two = A.one + 1
                   ^^^^^
@@ -38,6 +38,33 @@ file is written. Here the change compiles, and a file that uses it does not.
   edit
     After the changes of this message:
     compiles: lib
+
+What did not compile before is looked up ahead of the first change in a
+directory, before any call of the message runs. So an old error is not taken for
+a new one, in this message or a later one.
+
+  $ echo 'let old = Nowhere.at_all' > lib/old.ml
+  $ pi check <<'END'
+  > [[{"call": "edit", "arguments": {"path": "lib/b.ml", "edits": [{"oldText": "C.two", "newText": "C.two + 1"}]}}],
+  >  [{"call": "edit", "arguments": {"path": "lib/a.ml", "edits": [{"oldText": "1", "newText": "true"}]}}],
+  >  [{"call": "edit", "arguments": {"path": "lib/a.ml", "edits": [{"oldText": "true", "newText": "1"}]}}]]
+  > END
+  edit
+    After the changes of this message:
+    compiles: lib/b.ml
+  edit
+    After the changes of this message:
+    compiles: lib/a.ml
+    Errors in other files that Dune did not report before your changes:
+    File "lib/c.ml", line 1, characters 10-15:
+    1 | let two = A.one + 1
+                  ^^^^^
+    Error: The value "A.one" has type "bool" but an expression was expected of type
+             "int"
+  edit
+    After the changes of this message:
+    compiles: lib/a.ml
+  $ rm lib/old.ml
 
 A file that the formatter cannot read is named. A result that is not of a
 write carries the check when its call was the message's last. A file that is
@@ -96,8 +123,8 @@ nothing and nothing is looked at.
 
   $ last() { printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = 2\n"}}]]'; }
   $ last | TOLD=$PWD/told pi check > /dev/null && cat told
-  After the `write` and `edit` calls of a message an extension looks at the OCaml, Reason and Dune files they changed. The message's last result then says what came of it, after the words `After the changes of this message:`, with the first error. Without these words nothing was looked at.
-  - It type-checks those files wherever they are compiled, also where a build copies them, and says what is wrong with them and what the change broke beside them. Do not run `dune build` for that. It does not link, bundle or test, nor look at what uses them in other directories: do that yourself, once, when the work is done.
+  After the `write` and `edit` calls of a message an extension looks at the OCaml, Reason and Dune files they changed. The message's last result then says what came of it, after the words `After the changes of this message:`. Without these words nothing was looked at.
+  - It type-checks those files wherever they are compiled, also where a build copies them, and shows the errors in them, and those in other files there that Dune did not report before your changes. Do not run `dune build` for that. It does not link, bundle or test, nor look at what uses them in other directories: do that yourself, once, when the work is done.
   - It formats a Reason file that is new, or has been in the formatter's layout. Do not run a formatter. Write such a file with as few line breaks and as little indentation as the syntax allows. In Reason keep the space in `{ |`, since `{|` begins a string.
   - A file with a layout of its own is left in it, and the result names it. There, write your change in the layout around it.
   $ last | TOLD=$PWD/told pi put > /dev/null && cat told
@@ -128,13 +155,50 @@ own, so that a change of one line is a change of one line.
   +let  b=3;
   let c = 4;
 
+Somebody else can write a file at the same time. If it holds more than the change
+it is type-checked, and their part of it is not formatted. `put` has the calls of
+its message run one after the other.
+
+  $ pi check,put <<'END' && cat lib/shared.re && rm lib/shared.re
+  > [[{"call": "write", "arguments": {"path": "lib/shared.re", "content": "let c = 4;\n"}}],
+  >  [{"call": "edit", "arguments": {"path": "lib/shared.re", "edits": [{"oldText": "c = 4", "newText": "c=5"}]}},
+  >   {"call": "bash", "arguments": {"command": "echo 'let  theirs=6;' >> lib/shared.re"}},
+  >   {"call": "put", "arguments": {"changes": "== notes.md\nNothing."}}]]
+  > END
+  write
+    After the changes of this message:
+    formatted with refmt: 1
+    compiles: lib
+  edit
+  bash
+    (no output)
+  put
+    notes.md: replaced
+    After the changes of this message:
+    not formatted, since they do not hold just what was written: lib/shared.re
+    compiles: lib
+  let c=5;
+  let  theirs=6;
+
 Where a change is only proposed, and shown in an editor for review, the call
 works and the file is as it was. Nothing is said of a build then: it would be of
-the old file.
+the old file. That goes for a proposal to delete something as well, while another
+change comes to the disk.
 
   $ last | pi check staged
   write
     Pending review. Nothing written yet.
+  $ pi check,put staged <<'END' && git checkout -q lib/a.ml
+  > [[{"call": "edit", "arguments": {"path": "lib/a.ml", "edits": [{"oldText": "let one", "newText": ""}]}},
+  >   {"call": "bash", "arguments": {"command": "echo 'let  theirs=6' >> lib/a.ml"}},
+  >   {"call": "put", "arguments": {"changes": "== notes.md\nNothing."}}]]
+  > END
+  edit
+    Pending review. Nothing written yet.
+  bash
+    (no output)
+  put
+    notes.md: replaced
 
 A project has the extension in `.pi/extensions/ocai/` with the program that does
 the work, and needs no `./ocai` for it. A file of its own says which of the three
@@ -142,6 +206,19 @@ it uses. There `put` is not among them.
 
   $ ocamlrun ../../../../bin/bootstrap.bc ../../../.. --pi . && mv ocai kept && git status --short .pi
   ?? .pi/
+
+Sessions that start at once, as subagents do, build it at once, and Dune turns
+away all but the first. The others try again. This stands in for such a moment.
+
+  $ mkdir ../shim && REAL=$(command -v dune) && cat > ../shim/dune <<END
+  > #!/bin/sh
+  > case "\$*" in *main.exe*) [ -e busy ] || { touch busy; echo 'Error: Server returned error:'; echo 'Build requests require a watch-mode server. (error kind: Invalid_request)'; exit 1; };; esac
+  > exec "$REAL" "\$@"
+  > END
+  $ chmod +x ../shim/dune && last | sed s/b.ml/z.ml/ | PATH=$PWD/../shim:$PATH pi project && rm -r ../shim lib/z.ml .pi/extensions/ocai/busy
+  write
+    After the changes of this message:
+    compiles: lib
   $ TOLD=$PWD/told pi project <<'END' && head -n 1 told | cut -c1-60 && rm -r told .pi && mv kept ocai
   > [[{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = 1 + true\n"}}],
   >  [{"call": "put", "arguments": {"changes": "== lib/b.ml\nlet two = 2"}}],
@@ -253,6 +330,18 @@ down the processes they are and start.
     building
   $ processes
   ended
+  ended
+
+The look ahead of a change has a time of its own, for all the files of a message
+together. The calls go ahead without it then.
+
+  $ printf '%s\n' '#!/bin/sh' 'case "$*" in *--formatters) exit;; *--look*) echo $$ >> processes; sleep 300;; *) echo "looked at"; exit 1;; esac' > ocai && chmod +x ocai
+  $ rm -f lib/f.ml && printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}, {"call": "write", "arguments": {"path": "lib/f2.ml", "content": "let f = 1\n"}}]]' | OCAI_PI_SECONDS=1 pi check && rm lib/f2.ml
+  write
+  write
+    After the changes of this message:
+    looked at
+  $ processes
   ended
 
 One that does not end when it is told to is killed.

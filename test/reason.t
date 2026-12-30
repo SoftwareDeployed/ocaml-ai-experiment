@@ -290,18 +290,44 @@ new.
    1 file changed, 1 insertion(+)
 
 A file that was moved is not new: it keeps the layout it had before the change,
-which --before gives. An editor that saves the file while the formatter works
+which --texts gives. An editor that saves the file while the formatter works
 keeps what it saved. What git ignores is left alone.
 
-  $ git mv Own.re Moved.re && mkdir -p before && cp Moved.re before/ && printf 'let  e=5;\n' >> Moved.re
-  $ ../bin/ocai.exe put --no-build --before before --after Moved.re
+  $ git mv Own.re Moved.re && mkdir -p texts/before texts/after && cp Moved.re texts/before/ && printf 'let  e=5;\n' >> Moved.re && cp Moved.re texts/after/
+  $ ../bin/ocai.exe put --no-build --texts texts --after Moved.re
   left in their own layout: Moved.re
   $ mkdir -p shim && printf '%s\n' '#!/bin/sh' "[ \"\$1\" = --version ] || echo '/* saved */' >> New.re" 'exec "$REFMT" "$@"' > shim/refmt && chmod +x shim/refmt
   $ printf 'let  d=5;\n' > New.re && REFMT=$(command -v refmt) PATH=$PWD/shim:$PATH ../bin/ocai.exe put --no-build --after New.re
-  not formatted, since something else wrote them meanwhile: New.re
+  not formatted, since they do not hold just what was written: New.re
   $ head -n 2 New.re
   let  d=5;
   /* saved */
+
+Nor is a file formatted that holds anything but what the change left in it, as
+--texts gives that too.
+
+  $ printf 'let  a=1;\n' > Both.re && cp Both.re texts/after/ && ../bin/ocai.exe put --no-build --texts texts --after Both.re && cat Both.re
+  formatted with refmt: 1
+  let a = 1;
+  $ printf 'let  a=1;\nlet  theirs=2;\n' > Both.re && ../bin/ocai.exe put --no-build --texts texts --after Both.re && cat Both.re
+  not formatted, since they do not hold just what was written: Both.re
+  let  a=1;
+  let  theirs=2;
+  $ printf 'let  a=1;\n' > Unknown.re && ../bin/ocai.exe put --no-build --texts texts --after Unknown.re && rm Both.re Unknown.re
+  not formatted, since they do not hold just what was written: Unknown.re
+
+A formatted file is put in the place of the other, whole or not at all. Its mode
+stays, a link stays one, and nothing is left beside it.
+
+  $ mkdir place && printf 'let  a=1;\n' > place/Real.re && chmod 750 place/Real.re && ln -s Real.re place/Link.re
+  $ ../bin/ocai.exe put --no-build --after place/Link.re && cat place/Real.re && ls -A place && stat -c %a place/Real.re && readlink place/Link.re && rm -r place
+  formatted with refmt: 1
+  let a = 1;
+  Link.re
+  Real.re
+  750
+  Real.re
+
   $ echo generated > .gitignore && mkdir generated && printf 'let  a=1;\n' > generated/G.re
   $ ../bin/ocai.exe put --after generated/G.re && cat generated/G.re
   let  a=1;
