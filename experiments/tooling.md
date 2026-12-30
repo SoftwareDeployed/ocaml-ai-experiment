@@ -361,6 +361,7 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 - 312 of Resync's 457 sources are not in the formatter's layout, and the check, `./ocai put` and the rule of the section on layout put every file that was changed into it. A change of one line in `Realtime_schema_codegen.ml` would have come with some 2,700 others. In the runs the sessions with the section removed a median 90 to 99 lines from sources that were there, and those without it 9 or 10. Now a file is formatted if it is new or was in the formatter's layout at the last commit, and one with a layout of its own is left in it and named (`reason.t`). The trial reports the lines removed.
 - `AGENTS.md` is read by every harness, and `sync --on-write` had it say that files are formatted and built, which holds only in pi with the extension. The extension now tells the model itself, by the formatters that are there, and the flag is gone.
 - Where `dune` is not on the `PATH` of pi every change would have brought the same complaint. The check is off there, the model is told nothing, and whoever started pi is told once.
+- An editor that is connected to pi can show a change for review and say that the call worked before the file has changed. The check would have built the old file. It now looks only at files that changed on disk.
 - A project says which features it uses in a file of its own beside the extension. `extension.t` covers each of these.
 
 Still open is a second large task in another project.

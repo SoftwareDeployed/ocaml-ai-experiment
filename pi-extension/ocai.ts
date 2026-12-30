@@ -365,6 +365,23 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 		// one by one where the calls themselves run one by one.
 		let lastCall: string | undefined;
 		const written = new Set<string>();
+		// What each file held before the message changed it. Where changes are
+		// shown for review first, as an editor can, a call says that it worked
+		// before the file has changed. Then there is nothing to look at yet.
+		const held = new Map<string, string | undefined>();
+		const holds = (cwd: string, path: string): string | undefined => {
+			try {
+				return readFileSync(join(cwd, path), "utf8");
+			} catch {
+				return undefined;
+			}
+		};
+		/** The source or Dune file that a call writes, if it writes one. */
+		const source = (cwd: string, call: { toolName: string; input: unknown }): string | undefined => {
+			if (call.toolName !== "write" && call.toolName !== "edit") return undefined;
+			const path = inProject(cwd, (call.input as { path?: unknown }).path);
+			return path !== undefined && (/\.(ml|mli|re|rei)$/.test(path) || DUNE_FILES.includes(basename(path))) ? path : undefined;
+		};
 
 		// Where nothing can be built nothing is looked at, and the model is not
 		// told that it is. Whoever started pi is, once.
@@ -378,10 +395,14 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 		});
 
 		// Calls made by a script of another tool come through here too.
+		pi.on("tool_call", async (event, ctx) => {
+			const path = source(ctx.cwd, event);
+			if (path !== undefined && !held.has(path)) held.set(path, holds(ctx.cwd, path));
+			return undefined;
+		});
 		pi.on("tool_result", async (event, ctx) => {
-			if (event.isError || (event.toolName !== "write" && event.toolName !== "edit")) return undefined;
-			const path = inProject(ctx.cwd, (event.input as { path?: unknown }).path);
-			if (path !== undefined && (/\.(ml|mli|re|rei)$/.test(path) || DUNE_FILES.includes(basename(path)))) written.add(path);
+			const path = event.isError ? undefined : source(ctx.cwd, event);
+			if (path !== undefined) written.add(path);
 			return undefined;
 		});
 
@@ -390,11 +411,17 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 			if (message.role === "assistant") {
 				lastCall = message.content.filter((part) => part.type === "toolCall").at(-1)?.id;
 				written.clear();
+				held.clear();
 				return undefined;
 			}
 			if (message.role !== "toolResult" || message.toolCallId !== lastCall) return undefined;
 			// A later call of the same message may have moved or removed a file.
-			const paths = [...written].filter((path) => existsSync(join(ctx.cwd, path))).sort();
+			const paths = [...written]
+				.filter((path) => {
+					const now = holds(ctx.cwd, path);
+					return now !== undefined && now !== held.get(path);
+				})
+				.sort();
 			written.clear();
 			if (paths.length === 0 || missing !== undefined) return undefined;
 			let said: string;

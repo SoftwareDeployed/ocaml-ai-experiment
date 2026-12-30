@@ -7,11 +7,11 @@
 # A session that has not ended after 20 seconds is ended, and that is said: no
 # session here has a reason to take a quarter of that, and the check's own limit
 # is 120.
-# Usage: session.sh FEATURES [codemode] < SCRIPT.json
+# Usage: session.sh FEATURES [codemode|staged] < SCRIPT.json
 #   FEATURES is the value of OCAI_PI, or - to leave it unset, or project for the
 #   extension that the project itself has in .pi/extensions, as pi finds it. With
 #   codemode the session has pi's tool of that name too, whose scripts can call
-#   the others.
+#   the others, and with staged a `write` that only proposes (staged.ts).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
@@ -28,7 +28,11 @@ tools=read,bash,edit,write
 case $1 in *put*|-|project) tools=$tools,put ;; esac
 features=$1; shift
 if [ "$features" = project ]; then extension=--approve; else extension="--no-extensions -e $here/../../../pi-extension/ocai.ts"; fi
-if [ "${1-}" = codemode ]; then tools=$tools,codemode; set -- -e builtin:codemode; else set --; fi
+case ${1-} in
+  codemode) tools=$tools,codemode; set -- -e builtin:codemode ;;
+  staged) set -- -e "$here/staged.ts" ;;
+  *) set -- ;;
+esac
 status=0
 PI_CODING_AGENT_DIR="$work/agent" SCRIPT="$work/script.json" SEEN="$work/seen" \
   timeout --foreground -k 1 20 \

@@ -127,6 +127,14 @@ own, so that a change of one line is a change of one line.
   +let  b=3;
   let c = 4;
 
+Where a change is only proposed, and shown in an editor for review, the call
+works and the file is as it was. Nothing is said of a build then: it would be of
+the old file.
+
+  $ last | pi check staged
+  write
+    Pending review. Nothing written yet.
+
 A project has the extension in `.pi/extensions/ocai/`, beside a file that says
 which of the three it uses. There `put` is not among them.
 
@@ -233,7 +241,7 @@ down the processes they are and start.
 
   $ rm ocai .ocai-protected
   $ fake() { printf '%s\n' '#!/bin/sh' 'echo $$ >> processes' "$@" > ocai && chmod +x ocai; }
-  $ change() { printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]'; }
+  $ change() { rm -f lib/f.ml; printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]'; }
   $ processes() { for p in $(cat processes); do if kill -0 "$p" 2> /dev/null; then echo runs; else echo ended; fi; done; rm processes; }
   $ fake 'echo building' 'sleep 300 &' 'echo $! >> processes' 'wait'
   $ change | OCAI_PI_SECONDS=1 pi check
