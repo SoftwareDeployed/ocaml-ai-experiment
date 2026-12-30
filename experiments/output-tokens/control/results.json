@@ -738,6 +738,18 @@
         "low": -21.08,
         "high": 17.4
       },
+      "implementation_code_saved": {
+        "blocks": 5,
+        "mean": -17.4,
+        "low": -68.7,
+        "high": 33.9
+      },
+      "module_tokens_saved": {
+        "blocks": 5,
+        "mean": -9.6,
+        "low": -31.89,
+        "high": 12.69
+      },
       "fewer_tokens_in": 3,
       "ratio_of_mean_tokens": 1.0173,
       "ratio_of_mean_seconds": 1.0099

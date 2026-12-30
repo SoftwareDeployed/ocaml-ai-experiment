@@ -14,7 +14,7 @@ The [four Resync runs](../resync-sessions/README.md) showed that looking things 
 
 The section is worth less than a pilot had suggested. The pilot was compared with sessions of the day before, and the control arm of the first run wrote 8% fewer tokens than the same arm had then with the same request. A check then found the same drop with the tooling of that day unchanged. So only arms of one run can be compared. What the section did do, in the arm that had nothing else, is make every agent test both guards of the task and leave all but one of its sources formatted.
 
-**What the language itself gives.** The question this started from was whether OCaml's symbolic operators and its application without parentheses make code cheaper to write. Counted in tokens they do not, as such: an operator costs what a word costs, and Reason turned into OCaml by the tools is 5% longer. Idiom pays, and so does leaving the layout to the formatter. With rules for both, the implementation code of the first run fell from 920 tokens to 791 and the escaping of file text from 406 to 250, about 2% and 3% of a session.
+**What the language itself gives.** The question this started from was whether OCaml's symbolic operators and its application without parentheses make code cheaper to write. Counted in tokens they do not, as such: an operator costs what a word costs, and Reason turned into OCaml by the tools is 5% longer. Idiom pays, and so does leaving the layout to the formatter. With rules for both, the implementation code of the first run fell by 128 tokens, 14%, which is established (88 to 168), and the escaping of file text from 406 tokens to 250. That is about 2% and 3% of a session.
 
 **Most of the tokens are not code.** Code is a third of what an agent writes. Another 31% is packaging: paths, JSON escaping, argument names, text to find. A tenth is not accounted for, and what is known of it points to the framing of calls. Documentation that the request already contained is another 11%. So OCaml's syntax is one lever among several, and the plan below uses them all.
 
@@ -310,7 +310,7 @@ Where the tokens went, as the median of each arm:
 | Not accounted | 467 | 432 | 441 |
 | All output tokens, median | 5,775 | 5,424 | 4,057 |
 
-- **The section saves in the code and its escaping**: implementation 920 → 791, tests 589 → 480, signatures 379 → 299, escaping 406 → 250. It moved reading from six `read` calls into the shell, where commands grew from 539 to 633 tokens.
+- **The section saves in the code and its escaping**: implementation 920 → 791, tests 589 → 480, signatures 379 → 299, escaping 406 → 250. For the implementation code that is established: 128 tokens fewer within blocks, with an interval from 88 to 168. It moved reading from six `read` calls into the shell, where commands grew from 539 to 633 tokens.
 - **It did not touch the packaging**: paths, argument names and text to find are together a median 1,286 tokens without it and 1,306 with it.
 - **What is left with both** is 4,057 tokens, of which those three rows are a median 1,278 and shell commands 565. That is what the second run is about.
 

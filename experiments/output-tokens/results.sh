@@ -156,6 +156,15 @@ done | jq -s --args '
           | { from: $from, to: $to,
               output_tokens_saved: ([ $ok[] | .arms[$from].output_tokens - .arms[$to].output_tokens ] | interval),
               seconds_saved: ([ $ok[] | .arms[$from].seconds - .arms[$to].seconds ] | interval),
+              # The code alone, where both attempts of a block have it counted.
+              implementation_code_saved:
+                ([ $ok[] | select(.arms[$from].where_the_tokens_went != null and .arms[$to].where_the_tokens_went != null)
+                   | .arms[$from].where_the_tokens_went["implementation code"] - .arms[$to].where_the_tokens_went["implementation code"] ]
+                 | if length > 0 then interval else null end),
+              module_tokens_saved:
+                ([ $ok[] | select(.arms[$from].module_tokens != null and .arms[$to].module_tokens != null)
+                   | .arms[$from].module_tokens - .arms[$to].module_tokens ]
+                 | if length > 0 then interval else null end),
               fewer_tokens_in: ([ $ok[] | select(.arms[$from].output_tokens > .arms[$to].output_tokens) ] | length),
               ratio_of_mean_tokens: (([ $ok[] | .arms[$to].output_tokens ] | mean) / ([ $ok[] | .arms[$from].output_tokens ] | mean) | r(10000)),
               ratio_of_mean_seconds: (([ $ok[] | .arms[$to].seconds ] | mean) / ([ $ok[] | .arms[$from].seconds ] | mean) | r(10000)) } ] }' "${arms[@]}"

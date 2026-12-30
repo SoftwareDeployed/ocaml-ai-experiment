@@ -1251,6 +1251,18 @@
         "low": -8.37,
         "high": 18.17
       },
+      "implementation_code_saved": {
+        "blocks": 6,
+        "mean": 128,
+        "low": 87.7,
+        "high": 168.3
+      },
+      "module_tokens_saved": {
+        "blocks": 6,
+        "mean": 23.5,
+        "low": 5.96,
+        "high": 41.04
+      },
       "fewer_tokens_in": 6,
       "ratio_of_mean_tokens": 0.9248,
       "ratio_of_mean_seconds": 0.9716
@@ -1269,6 +1281,18 @@
         "mean": 39.97,
         "low": 17.08,
         "high": 62.85
+      },
+      "implementation_code_saved": {
+        "blocks": 6,
+        "mean": -9.17,
+        "low": -24.47,
+        "high": 6.13
+      },
+      "module_tokens_saved": {
+        "blocks": 6,
+        "mean": -9.67,
+        "low": -39.44,
+        "high": 20.1
       },
       "fewer_tokens_in": 6,
       "ratio_of_mean_tokens": 0.7525,
