@@ -1,0 +1,5 @@
+{"check":"done","error":null,"seconds":0.4}
+{"check":"done","error":null,"seconds":1.2}
+{"check":"done","error":null,"seconds":0.7}
+{"check":"formatter","error":"Error: Unclosed \"(\" (opened line 6, column 169)","seconds":0.2}
+{"check":"done","error":null,"seconds":0.9}

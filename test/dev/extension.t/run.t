@@ -167,7 +167,7 @@ after a time, with all that it started, here a process that `./ocai` waits for.
 
   $ rm ocai .ocai-protected
   $ printf '%s\n' '#!/bin/sh' 'sleep 300 &' 'echo $! > waiting' 'wait' > ocai && chmod +x ocai
-  $ change() { echo '[[{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]'; }
+  $ change() { printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]'; }
   $ ended() { test -s waiting && ! kill -0 "$(cat waiting)" 2> /dev/null && echo ended; rm waiting; }
   $ change | OCAI_PI_SECONDS=1 pi check
   write

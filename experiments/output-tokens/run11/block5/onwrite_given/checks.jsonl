@@ -1,0 +1,7 @@
+{"check":"build","error":"Error: Some modules don't have an implementation.","seconds":1.6}
+{"check":"done","error":null,"seconds":0.3}
+{"check":"formatter","error":"Error: Unclosed \"(\" (opened line 15, column 264)","seconds":0.3}
+{"check":"formatter","error":"Error: Unclosed \"(\" (opened line 15, column 264)","seconds":0.2}
+{"check":"formatter","error":"Error: Unclosed \"(\" (opened line 15, column 264)","seconds":0.2}
+{"check":"done","error":null,"seconds":0.9}
+{"check":"done","error":null,"seconds":0.9}

@@ -1,0 +1,25 @@
+4.73	0.121	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; ./ocai help; ./ocai brief $a; ./ocai brief $b; grep -h '^' $a/{js,nativ
+9.036	0.286	bash d=$(ocamlfind query dream); ./ocai show Dream.memory_sessions,Dream.cookie_sessions,Dream.sql_sessions,Dream.origin_referrer_check,Dream.set_session_field,Dream
+12.313	0.024	bash d=$(ocamlfind query dream)/server; grep -h '^' $d/origin_referrer_check.ml; tail -70 $d/session.ml; grep -nE 'pipeline|middleware' $d/router.ml; grep -r 'allow_
+15.933	0.022	bash for l in melange-json melange-json-native; do grep -inE 'extra|strict|unknown field|allow|length' $(ocamlfind query $l)/ppx/ppx_deriving_json*.ml | cut -d/ -f12
+36.388	0.011	edit packages/universal-reason-react/auth/js/Auth.re
+36.389	0.01	edit packages/universal-reason-react/auth/js/Auth.rei
+36.389	0.011	edit packages/universal-reason-react/auth/native/Auth.ml
+36.389	0.012	edit packages/universal-reason-react/auth/native/Auth.mli
+36.389	0.013	edit packages/universal-reason-react/auth/native/dune
+36.389	0.013	edit packages/universal-reason-react/auth/js/dune
+36.39	0.013	edit packages/universal-reason-react/auth/dune
+36.39	0.013	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+41.543	0.216	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re user | head -80; ./ocai expand $a/native/Auth.ml auth_state | head -60; git diff --stat; ./o
+46.486	0.099	bash d=$(ocamlfind query dream); grep -A16 'let invalidate' $d/server/session.ml; grep -A13 'let rec apply' $d/server/router.ml; ./ocai show Server_builder packages/
+63.511	0.002	write packages/universal-reason-react/auth/dream/dune
+63.511	0.002	write packages/universal-reason-react/auth/dream/AuthSession.re
+67.863	0.253	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune build $a/js $a/dream $b/src; grep -h '^' $a/dream/AuthSession.re; ls $
+74.531	0.016	bash d=$(ocamlfind query dream); grep -A15 'let under' $d/server/router.ml; grep -nE 'status_to_int|val code|val session_id' $d/dream.mli; grep -h '^' packages/reaso
+99.483	0.001	edit packages/universal-reason-react/auth/test/dune
+99.483	0.001	write packages/universal-reason-react/auth/test/session_test.expected
+99.483	0.002	write packages/universal-reason-react/auth/test/session_test.re
+105.444	0.002	edit packages/universal-reason-react/auth/test/dune
+105.444	0.002	edit packages/universal-reason-react/auth/test/session_test.re
+109.161	1.321	bash a=packages/universal-reason-react/auth/test; dune test $a && true; dune promote $a/session_test.expected; b=packages/reason-realtime/dream-middleware/test; dune
+118.894	0.004	read packages/universal-reason-react/auth/test/session_test.expected

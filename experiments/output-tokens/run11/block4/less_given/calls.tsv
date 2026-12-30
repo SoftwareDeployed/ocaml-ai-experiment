@@ -1,0 +1,33 @@
+5.239	0.283	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $b/src | head -50; ls -R $a; ./o
+10.303	0.139	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; d=$(ocamlfind query dream); grep -h '^' $a/{js/Auth.re,native/Auth.ml} 
+15.224	0.098	bash d=$(ocamlfind query dream); a=$(ocamlfind query melange-json-native); grep -h '^' packages/reason-realtime/dream-middleware/src/cloudflare_compat.re $d/server/o
+19.632	0.09	bash d=$(ocamlfind query dream); rg -A8 'let (invalidate|getter)|failwith' $d/server/session.ml; rg '^val (memory_sessions|cookie_sessions|session_field|test|request
+27.252	0.017	bash j=$(ocamlfind query melange-json)/ppx; ls $j; rg -n 'allow_extra|length|isArray|record|typeof' $j/*js.ml; head -40 .ocamlformat; rg -n 'let scope|pipeline' $(oc
+30.185	0.015	bash j=$(ocamlfind query melange-json)/ppx; awk 'NR>=58&&NR<=66||NR>=110&&NR<=150' $j/*js.ml; d=$(ocamlfind query dream); rg -A20 '^let (apply|under)' $d/server/rout
+42.962	0.009	edit packages/universal-reason-react/auth/js/Auth.re
+42.963	0.008	edit packages/universal-reason-react/auth/js/Auth.rei
+42.963	0.009	edit packages/universal-reason-react/auth/native/Auth.ml
+42.963	0.009	edit packages/universal-reason-react/auth/native/Auth.mli
+42.963	0.011	edit packages/universal-reason-react/auth/js/dune
+42.964	0.011	edit packages/universal-reason-react/auth/native/dune
+42.964	0.01	edit packages/universal-reason-react/auth/dune
+52.811	0.003	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+56.125	0.001	write packages/universal-reason-react/auth/dream/dune
+70.275	0.001	write packages/universal-reason-react/auth/dream/AuthSession.re
+73.527	1.198	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; refmt --in-place $a/js/Auth.re{,i} $a/dream/AuthSession.re; ocamlformat --i
+76.79	0.005	read packages/universal-reason-react/auth/dream/AuthSession.re
+79.258	0.002	edit packages/universal-reason-react/auth/dream/AuthSession.re
+82.247	0.332	bash a=packages/universal-reason-react/auth; refmt --in-place $a/dream/AuthSession.re; dune build $a/js $a/dream $a/native; ./ocai expand $a/native/Auth.ml auth_stat
+86.398	0.237	bash rg '~\\w+ as \\w+' packages -g '*.re' | head; a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re auth_state | head -65; grep '^' $a/dream/AuthSes
+88.99	0.002	edit packages/universal-reason-react/auth/dream/AuthSession.re
+91.63	0.504	bash a=packages/universal-reason-react/auth; dune build $a/js $a/dream $a/native; ./ocai expand $a/native/Auth.ml user | head -62; ./ocai expand $a/js/Auth.re user |
+97.034	0.027	bash d=$(ocamlfind query dream); rg 'val (set_log_level|status_to_int|initialize_log|log_level)' $d/dream.mli; rg 'let (test |set_secret)' $d -g '*.ml' | head; ls pa
+100.663	0.001	edit packages/universal-reason-react/auth/test/dune
+120.884	0.001	write packages/universal-reason-react/auth/test/session_test.re
+124.885	0.001	edit packages/universal-reason-react/auth/test/session_test.re
+127.964	1.165	bash a=packages/universal-reason-react/auth; touch $a/test/session_test.expected; refmt --in-place $a/test/session_test.re $a/dream/AuthSession.re; dune build $a/tes
+131.895	0.636	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune test $a $b > _build/session-tests.log 2>&1; tail -70 _build/session-te
+137.464	0.04	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune promote $a/test/session_test.expected; grep '^' $b/{dune,test/dune} | 
+141.309	0.01	bash b=packages/reason-realtime/dream-middleware/test; head -60 $b/test_db.ml; head -45 $b/dream_middleware_test.ml; a=packages/universal-reason-react/auth; grep '^'
+145.488	0.001	edit packages/universal-reason-react/auth/test/session_test.re
+149.439	2.612	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune build @$a/test/runtest 2>&1 | tail -25; dune promote $a/test/session_t

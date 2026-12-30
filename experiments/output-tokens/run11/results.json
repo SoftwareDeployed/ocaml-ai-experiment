@@ -1,0 +1,1379 @@
+{
+  "arms": [
+    "less_given",
+    "onwrite_given"
+  ],
+  "blocks": [
+    {
+      "block": "block1",
+      "order": [
+        "less_given",
+        "onwrite_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 182.1,
+          "model_seconds": 167.6,
+          "turns": 23,
+          "output_tokens": 4812,
+          "reasoning_tokens": 206,
+          "calls": 29,
+          "calls_by_tool": {
+            "write": 3,
+            "edit": 10,
+            "read": 1,
+            "bash": 15
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 680,
+          "module_tokens_sent": 570,
+          "own_test": {
+            "lines": 153,
+            "observations": 20,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 766,
+            "test code": 968,
+            "interface signatures": 38,
+            "build files": 155,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 12,
+            "paths": 643,
+            "argument names and JSON structure": 377,
+            "JSON escaping of file text": 241,
+            "JSON escaping of commands": 15,
+            "text to find, in edits": 226,
+            "shell commands without their paths": 682,
+            "messages to the user": 104,
+            "reasoning": 206,
+            "not accounted": 379
+          }
+        },
+        "onwrite_given": {
+          "seconds": 144.4,
+          "model_seconds": 132.3,
+          "turns": 20,
+          "output_tokens": 4551,
+          "reasoning_tokens": 163,
+          "calls": 29,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 11,
+            "read": 2,
+            "bash": 12
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 0,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 665,
+          "module_tokens_sent": 550,
+          "own_test": {
+            "lines": 132,
+            "observations": 22,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 761,
+            "test code": 814,
+            "interface signatures": 110,
+            "build files": 181,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 11,
+            "paths": 581,
+            "argument names and JSON structure": 374,
+            "JSON escaping of file text": 188,
+            "JSON escaping of commands": 12,
+            "text to find, in edits": 237,
+            "shell commands without their paths": 612,
+            "messages to the user": 111,
+            "reasoning": 163,
+            "not accounted": 396
+          }
+        }
+      }
+    },
+    {
+      "block": "block2",
+      "order": [
+        "onwrite_given",
+        "less_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 155.9,
+          "model_seconds": 142.8,
+          "turns": 23,
+          "output_tokens": 5043,
+          "reasoning_tokens": 203,
+          "calls": 31,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 11,
+            "read": 1,
+            "bash": 15
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 679,
+          "module_tokens_sent": 576,
+          "own_test": {
+            "lines": 117,
+            "observations": 21,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 792,
+            "test code": 812,
+            "interface signatures": 40,
+            "build files": 182,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 11,
+            "paths": 736,
+            "argument names and JSON structure": 416,
+            "JSON escaping of file text": 249,
+            "JSON escaping of commands": 15,
+            "text to find, in edits": 261,
+            "shell commands without their paths": 780,
+            "messages to the user": 97,
+            "reasoning": 203,
+            "not accounted": 449
+          }
+        },
+        "onwrite_given": {
+          "seconds": 119.7,
+          "model_seconds": 108.2,
+          "turns": 18,
+          "output_tokens": 4408,
+          "reasoning_tokens": 87,
+          "calls": 28,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 12,
+            "read": 0,
+            "bash": 12
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 679,
+          "module_tokens_sent": 584,
+          "own_test": {
+            "lines": 119,
+            "observations": 20,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 795,
+            "test code": 829,
+            "interface signatures": 41,
+            "build files": 185,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 11,
+            "paths": 576,
+            "argument names and JSON structure": 416,
+            "JSON escaping of file text": 211,
+            "JSON escaping of commands": 12,
+            "text to find, in edits": 294,
+            "shell commands without their paths": 476,
+            "messages to the user": 104,
+            "reasoning": 87,
+            "not accounted": 371
+          }
+        }
+      }
+    },
+    {
+      "block": "block3",
+      "order": [
+        "less_given",
+        "onwrite_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 174.5,
+          "model_seconds": 161.7,
+          "turns": 23,
+          "output_tokens": 4700,
+          "reasoning_tokens": 176,
+          "calls": 29,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 10,
+            "read": 1,
+            "bash": 14
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 692,
+          "module_tokens_sent": 582,
+          "own_test": {
+            "lines": 145,
+            "observations": 25,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 781,
+            "test code": 918,
+            "interface signatures": 41,
+            "build files": 168,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 687,
+            "argument names and JSON structure": 377,
+            "JSON escaping of file text": 208,
+            "JSON escaping of commands": 14,
+            "text to find, in edits": 230,
+            "shell commands without their paths": 619,
+            "messages to the user": 102,
+            "reasoning": 176,
+            "not accounted": 379
+          }
+        },
+        "onwrite_given": {
+          "seconds": 133.8,
+          "model_seconds": 121.5,
+          "turns": 17,
+          "output_tokens": 4524,
+          "reasoning_tokens": 150,
+          "calls": 27,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 10,
+            "read": 0,
+            "bash": 13
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 0,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 695,
+          "module_tokens_sent": 565,
+          "own_test": {
+            "lines": 164,
+            "observations": 21,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 768,
+            "test code": 932,
+            "interface signatures": 38,
+            "build files": 166,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 11,
+            "paths": 591,
+            "argument names and JSON structure": 351,
+            "JSON escaping of file text": 192,
+            "JSON escaping of commands": 13,
+            "text to find, in edits": 232,
+            "shell commands without their paths": 591,
+            "messages to the user": 123,
+            "reasoning": 150,
+            "not accounted": 366
+          }
+        }
+      }
+    },
+    {
+      "block": "block4",
+      "order": [
+        "onwrite_given",
+        "less_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 155.7,
+          "model_seconds": 140.9,
+          "turns": 28,
+          "output_tokens": 5038,
+          "reasoning_tokens": 146,
+          "calls": 33,
+          "calls_by_tool": {
+            "write": 3,
+            "edit": 13,
+            "read": 1,
+            "bash": 16
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 652,
+          "module_tokens_sent": 559,
+          "own_test": {
+            "lines": 150,
+            "observations": 21,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 769,
+            "test code": 822,
+            "interface signatures": 41,
+            "build files": 172,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 17,
+            "paths": 820,
+            "argument names and JSON structure": 424,
+            "JSON escaping of file text": 215,
+            "JSON escaping of commands": 19,
+            "text to find, in edits": 262,
+            "shell commands without their paths": 795,
+            "messages to the user": 103,
+            "reasoning": 146,
+            "not accounted": 433
+          }
+        },
+        "onwrite_given": {
+          "seconds": 159.5,
+          "model_seconds": 139.5,
+          "turns": 29,
+          "output_tokens": 4288,
+          "reasoning_tokens": 122,
+          "calls": 28,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 11,
+            "read": 1,
+            "bash": 12
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 675,
+          "module_tokens_sent": 564,
+          "own_test": {
+            "lines": 115,
+            "observations": 22,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 772,
+            "test code": 804,
+            "interface signatures": 110,
+            "build files": 185,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 552,
+            "argument names and JSON structure": 355,
+            "JSON escaping of file text": 174,
+            "JSON escaping of commands": 12,
+            "text to find, in edits": 243,
+            "shell commands without their paths": 479,
+            "messages to the user": 110,
+            "reasoning": 122,
+            "not accounted": 370
+          }
+        }
+      }
+    },
+    {
+      "block": "block5",
+      "order": [
+        "less_given",
+        "onwrite_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 150.9,
+          "model_seconds": 137.2,
+          "turns": 23,
+          "output_tokens": 4895,
+          "reasoning_tokens": 135,
+          "calls": 36,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 10,
+            "read": 7,
+            "bash": 15
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 677,
+          "module_tokens_sent": 566,
+          "own_test": {
+            "lines": 127,
+            "observations": 20,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 817,
+            "test code": 918,
+            "interface signatures": 109,
+            "build files": 187,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 637,
+            "argument names and JSON structure": 434,
+            "JSON escaping of file text": 232,
+            "JSON escaping of commands": 15,
+            "text to find, in edits": 245,
+            "shell commands without their paths": 563,
+            "messages to the user": 102,
+            "reasoning": 135,
+            "not accounted": 501
+          }
+        },
+        "onwrite_given": {
+          "seconds": 142.7,
+          "model_seconds": 129,
+          "turns": 20,
+          "output_tokens": 4447,
+          "reasoning_tokens": 183,
+          "calls": 29,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 13,
+            "read": 1,
+            "bash": 11
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 0,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 677,
+          "module_tokens_sent": 567,
+          "own_test": {
+            "lines": 128,
+            "observations": 20,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 785,
+            "test code": 820,
+            "interface signatures": 41,
+            "build files": 162,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 13,
+            "paths": 524,
+            "argument names and JSON structure": 428,
+            "JSON escaping of file text": 187,
+            "JSON escaping of commands": 11,
+            "text to find, in edits": 274,
+            "shell commands without their paths": 532,
+            "messages to the user": 110,
+            "reasoning": 183,
+            "not accounted": 377
+          }
+        }
+      }
+    },
+    {
+      "block": "block6",
+      "order": [
+        "onwrite_given",
+        "less_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 147.8,
+          "model_seconds": 135.7,
+          "turns": 21,
+          "output_tokens": 4776,
+          "reasoning_tokens": 199,
+          "calls": 26,
+          "calls_by_tool": {
+            "write": 3,
+            "edit": 9,
+            "read": 0,
+            "bash": 14
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 0,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 696,
+          "module_tokens_sent": 571,
+          "own_test": {
+            "lines": 157,
+            "observations": 22,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 801,
+            "test code": 969,
+            "interface signatures": 110,
+            "build files": 159,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 14,
+            "paths": 660,
+            "argument names and JSON structure": 319,
+            "JSON escaping of file text": 174,
+            "JSON escaping of commands": 14,
+            "text to find, in edits": 203,
+            "shell commands without their paths": 700,
+            "messages to the user": 109,
+            "reasoning": 199,
+            "not accounted": 345
+          }
+        },
+        "onwrite_given": {
+          "seconds": 137.3,
+          "model_seconds": 126.9,
+          "turns": 15,
+          "output_tokens": 4530,
+          "reasoning_tokens": 117,
+          "calls": 25,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 11,
+            "read": 0,
+            "bash": 10
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 668,
+          "module_tokens_sent": 557,
+          "own_test": {
+            "lines": 148,
+            "observations": 22,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 777,
+            "test code": 900,
+            "interface signatures": 110,
+            "build files": 183,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 12,
+            "paths": 560,
+            "argument names and JSON structure": 346,
+            "JSON escaping of file text": 254,
+            "JSON escaping of commands": 11,
+            "text to find, in edits": 251,
+            "shell commands without their paths": 576,
+            "messages to the user": 100,
+            "reasoning": 117,
+            "not accounted": 333
+          }
+        }
+      }
+    },
+    {
+      "block": "block7",
+      "order": [
+        "less_given",
+        "onwrite_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 142.6,
+          "model_seconds": 130.2,
+          "turns": 23,
+          "output_tokens": 4665,
+          "reasoning_tokens": 114,
+          "calls": 28,
+          "calls_by_tool": {
+            "write": 3,
+            "edit": 12,
+            "read": 0,
+            "bash": 13
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 679,
+          "module_tokens_sent": 533,
+          "own_test": {
+            "lines": 128,
+            "observations": 20,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 751,
+            "test code": 818,
+            "interface signatures": 39,
+            "build files": 172,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 14,
+            "paths": 722,
+            "argument names and JSON structure": 400,
+            "JSON escaping of file text": 220,
+            "JSON escaping of commands": 13,
+            "text to find, in edits": 261,
+            "shell commands without their paths": 672,
+            "messages to the user": 107,
+            "reasoning": 114,
+            "not accounted": 362
+          }
+        },
+        "onwrite_given": {
+          "seconds": 123.1,
+          "model_seconds": 112.2,
+          "turns": 15,
+          "output_tokens": 4256,
+          "reasoning_tokens": 91,
+          "calls": 25,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 11,
+            "read": 1,
+            "bash": 9
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 671,
+          "module_tokens_sent": 572,
+          "own_test": {
+            "lines": 139,
+            "observations": 22,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 776,
+            "test code": 846,
+            "interface signatures": 41,
+            "build files": 208,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 13,
+            "paths": 488,
+            "argument names and JSON structure": 358,
+            "JSON escaping of file text": 256,
+            "JSON escaping of commands": 9,
+            "text to find, in edits": 261,
+            "shell commands without their paths": 437,
+            "messages to the user": 125,
+            "reasoning": 91,
+            "not accounted": 347
+          }
+        }
+      }
+    },
+    {
+      "block": "block8",
+      "order": [
+        "onwrite_given",
+        "less_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 196.3,
+          "model_seconds": 178.2,
+          "turns": 32,
+          "output_tokens": 6102,
+          "reasoning_tokens": 282,
+          "calls": 41,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 17,
+            "read": 0,
+            "bash": 20
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 656,
+          "module_tokens_sent": 572,
+          "own_test": {
+            "lines": 154,
+            "observations": 25,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 837,
+            "test code": 1020,
+            "interface signatures": 110,
+            "build files": 224,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 11,
+            "paths": 974,
+            "argument names and JSON structure": 552,
+            "JSON escaping of file text": 259,
+            "JSON escaping of commands": 19,
+            "text to find, in edits": 337,
+            "shell commands without their paths": 807,
+            "messages to the user": 104,
+            "reasoning": 282,
+            "not accounted": 566
+          }
+        },
+        "onwrite_given": {
+          "seconds": 136.9,
+          "model_seconds": 122.5,
+          "turns": 21,
+          "output_tokens": 4571,
+          "reasoning_tokens": 92,
+          "calls": 29,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 12,
+            "read": 1,
+            "bash": 12
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 0,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 671,
+          "module_tokens_sent": 568,
+          "own_test": {
+            "lines": 143,
+            "observations": 24,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 772,
+            "test code": 922,
+            "interface signatures": 110,
+            "build files": 186,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 575,
+            "argument names and JSON structure": 403,
+            "JSON escaping of file text": 237,
+            "JSON escaping of commands": 13,
+            "text to find, in edits": 293,
+            "shell commands without their paths": 473,
+            "messages to the user": 102,
+            "reasoning": 92,
+            "not accounted": 393
+          }
+        }
+      }
+    },
+    {
+      "block": "block9",
+      "order": [
+        "less_given",
+        "onwrite_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 160.2,
+          "model_seconds": 143.8,
+          "turns": 25,
+          "output_tokens": 4808,
+          "reasoning_tokens": 135,
+          "calls": 31,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 11,
+            "read": 1,
+            "bash": 15
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 20,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 714,
+          "module_tokens_sent": 594,
+          "own_test": {
+            "lines": 142,
+            "observations": 21,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 817,
+            "test code": 860,
+            "interface signatures": 40,
+            "build files": 167,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 763,
+            "argument names and JSON structure": 392,
+            "JSON escaping of file text": 204,
+            "JSON escaping of commands": 15,
+            "text to find, in edits": 250,
+            "shell commands without their paths": 659,
+            "messages to the user": 106,
+            "reasoning": 135,
+            "not accounted": 400
+          }
+        },
+        "onwrite_given": {
+          "seconds": 148.3,
+          "model_seconds": 132.7,
+          "turns": 20,
+          "output_tokens": 4723,
+          "reasoning_tokens": 133,
+          "calls": 30,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 14,
+            "read": 0,
+            "bash": 12
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 1,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 663,
+          "module_tokens_sent": 559,
+          "own_test": {
+            "lines": 136,
+            "observations": 19,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 768,
+            "test code": 926,
+            "interface signatures": 110,
+            "build files": 191,
+            "recorded test output": 11,
+            "documentation comments of interfaces": 0,
+            "other comments": 11,
+            "paths": 603,
+            "argument names and JSON structure": 400,
+            "JSON escaping of file text": 254,
+            "JSON escaping of commands": 12,
+            "text to find, in edits": 264,
+            "shell commands without their paths": 515,
+            "messages to the user": 105,
+            "reasoning": 133,
+            "not accounted": 420
+          }
+        }
+      }
+    },
+    {
+      "block": "block10",
+      "order": [
+        "onwrite_given",
+        "less_given"
+      ],
+      "arms": {
+        "less_given": {
+          "seconds": 126.2,
+          "model_seconds": 113.3,
+          "turns": 18,
+          "output_tokens": 4546,
+          "reasoning_tokens": 127,
+          "calls": 28,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 11,
+            "read": 0,
+            "bash": 13
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 0,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 705,
+          "module_tokens_sent": 586,
+          "own_test": {
+            "lines": 146,
+            "observations": 23,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 857,
+            "test code": 807,
+            "interface signatures": 110,
+            "build files": 152,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 671,
+            "argument names and JSON structure": 351,
+            "JSON escaping of file text": 221,
+            "JSON escaping of commands": 13,
+            "text to find, in edits": 234,
+            "shell commands without their paths": 523,
+            "messages to the user": 106,
+            "reasoning": 127,
+            "not accounted": 374
+          }
+        },
+        "onwrite_given": {
+          "seconds": 127.2,
+          "model_seconds": 114.8,
+          "turns": 16,
+          "output_tokens": 4456,
+          "reasoning_tokens": 162,
+          "calls": 31,
+          "calls_by_tool": {
+            "write": 4,
+            "edit": 10,
+            "read": 9,
+            "bash": 8
+          },
+          "put_calls": 0,
+          "put_calls_failed": 0,
+          "calls_failed": 0,
+          "passed": true,
+          "lint_findings": 24,
+          "sources_left_unformatted": 0,
+          "as_given": {
+            "interface": true,
+            "declarations": true
+          },
+          "module_tokens": 679,
+          "module_tokens_sent": 564,
+          "own_test": {
+            "lines": 136,
+            "observations": 22,
+            "codecs": true,
+            "guard_401": true,
+            "guard_403": true,
+            "sign_out": true,
+            "cross_site": true
+          },
+          "where_the_tokens_went": {
+            "implementation code": 771,
+            "test code": 897,
+            "interface signatures": 110,
+            "build files": 182,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 11,
+            "paths": 480,
+            "argument names and JSON structure": 407,
+            "JSON escaping of file text": 175,
+            "JSON escaping of commands": 9,
+            "text to find, in edits": 249,
+            "shell commands without their paths": 439,
+            "messages to the user": 111,
+            "reasoning": 162,
+            "not accounted": 453
+          }
+        }
+      }
+    }
+  ],
+  "by_arm": {
+    "less_given": {
+      "attempts": 10,
+      "passed": 10,
+      "output_tokens": {
+        "mean": 4939,
+        "median": 4810,
+        "min": 4546,
+        "max": 6102
+      },
+      "seconds": {
+        "mean": 159.2,
+        "median": 155.8,
+        "min": 126.2,
+        "max": 196.3
+      },
+      "turns_median": 23,
+      "calls_median": 30,
+      "calls_by_tool_median": {
+        "write": 4,
+        "edit": 11,
+        "read": 1,
+        "bash": 15
+      },
+      "put_calls": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "put_calls_failed": 0,
+      "calls_failed_median": 1,
+      "lint_findings": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        24,
+        24,
+        24,
+        24
+      ],
+      "sources_left_unformatted": 0,
+      "interface_as_given": 10,
+      "declarations_as_given": 10,
+      "module_tokens": {
+        "median": 679.5,
+        "min": 652,
+        "max": 714
+      },
+      "module_tokens_sent": {
+        "median": 571.5,
+        "min": 533,
+        "max": 594
+      },
+      "own_test": {
+        "wrote_one": 10,
+        "lines_median": 145.5,
+        "codecs": 10,
+        "guard_401": 10,
+        "guard_403": 10,
+        "sign_out": 10,
+        "cross_site": 10
+      },
+      "where_the_tokens_went": {
+        "implementation code": 796.5,
+        "test code": 889,
+        "interface signatures": 41,
+        "build files": 170,
+        "recorded test output": 0,
+        "documentation comments of interfaces": 0,
+        "other comments": 11,
+        "paths": 704.5,
+        "argument names and JSON structure": 396,
+        "JSON escaping of file text": 220.5,
+        "JSON escaping of commands": 15,
+        "text to find, in edits": 247.5,
+        "shell commands without their paths": 677,
+        "messages to the user": 104,
+        "reasoning": 161,
+        "not accounted": 389.5
+      }
+    },
+    "onwrite_given": {
+      "attempts": 10,
+      "passed": 10,
+      "output_tokens": {
+        "mean": 4475,
+        "median": 4490,
+        "min": 4256,
+        "max": 4723
+      },
+      "seconds": {
+        "mean": 137.3,
+        "median": 137.1,
+        "min": 119.7,
+        "max": 159.5
+      },
+      "turns_median": 19,
+      "calls_median": 28.5,
+      "calls_by_tool_median": {
+        "write": 4,
+        "edit": 11,
+        "read": 1,
+        "bash": 12
+      },
+      "put_calls": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "put_calls_failed": 0,
+      "calls_failed_median": 0.5,
+      "lint_findings": [
+        20,
+        20,
+        20,
+        20,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24
+      ],
+      "sources_left_unformatted": 0,
+      "interface_as_given": 10,
+      "declarations_as_given": 10,
+      "module_tokens": {
+        "median": 673,
+        "min": 663,
+        "max": 695
+      },
+      "module_tokens_sent": {
+        "median": 564.5,
+        "min": 550,
+        "max": 584
+      },
+      "own_test": {
+        "wrote_one": 10,
+        "lines_median": 136,
+        "codecs": 10,
+        "guard_401": 10,
+        "guard_403": 10,
+        "sign_out": 10,
+        "cross_site": 10
+      },
+      "where_the_tokens_went": {
+        "implementation code": 772,
+        "test code": 871.5,
+        "interface signatures": 110,
+        "build files": 184,
+        "recorded test output": 0,
+        "documentation comments of interfaces": 0,
+        "other comments": 11,
+        "paths": 567.5,
+        "argument names and JSON structure": 387,
+        "JSON escaping of file text": 201.5,
+        "JSON escaping of commands": 12,
+        "text to find, in edits": 256,
+        "shell commands without their paths": 497,
+        "messages to the user": 110,
+        "reasoning": 127.5,
+        "not accounted": 374
+      }
+    }
+  },
+  "steps": [
+    {
+      "from": "less_given",
+      "to": "onwrite_given",
+      "output_tokens_saved": {
+        "blocks": 10,
+        "mean": 463.1,
+        "low": 151.46,
+        "high": 774.74
+      },
+      "seconds_saved": {
+        "blocks": 10,
+        "mean": 21.93,
+        "low": 7.19,
+        "high": 36.67
+      },
+      "implementation_code_saved": {
+        "blocks": 10,
+        "mean": 24.3,
+        "low": -0.2,
+        "high": 48.8
+      },
+      "module_tokens_saved": {
+        "blocks": 10,
+        "mean": 8.7,
+        "low": -7.04,
+        "high": 24.44
+      },
+      "module_tokens_sent_saved": {
+        "blocks": 10,
+        "mean": 5.9,
+        "low": -8.94,
+        "high": 20.74
+      },
+      "fewer_tokens_in": 10,
+      "ratio_of_mean_tokens": 0.9062,
+      "ratio_of_mean_seconds": 0.8623
+    }
+  ]
+}

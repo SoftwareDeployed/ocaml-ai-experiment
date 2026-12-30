@@ -347,6 +347,13 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 
 **Change:** after a review. A check that hangs no longer holds the session: it is stopped after 120 s, with the formatter and the build it started, and so is one whose session ends, which had left the build running. A check that fails without a word, or cannot run, says so in place of saying nothing. `extension.t` covers each case, and the workflow now fails if pi is missing instead of leaving the test out.
 
+**Result:** the planned check was ten blocks of the same two arms, with all output tokens as the measure. In the [eleventh run](output-tokens/README.md#eleventh-measured-run-the-whole-session-as-the-measure) all 20 attempts passed the hidden suites.
+
+- The saving stands: 463 tokens a session, 9.4% (151 to 775), fewer in all ten blocks, and 22 s, 14% (7.2 to 36.7). Over the 16 blocks of both runs it is 457 tokens (252 to 663) and 24 s (12.4 to 35.3).
+- 93% of it is in the messages that format, build or test, by a count that was settled before the run.
+- The tests are as thorough with the check as without it.
+- A check can still report what is only not written yet, where a step takes more than one message: three of 59 did.
+
 Still open is a second large task in another project.
 
 ## Limits of the experiment

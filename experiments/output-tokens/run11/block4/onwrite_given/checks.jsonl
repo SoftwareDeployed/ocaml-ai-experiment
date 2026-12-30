@@ -1,0 +1,14 @@
+{"check":"done","error":null,"seconds":0.3}
+{"check":"done","error":null,"seconds":1.2}
+{"check":"done","error":null,"seconds":1}
+{"check":"done","error":null,"seconds":0.3}
+{"check":"done","error":null,"seconds":0.3}
+{"check":"done","error":null,"seconds":0.2}
+{"check":"done","error":null,"seconds":0.2}
+{"check":"done","error":null,"seconds":0.3}
+{"check":"build","error":"Error: Don't know how to build packages/universal-reason-react/auth/dream","seconds":0.1}
+{"check":"build","error":"Error: Don't know how to build packages/universal-reason-react/auth/dream","seconds":0.2}
+{"check":"done","error":null,"seconds":0.6}
+{"check":"done","error":null,"seconds":0.2}
+{"check":"done","error":null,"seconds":0.2}
+{"check":"done","error":null,"seconds":0.8}

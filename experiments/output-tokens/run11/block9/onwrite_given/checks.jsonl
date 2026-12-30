@@ -1,0 +1,6 @@
+{"check":"done","error":null,"seconds":2.4}
+{"check":"formatter","error":"Error: syntax error, consider adding a `;' before","seconds":0.3}
+{"check":"done","error":null,"seconds":0.3}
+{"check":"formatter","error":"Error: syntax error, consider adding a `;' before","seconds":0.2}
+{"check":"done","error":null,"seconds":1}
+{"check":"done","error":null,"seconds":1.1}
