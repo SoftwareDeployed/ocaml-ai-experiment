@@ -198,14 +198,21 @@ change comes to the disk.
   bash
     (no output)
   put
-    notes.md: replaced
+    already so: notes.md
 
-A project has the extension in `.pi/extensions/ocai/` with the program that does
-the work, and needs no `./ocai` for it. A file of its own says which of the three
-it uses. There `put` is not among them.
+A project installs the package in its `.pi/settings.json`, which also says which
+of the three it uses. Here `put` is not among them, and there is no `./ocai`: the
+program is built in the package.
 
-  $ ocamlrun ../../../../bin/bootstrap.bc ../../../.. --pi . && mv ocai kept && git status --short .pi
-  ?? .pi/
+  $ mkdir ../package && (cd ../../../.. && cp -L --parents package.json dune-project bin/dune bin/*.dune bin/*.ml pi-extension/dune pi-extension/*.ml pi-extension/*.ts "$OLDPWD/../package/")
+  $ mv ocai kept && mkdir .pi
+  $ echo '{"packages": [{"source": "../../package", "extensions": ["pi-extension/check.ts"]}]}' > .pi/settings.json
+
+The skills of this repository are for those who work on it. They stay out of a
+project, which takes a word in the package: pi would load them otherwise.
+
+  $ grep '"skills"' ../package/package.json
+      "skills": []
 
 Sessions that start at once, as subagents do, build it at once, and Dune turns
 away all but the first. The others try again. This stands in for such a moment.
@@ -215,11 +222,11 @@ away all but the first. The others try again. This stands in for such a moment.
   > case "\$*" in *main.exe*) [ -e busy ] || { touch busy; echo 'Error: Server returned error:'; echo 'Build requests require a watch-mode server. (error kind: Invalid_request)'; exit 1; };; esac
   > exec "$REAL" "\$@"
   > END
-  $ chmod +x ../shim/dune && last | sed s/b.ml/z.ml/ | PATH=$PWD/../shim:$PATH pi project && rm -r ../shim lib/z.ml .pi/extensions/ocai/busy
+  $ chmod +x ../shim/dune && last | sed s/b.ml/z.ml/ | PATH=$PWD/../shim:$PATH pi project && rm -r ../shim lib/z.ml ../package/busy
   write
     After the changes of this message:
     compiles: lib
-  $ TOLD=$PWD/told pi project <<'END' && head -n 1 told | cut -c1-60 && rm -r told .pi && mv kept ocai
+  $ TOLD=$PWD/told pi project <<'END' && head -n 1 told | cut -c1-60 && rm told
   > [[{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = 1 + true\n"}}],
   >  [{"call": "put", "arguments": {"changes": "== lib/b.ml\nlet two = 2"}}],
   >  [{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = A.one + 1\n"}}]]
@@ -239,25 +246,55 @@ away all but the first. The others try again. This stands in for such a moment.
     compiles: lib
   After the `write` and `edit` calls of a message an extension
 
-`put` as a tool: the changes are its argument, and a call fails when `put`
-does, with what it said.
+Without a word on which, it is all three. They know of each other: what `put`
+changes is checked, and the model is told so.
 
-  $ pi put <<'END'
+  $ echo '{"packages": ["../../package"]}' > .pi/settings.json
+  $ TOLD=$PWD/told pi project <<'END' && head -n 1 told | cut -c1-77 && rm -r told .pi ../package && mv kept ocai
+  > [[{"call": "put", "arguments": {"changes": "== lib/b.ml\nlet two = A.one + true"}}],
+  >  [{"call": "put", "arguments": {"changes": "== lib/b.ml\nlet two = A.one + 1"}}]]
+  > END
+  put
+    lib/b.ml: replaced
+    After the changes of this message:
+    does not compile: lib/b.ml
+    File "lib/b.ml", line 1, characters 18-22:
+    1 | let two = A.one + true
+                          ^^^^
+    Error: The constructor "true" has type "bool"
+           but an expression was expected of type "int"
+  put
+    lib/b.ml: replaced
+    After the changes of this message:
+    compiles: lib
+  After the `write` and `edit` calls of a message, also those that `put` makes,
+
+`put` takes the changes as its argument and makes them by calls of `write` and
+`edit`. So the check looks at them as at any other, after the last call of the
+message. If a section does not apply no file is changed.
+
+  $ pi check,put <<'END'
   > [[{"call": "put", "arguments": {"changes": "a=lib\n== $a/a.ml @ one\nlet one = 10\n== $a/e.ml\nlet three = A.one + 2"}}],
   >  [{"call": "put", "arguments": {"changes": "== $b/a.ml\nlet one = 1"}}],
+  >  [{"call": "put", "arguments": {"changes": "== lib/e.ml\nlet three = 3\n== lib/a.ml ~\nnot there\n==>\n1"}}],
   >  [{"call": "put", "arguments": {"changes": "== lib/e.ml\nlet three = A.none"}}],
-  >  [{"call": "put", "arguments": {"changes": "== lib/e.ml\nlet three = A.one"}},
+  >  [{"call": "put", "arguments": {"changes": "== lib/e.ml\nlet three = A.one\n== lib/a.ml\nlet one = 10"}},
   >   {"call": "write", "arguments": {"path": "lib/e.ml", "content": "let three = A.none\n"}}]]
   > END
   put
     lib/a.ml: one replaced
     lib/e.ml: created
+    After the changes of this message:
     compiles: lib
   put failed
     ocai: $b/a.ml: no line b=DIRECTORY comes before the first section
     ocai: nothing was written
   put failed
+    ocai: lib/a.ml: the text to find is not in it
+    ocai: nothing was written
+  put
     lib/e.ml: replaced
+    After the changes of this message:
     does not compile: lib/e.ml
     File "lib/e.ml", line 1, characters 12-18:
     1 | let three = A.none
@@ -266,15 +303,69 @@ does, with what it said.
     Hint: Did you mean "one"?
   put
     lib/e.ml: replaced
-    compiles: lib
+    already so: lib/a.ml
   write
-
-The last message wrote a file that does not build, and nothing said so: of the
-three features only `put` was on.
-
   $ cat lib/a.ml lib/e.ml && rm lib/e.ml
   let one = 10
   let three = A.none
+
+From there on each file is on its own. Here one cannot be changed, the call says
+so and fails, and the other is changed.
+
+  $ chmod a-w lib/a.ml
+  $ pi put <<'END' && chmod u+w lib/a.ml && cat lib/a.ml lib/k.ml && rm lib/k.ml
+  > [[{"call": "put", "arguments": {"changes": "== lib/a.ml\nlet one = 1\n== lib/k.ml\nlet k = 1"}}]]
+  > END
+  put failed
+    lib/k.ml: created
+    lib/a.ml: not changed. Could not edit file: lib/a.ml. Error code: EACCES.
+  let one = 10
+  let k = 1
+
+A file keeps what the change does not touch: its line endings, and the mark at
+the beginning that some have. A line that is there several times is the right one.
+
+  $ printf '\357\273\277let a = 1\r\nlet b = 2\r\n' > marked.ml && printf '%s\n' '- same' '- same' '- same' '- same' > list.md
+  $ pi put <<'END' && od -An -c marked.ml && cat list.md && rm marked.ml list.md
+  > [[{"call": "put", "arguments": {"changes": "== marked.ml ~\nb = 2\n==>\nb = 3\n== list.md\n- same\n- same\n- other\n- same"}}]]
+  > END
+  put
+    marked.ml: text replaced
+    list.md: replaced
+   357 273 277   l   e   t       a       =       1  \r  \n   l   e
+     t       b       =       3  \r  \n
+  - same
+  - same
+  - other
+  - same
+
+Where an editor shows changes for review, those of `put` are under review too. The
+next change goes on from there, and not from the file on disk.
+
+  $ pi check,put staged <<'END' && cat lib/a.ml && ls lib/n.ml
+  > [[{"call": "put", "arguments": {"changes": "== lib/a.ml +\nlet two = 2\n== lib/n.ml\nlet n = 1"}}],
+  >  [{"call": "put", "arguments": {"changes": "== lib/a.ml @ two\nlet two = 3\n== lib/n.ml +\nlet m = 2"}}],
+  >  [{"call": "read_ide_draft", "arguments": {"path": "lib/a.ml"}}, {"call": "read_ide_draft", "arguments": {"path": "lib/n.ml"}}]]
+  > END
+  put
+    lib/a.ml: added to
+    lib/n.ml: created
+    not on disk yet: lib/a.ml, lib/n.ml
+    Pending review. Nothing written yet.
+  put
+    lib/a.ml: two replaced
+    lib/n.ml: added to
+    not on disk yet: lib/a.ml, lib/n.ml
+    Pending review. Nothing written yet.
+  read_ide_draft
+    let one = 10
+    let two = 3
+  read_ide_draft
+    let n = 1
+    let m = 2
+  let one = 10
+  ls: cannot access 'lib/n.ml': No such file or directory
+  [2]
 
 `protect` refuses a change of a listed file by any of the three tools and under
 any name of it, and leaves other files alone.
@@ -301,7 +392,7 @@ any name of it, and leaves other files alone.
   edit failed
     lib/a.ml is listed in .ocai-protected and is not to be changed.
   put failed
-    Nothing was written: lib/a.ml is listed in .ocai-protected and is not to be changed.
+    Nothing was changed: lib/a.ml is listed in .ocai-protected and is not to be changed.
   write
     After the changes of this message:
     compiles: lib
@@ -409,7 +500,7 @@ all is off from the beginning.
   $ chmod -x ocai && change | pi check
   write
 
-Without `./ocai` in the project the tool says so, and the check stays silent.
+Without a program to run the tool says so, and the check stays silent.
 
   $ rm ocai
   $ pi - <<'END'
@@ -417,5 +508,5 @@ Without `./ocai` in the project the tool says so, and the check stays silent.
   >  [{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]
   > END
   put failed
-    There is no ./ocai in this project. Install it with `ocai bootstrap DIRECTORY`, then call put again.
+    put cannot run: spawn ./ocai ENOENT. Nothing was changed.
   write

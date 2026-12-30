@@ -131,8 +131,8 @@ esac
 # the one feature it is about.
 session_tools=read,bash,ls,edit,write; extension_flags=(); extension_env=()
 case $tools in
-  puttool) session_tools=$session_tools,put; extension_env=(OCAI_PI=put) ;;
-  onwrite) extension_env=(OCAI_PI=check) ;;
+  puttool) session_tools=$session_tools,put; extension_env=(OCAI_PI=put,check OCAI_PROGRAM=./ocai) ;;
+  onwrite) extension_env=(OCAI_PI=check OCAI_PROGRAM=./ocai) ;;
 esac
 if [ "${#extension_env[@]}" -gt 0 ]; then
   test -f "$snap/cli/pi-extension/ocai.ts"

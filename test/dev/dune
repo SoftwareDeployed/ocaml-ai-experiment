@@ -8,5 +8,6 @@
  (enabled_if
   (and %{bin-available:pi} %{bin-available:refmt} %{bin-available:timeout}
    %{bin-available:setsid}))
- (deps ../../bin/ocai.exe ../../bin/bootstrap.bc ../../bin/after.ml
-  (glob_files ../../pi-extension/*)))
+ (deps ../../bin/ocai.exe ../../package.json ../../dune-project ../../bin/dune
+  (glob_files ../../bin/*.{ml,dune}) ../../pi-extension/dune
+  (glob_files ../../pi-extension/*.{ml,ts})))

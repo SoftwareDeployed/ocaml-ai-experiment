@@ -382,6 +382,13 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 - The check had been tried on each of Resync's sources for false alarms, and never for errors that it misses. Now each of the 350 that Dune compiles got a type error put into it as well, in a fresh clone: 348 were reported, and unchanged none of the 455 raised a false alarm. Of the other two, one has an error on `main` that hides the new one, and one is an interface without an implementation, where the added line is legal. Beside a Dune that watches and has errors of its own, 44 of 44 were reported, without a false alarm.
 - A Dune that is killed outright can leave a build directory that it takes for finished and that is not: in 6 of 16 tries with SIGKILL, and in none with SIGTERM, which is what the check sends first. An earlier try of the run above was thrown away for that.
 
+**Change:** the extension is a pi package, and its `put` changes files by calls of `write` and `edit`.
+
+- A project had a copy of 1,335 lines, to be brought up to date by hand. pi now installs the package from git, at the commit that the project names in `.pi/settings.json`, and Dune builds the program in that clone. `./ocai bootstrap --pi` is gone.
+- `put` wrote to the disk itself, so an editor that shows changes for review did not show these, and other extensions did not see them. `./ocai put --plan` now only works out what each file is to hold, and the extension makes each change by a call of pi's own `write` or `edit`. A second `put` goes on from the text under review. What the model writes is the same as before.
+- That gives something up. Nothing is changed unless every section applies, as before. But from there on each file is on its own: one can fail, or be turned down in review, and the others stay. The result names each.
+- `put` no longer formats and type-checks by itself. The check does, for these changes as for any other.
+
 Still open is a second large task in another project.
 
 ## Limits of the experiment

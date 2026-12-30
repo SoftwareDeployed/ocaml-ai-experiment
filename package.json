@@ -1,0 +1,16 @@
+{
+  "name": "ocai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OCaml, Reason and Dune for pi: type-checks and formats what an agent changes, and takes all the changes of a step in one call",
+  "keywords": ["pi-package"],
+  "repository": "github:SoftwareDeployed/ocaml-ai-experiment",
+  "pi": {
+    "extensions": ["./pi-extension/check.ts", "./pi-extension/put.ts", "./pi-extension/protect.ts"],
+    "skills": []
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  }
+}

@@ -136,8 +136,8 @@ the input of a command, so there is no here-document in it.
      ```
   ~
      Look at several files in one shell call, not one `read` call each.
-  $ grep -o 'The `put` tool formats it' AGENTS.md
-  The `put` tool formats it
+  $ grep -o 'Unless the harness formats it' AGENTS.md
+  Unless the harness formats it
   $ grep -c 'ocai put <<\|EOF' AGENTS.md
   0
   [1]

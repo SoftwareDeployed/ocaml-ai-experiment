@@ -6,6 +6,7 @@ let usage = {|Usage: ocai brief [DIR]
        ocai source NAME[,NAME...] [DIR]
        ocai expand FILE [TYPE]
        ocai put [--no-format] [--no-build] < CHANGES
+       ocai put --plan DIR < CHANGES
        ocai put [--no-format] [--no-build] [--texts DIR] --after PATH...
        ocai lint [DIR]
        ocai sync [--check] [--less|--put|--put-tool] [FILE]
@@ -43,6 +44,10 @@ with ocamlformat, type-checks the directories that compile them, copies included
 and prints the first error. A source is formatted if it is new or was in the
 formatter's layout before. One with a layout of its own is left in it, and
 named. A line of a text cannot begin with "== ".
+put --plan DIR changes no file. For a harness that does so with tools of its own
+it writes to DIR, under the same paths, in before/ what the files hold and in
+after/ what they are to hold, and their names to DIR/paths. A text in
+DIR/drafts takes the place of the one on disk.
 put --after PATH... does only that last part for files that something else
 has just written. --texts DIR names a directory that has, under the same paths,
 in before/ what was in them right before and in after/ what was written.
@@ -823,9 +828,8 @@ let writing_less ~put () =
            [ "**No layout.** Write a source file that is new, or in the formatter's layout, with as \
               few line breaks and as little indentation as the syntax allows. "
              ^ (match put with
-                | `Tool -> "The `put` tool formats it."
                 | `Shell -> "`./ocai put` formats it."
-                | `No -> "Unless the harness formats it, do so once at the end: " ^ String.concat ", " formatters ^ ".")
+                | `Tool | `No -> "Unless the harness formats it, do so once at the end: " ^ String.concat ", " formatters ^ ".")
              ^ own ^ trap ])
     @ (if put <> `No then
          let dir = if String.length longest < 16 then "some/long/directory" else longest in
@@ -838,9 +842,8 @@ let writing_less ~put () =
                     after them:"
                  else
                    "**One call for your changes.** " ^ put_tool_marker
-                   ^ " as one text. It writes them, formats and type-checks what changed, and returns \
-                      the first error. Use it in place of `write` and `edit` calls and of the build \
-                      after them:");
+                   ^ " as one text, and makes them by calls of `write` and `edit`. Use it in place of \
+                      such calls of your own:");
                 "";
                 "   ```" ]
              @ (if shell then [ "   " ^ put_marker ^ "'EOF'" ] else [])
@@ -1469,7 +1472,7 @@ let is_dune = After.is_dune
 
    Nothing is written unless every section applies. Paths stay inside the
    current directory, as far as their spelling tells: a link is followed. *)
-let put ~format ~build () =
+let put ?plan ~format ~build () =
   (* Line breaks are written as they are in Unix. *)
   let lines =
     List.map (fun line -> if String.ends_with ~suffix:"\r" line then String.sub line 0 (String.length line - 1) else line)
@@ -1568,15 +1571,27 @@ let put ~format ~build () =
     split None [] [] rest
   in
   if sections = [] then fail "put: no section. A section begins with a line == PATH";
+  (* A harness needs to know the files even if a section does not apply: one can
+     have a newer text than the disk. *)
+  Option.iter (fun dir ->
+      let named (header, _) =
+        match List.filter (( <> ) "") (String.split_on_char ' ' header) with raw :: _ -> Result.to_option (place raw) | [] -> None
+      in
+      let paths = List.fold_left (fun kept path -> if List.mem path kept then kept else kept @ [ path ]) [] (List.filter_map named sections) in
+      Out_channel.with_open_bin (Filename.concat dir "paths") (fun out -> List.iter (fun path -> output_string out (path ^ "\n")) paths))
+    plan;
   (* The text each file will have, so that two sections may change one file. *)
   let planned = Hashtbl.create 8 and order = ref [] and problems = ref [] and notes = ref [] in
   let read path = In_channel.with_open_bin path In_channel.input_all in
   let exists path = Sys.file_exists path && not (Sys.is_directory path) in
-  let current path =
-    match Hashtbl.find_opt planned path with
-    | Some text -> Some text
-    | None -> if exists path then Some (read path) else None
+  (* What a file holds. For a plan that can be a text which is not on disk yet,
+     since it waits for review in an editor. *)
+  let holds path =
+    match Option.map (fun dir -> String.concat "/" [ dir; "drafts"; path ]) plan with
+    | Some draft when exists draft -> Some (read draft)
+    | _ -> if exists path then Some (read path) else None
   in
+  let current path = match Hashtbl.find_opt planned path with Some text -> Some text | None -> holds path in
   let set path text note =
     if not (Hashtbl.mem planned path) then order := path :: !order;
     Hashtbl.replace planned path (if text = "" || String.ends_with ~suffix:"\n" text then text else text ^ "\n");
@@ -1666,7 +1681,7 @@ let put ~format ~build () =
       let words = List.filter (( <> ) "") (String.split_on_char ' ' header) in
       let at raw apply = match place raw with Error message -> problem "%s" message | Ok path -> apply path in
       match words with
-      | [ raw ] -> at raw (fun path -> set path body (if exists path || Hashtbl.mem planned path then "replaced" else "created"))
+      | [ raw ] -> at raw (fun path -> set path body (if current path <> None then "replaced" else "created"))
       | [ raw; "+" ] ->
           at raw (fun path ->
               match current path with
@@ -1726,6 +1741,9 @@ let put ~format ~build () =
       in
       above (Filename.dirname path))
     changed;
+  (* The tools of a harness take text. *)
+  if plan <> None then
+    List.iter (fun path -> if not (String.is_valid_utf_8 (Hashtbl.find planned path)) then problem "%s is not UTF-8 text" path) changed;
   let nothing () =
     prerr_endline "ocai: nothing was written";
     exit 1
@@ -1734,7 +1752,7 @@ let put ~format ~build () =
     List.iter (fun message -> prerr_endline ("ocai: " ^ message)) (List.rev !problems);
     nothing ());
   (* Write, and put everything back if a write fails. *)
-  let before = List.map (fun path -> (path, if exists path then Some (read path) else None)) changed in
+  let before = List.map (fun path -> (path, holds path)) changed in
   let made = ref [] and written = ref [] in
   let write path text = Out_channel.with_open_bin path (fun out -> output_string out text) in
   let rec make dir =
@@ -1743,6 +1761,19 @@ let put ~format ~build () =
       Unix.mkdir dir 0o755;
       made := dir :: !made)
   in
+  match plan with
+  | Some dir ->
+      let keep what path text =
+        let copy = String.concat "/" [ dir; what; path ] in
+        make (Filename.dirname copy);
+        write copy text
+      in
+      List.iter (fun path ->
+          Option.iter (keep "before" path) (List.assoc path before);
+          keep "after" path (Hashtbl.find planned path))
+        changed;
+      List.iter print_endline (List.rev !notes)
+  | None ->
   (try
      List.iter (fun path ->
          make (Filename.dirname path);
@@ -1957,6 +1988,7 @@ let () =
   try
     match Array.to_list Sys.argv with
     | [ _; ("-h" | "--help" | "help") ] -> print_endline usage
+    | [ _; "put"; "--plan"; dir ] -> put ~plan:dir ~format:false ~build:false ()
     | _ :: "put" :: flags when List.for_all (fun flag -> List.mem flag [ "--no-format"; "--no-build" ]) flags ->
         put ~format:(not (List.mem "--no-format" flags)) ~build:(not (List.mem "--no-build" flags)) ()
     | _ :: "put" :: rest when List.mem "--after" rest -> exit (After.main (List.filter (( <> ) "--after") rest))

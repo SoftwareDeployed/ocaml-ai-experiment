@@ -8,10 +8,12 @@
 # session here has a reason to take a quarter of that, and the check's own limit
 # is 120.
 # Usage: session.sh FEATURES [codemode|staged] < SCRIPT.json
-#   FEATURES is the value of OCAI_PI, or - to leave it unset, or project for the
-#   extension that the project itself has in .pi/extensions, as pi finds it. With
-#   codemode the session has pi's tool of that name too, whose scripts can call
-#   the others, and with staged a `write` that only proposes (staged.ts).
+#   FEATURES is the value of OCAI_PI, or - to leave it unset. Their program is
+#   then the ./ocai of the project. With project instead, the session has what
+#   the project's .pi/settings.json installs, as pi finds it, and builds its
+#   program. With codemode it has pi's tool of that name too, whose scripts can
+#   call the others, and with staged a `write` and an `edit` that only propose
+#   (staged.ts).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
@@ -24,13 +26,14 @@ for name in $(env | sed -n 's/^\(PI_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name";
 # then have colours in place of quotes.
 unset CLICOLOR_FORCE OCAML_COLOR
 case $1 in -|project) unset OCAI_PI ;; *) export OCAI_PI="$1" ;; esac
+case $1 in project) unset OCAI_PROGRAM ;; *) export OCAI_PROGRAM=./ocai ;; esac
 tools=read,bash,edit,write
 case $1 in *put*|-|project) tools=$tools,put ;; esac
 features=$1; shift
 if [ "$features" = project ]; then extension=--approve; else extension="--no-extensions -e $here/../../../pi-extension/ocai.ts"; fi
 case ${1-} in
   codemode) tools=$tools,codemode; set -- -e builtin:codemode ;;
-  staged) set -- -e "$here/staged.ts" ;;
+  staged) tools=$tools,read_ide_draft; set -- -e "$here/staged.ts" ;;
   *) set -- ;;
 esac
 status=0
