@@ -1,3 +1,7 @@
-# Saved submissions and recorded test output are kept as they were.
+# Saved submissions, requests, call lists and recorded test output are kept as they were.
 *.patch -whitespace
 *.expected -whitespace
+request*.md -whitespace
+calls.tsv -whitespace
+*.jsonl -whitespace
+run*/block*/*/final/* -whitespace

@@ -47,6 +47,7 @@ arguments, text to find and commands.
         25   10.4%  paths
         87   36.2%  argument names and JSON structure
          3    1.2%  JSON escaping of file text
+         0    0.0%  JSON escaping of commands
          1    0.4%  text to find, in edits
         17    7.1%  shell commands without their paths
          2    0.8%  messages and reasoning summaries
@@ -62,3 +63,40 @@ Without a vocabulary it says how to get one.
   [1]
   $ ../../bin/tokens.exe --bogus 2>&1 | head -n 1
   Usage: ocai tokens [FILE...]
+
+Letters, marks and numbers are told apart in every script, as the tokenizer's
+pattern has them: an Arabic comma goes with the word after it, a mark goes
+with the punctuation before it, and numbers of any script go by threes.
+
+  $ printf 'مرحبا،العالم' | ../../bin/tokens.exe --pieces | wc -l
+  2
+  $ printf '!!\xcc\x81a' | ../../bin/tokens.exe --pieces
+  "!!\204\129"
+  "a"
+  $ printf '١٢٣٤' | ../../bin/tokens.exe --pieces | wc -l
+  2
+
+A piece of any length is merged exactly. Bytes that are not UTF-8 are
+counted and do no harm.
+
+  $ printf '%5000s' '' | tr ' ' 'x' | ../../bin/tokens.exe
+  5000
+  $ printf 'let\xff\xfe let\xc3' | ../../bin/tokens.exe
+  6
+
+The text given to `./ocai put` in a shell call is counted as what it is: the
+lines that address a change as paths, the rest as the text of files.
+
+  $ cat > put.jsonl <<'END'
+  > {"output":120,"reasoning":0,"ms":1,"parts":[{"call":"bash","arguments":{"command":"./ocai put <<'EOF'\na=lib/core\n== $a/a.ml\nlet x\n== $a/test/t.ml @ x\nlet x\n== $a/b.md ~\nlet\n==>\nx\nEOF"}}]}
+  > END
+  $ ../../bin/tokens.exe --session put.jsonl | grep -v ' 0  '
+  put.jsonl: 120 output tokens reported, 1 tool calls
+         5    4.2%  implementation code
+         3    2.5%  test code
+        60   50.0%  paths
+        17   14.2%  argument names and JSON structure
+        10    8.3%  JSON escaping of file text
+         2    1.7%  text to find, in edits
+        16   13.3%  shell commands without their paths
+         7    5.8%  not accounted

@@ -147,3 +147,22 @@ as in OCaml sources.
   let name = user => "user " ++ user.id;
   ~
   let other = 1;
+
+The semicolon that ends a definition may come after white space, and goes
+with a definition that is taken out.
+
+  $ printf '%s\n' 'let x = 1 ;' 'let y = 2' ';' 'let z = 3;' > web/Spaced.re
+  $ ../bin/ocai.exe put --no-format --no-build <<'END'
+  > == web/Spaced.re @ x
+  > let x = 999;
+  > == web/Spaced.re @ y
+  > let y = 5
+  > == web/Spaced.re @ z
+  > END
+  web/Spaced.re: x replaced
+  web/Spaced.re: y replaced
+  web/Spaced.re: z replaced
+  $ sed 's/^$/~/' web/Spaced.re
+  let x = 999;
+  let y = 5;
+  ~

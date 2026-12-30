@@ -70,7 +70,7 @@ is named.
   > == lib/core/user.ml @
   > END
   ocai: no definition of anonymus in lib/core/user.ml. Close names: anonymous
-  ocai: no stanza with (name nothing) in lib/core/dune
+  ocai: no stanza with (name nothing) in lib/core/dune. It has: core, user_test
   ocai: lib/core/user.mli: the text to find is not in it
   ocai: lib/core/missing.ml does not exist, so x cannot be replaced in it
   ocai: == lib/core/user.ml @: expected PATH, PATH @ NAME, PATH + or PATH ~
@@ -79,8 +79,96 @@ is named.
   $ cat lib/core/role.ml
   type role = Admin | Member
   $ echo 'x' | ../bin/ocai.exe put
-  ocai: put: expected NAME=DIRECTORY or a section that starts with ==, got "x"
+  ocai: put: expected NAME=DIRECTORY or a section that begins with "== ", got "x"
   [1]
+
+A path stays inside the current directory, and a file is one file however its
+path is spelled. A name that is not defined at the top is refused, and so is a
+bare word, which is more likely a line of a text than a file.
+
+  $ ../bin/ocai.exe put --no-format --no-build <<'END'
+  > == ../outside.ml
+  > let x = 1
+  > == /tmp/absolute.ml
+  > let x = 1
+  > == .git/config
+  > x
+  > == $missing/x.ml
+  > let x = 1
+  > == word
+  > x
+  > END
+  ocai: ../outside.ml is outside this directory
+  ocai: /tmp/absolute.ml is outside this directory: write a relative path
+  ocai: .git/config is inside .git
+  ocai: $missing/x.ml: no line missing=DIRECTORY comes before the first section
+  ocai: == word: there is no file word. Write ./word to create it. A line of a text cannot begin with "== "
+  ocai: nothing was written
+  [1]
+  $ ../bin/ocai.exe put --no-format --no-build <<'END'
+  > c=lib/core
+  > == $c/role.ml
+  > type role = Guest
+  > == ./lib//core/../core/role.ml +
+  > let default = Guest
+  > END
+  lib/core/role.ml: replaced
+  lib/core/role.ml: added to
+  $ cat lib/core/role.ml
+  type role = Guest
+  let default = Guest
+
+A file and a directory cannot have one name, and that is found before
+anything is written.
+
+  $ ../bin/ocai.exe put --no-format --no-build <<'END'
+  > == lib/core/role.ml
+  > type role = Nobody
+  > == ./plain
+  > a file
+  > == plain/inside.ml
+  > let x = 1
+  > == lib
+  > not a directory
+  > == notes/todo.md/deeper.md
+  > x
+  > END
+  ocai: lib/core/role.ml: this call also writes lib as a file
+  ocai: plain/inside.ml: this call also writes plain as a file
+  ocai: lib is a directory
+  ocai: notes/todo.md/deeper.md: notes/todo.md is a file, not a directory
+  ocai: nothing was written
+  [1]
+  $ cat lib/core/role.ml; ls plain 2>&1 | sed 's/.*: //'
+  type role = Guest
+  let default = Guest
+  No such file or directory
+
+A stanza is found by its own `(name ...)` field: not by a name in a comment,
+in a string or in a deeper field.
+
+  $ printf '%s\n' '(library ; (name wrong)' ' (name real))' '(rule (action (echo "(name wrong)")))' '(rule (action (run x (name wrong))))' > notes/dune
+  $ ../bin/ocai.exe put --no-format --no-build <<'END'
+  > == notes/dune @ wrong
+  > (library (name replaced))
+  > END
+  ocai: no stanza with (name wrong) in notes/dune. It has: real
+  ocai: nothing was written
+  [1]
+  $ rm notes/dune
+
+Text is taken out by a replacement with nothing after the line `==>`, whole
+lines with their line breaks. Windows line breaks in the input are not written.
+
+  $ printf 'keep\ndrop\nlast one\n' > notes/list.md
+  $ printf '== notes/list.md ~\r\ndrop\r\n==>\r\n== notes/list.md ~\r\n one\r\n==>\r\n== notes/crlf.md\r\nline\r\n' | ../bin/ocai.exe put
+  notes/list.md: text replaced
+  notes/list.md: text replaced
+  notes/crlf.md: created
+  $ cat -A notes/list.md notes/crlf.md
+  keep$
+  last$
+  line$
 
 After writing it builds the directories it changed and prints the first
 error, so the step needs no second call.

@@ -2,8 +2,9 @@
 # Copy what a run of blocks.sh produced into this directory, without the
 # project copies and raw event streams. Usage: archive.sh RUN_DIR NAME ARM...
 #   Writes NAME/results.json, NAME/request-ARM.md and, for each attempt, the
-#   grade, phase summary, call list, versions, patch, what the model sent and
-#   the two files the task gives as the attempt left them.
+#   grade, phase summary, call list, versions, patch, what the model sent,
+#   which calls failed and the two files the task gives as the attempt left
+#   them.
 #   Absolute paths of the machine are replaced by $PROJECT, $SWITCH, $WORK
 #   and $HOME.
 set -euo pipefail
@@ -39,6 +40,7 @@ for d in "$run"/block*/*/; do
   jq -r -s -f "$resync/calls.jq" "$d/summary.jsonl" | clean > "$out/calls.tsv"
   clean < "$d/agent.patch" > "$out/agent.patch"
   jq -c -f "$resync/sent.jq" "$d/events.jsonl" | clean > "$out/sent.jsonl"
+  jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$out/outcomes.jsonl"
   for file in "$auth/dream/AuthSession.rei" "$middleware/src/server_builder.mli"; do
     [ ! -f "$d/project/$file" ] || cp "$d/project/$file" "$out/final/$(basename "$file")"
   done

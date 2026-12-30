@@ -1,0 +1,39 @@
+3.513	0.117	bash ./ocai help; a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; ./ocai brief $a; ./ocai brief $b; ls -R $a; ocamlfind quer
+9.792	0.016	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+9.793	0.016	read packages/universal-reason-react/auth/native/Auth.ml
+9.793	0.016	read packages/universal-reason-react/auth/js/Auth.re
+9.793	0.397	bash d=$(ocamlfind query dream); ./ocai show Dream.memory_sessions,Dream.cookie_sessions,Dream.sql_sessions,Dream.invalidate_session,Dream.session,Dream.set_session_
+13.704	0.098	bash d=$(ocamlfind query dream)/server; ./ocai source origin_referrer_check,invalidate_session,session_field,memory_sessions $d; rg 'session|failwith' $d/session.ml 
+18.804	0.133	bash d=$(ocamlfind query melange-json)/ppx; rg -n 'length|allow_extra|build_record|isArray' $d/*js*.ml; rg -n 'json.allow_extra' demos | head; ./ocai show Dream.sess
+31.539	0.008	edit packages/universal-reason-react/auth/native/Auth.ml
+31.54	0.008	edit packages/universal-reason-react/auth/native/Auth.mli
+31.54	0.008	edit packages/universal-reason-react/auth/js/Auth.re
+31.54	0.008	edit packages/universal-reason-react/auth/js/Auth.rei
+31.541	0.008	edit packages/universal-reason-react/auth/js/dune
+31.541	0.008	edit packages/universal-reason-react/auth/native/dune
+31.541	0.008	edit packages/universal-reason-react/auth/dune
+48.358	0.01	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+48.358	0.01	edit packages/reason-realtime/dream-middleware/src/server_builder.mli
+48.358	1.275	bash a=packages/universal-reason-react/auth; dune build $a/js $a/native
+52.728	0.186	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re auth_state | head -100; ./ocai expand $a/native/Auth.ml user | head -90; ./ocai show Lwt.Syn
+58.343	0.001	write packages/universal-reason-react/auth/dream/dune
+77.818	0	write packages/universal-reason-react/auth/dream/AuthSession.rei
+91.056	0.002	write packages/universal-reason-react/auth/dream/AuthSession.re
+94.275	0.741	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; refmt --in-place $a/dream/*.re* $a/js/*.re*; ocamlformat --inplace $a/nativ
+98.616	0.184	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ls _build/default/$a/dream; git status --short; d=$(ocamlfind query dream);
+107.026	0.007	read packages/universal-reason-react/auth/dream/AuthSession.re
+107.026	0.007	read packages/reason-realtime/dream-middleware/test/dune
+107.026	0.007	read packages/reason-realtime/dream-middleware/src/server_builder.mli
+107.026	0.154	bash d=$(ocamlfind query dream); ./ocai show Dream.test,Dream.request,Dream.header,Dream.body $d | head -70; rg -n 'let (get|invalidate|send)|dirty' $d/server/sessio
+112.931	1.17	bash b=packages/reason-realtime/dream-middleware/test; dune exec ./$b/dream_middleware_test.exe 2>&1 | tail -12; ./ocai show Dream.status_to_int $(ocamlfind query dr
+130.412	0.001	edit packages/universal-reason-react/auth/test/dune
+130.412	0.001	write packages/universal-reason-react/auth/test/session_test.expected
+130.412	0.001	write packages/universal-reason-react/auth/test/session_test.re
+133.402	0.001	edit packages/universal-reason-react/auth/test/dune
+135.415	0.018	bash a=packages/universal-reason-react/auth/test; refmt --in-place $a/session_test.re && dune test $a
+137.343	0.001	read packages/universal-reason-react/auth/test/session_test.re
+140.118	0.002	edit packages/universal-reason-react/auth/test/session_test.re
+142.002	0.845	bash a=packages/universal-reason-react/auth/test; refmt --in-place $a/session_test.re && dune test $a
+146.69	0.001	edit packages/universal-reason-react/auth/test/session_test.re
+149.187	1.362	bash a=packages/universal-reason-react/auth; dune test $a --auto-promote 2>&1 | tail -17; dune build $a/js $a/native $a/dream && dune test $a; git status --short; gi
+154.793	0.06	bash a=packages/universal-reason-react/auth; ./ocai expand $a/native/Auth.ml auth_state | head -35; git diff --stat

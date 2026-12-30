@@ -45,6 +45,7 @@ for block in "$run"/block*; do
     recorded=$(added '[.]expected$' "$d/agent.patch")
     own="$test_source"$'\n'"$recorded"
     if [ -f "$d/sent.jsonl" ]; then sent="$d/sent.jsonl"; else sent=$(mktemp); jq -c -f "$resync/sent.jq" "$d/events.jsonl" > "$sent"; fi
+    if [ -f "$d/outcomes.jsonl" ]; then outcomes="$d/outcomes.jsonl"; else outcomes=$(mktemp); jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$outcomes"; fi
     budget=null
     if [ -x "$tokens" ] && b=$("$tokens" --session --json "$sent" 2>/dev/null); then budget=$(printf '%s' "$b" | jq -c '.tokens'); fi
     jq -c -n --arg block "$(basename "$block")" --arg arm "$arm" \
@@ -62,17 +63,22 @@ for block in "$run"/block*; do
       --argjson sign_out "$(printf '%s' "$own" | has 'sign-out|sign_out')" \
       --argjson cross_site "$(printf '%s' "$own" | has '(^|[^0-9])400([^0-9]|$)|Bad_Request')" \
       --argjson budget "$budget" \
-      --slurpfile sent "$sent" --slurpfile phases "$d/phases.json" \
+      --slurpfile sent "$sent" --slurpfile phases "$d/phases.json" --slurpfile outcomes "$outcomes" \
       '{ block: $block, arm: $arm, start: ($start | tonumber),
          seconds: $phases[0].total, model_seconds: $phases[0].model_s, turns: $phases[0].turns,
          output_tokens: ([ $sent[].output ] | add), reasoning_tokens: ([ $sent[].reasoning ] | add),
          calls: ([ $sent[].parts[] | select(has("call")) ] | length),
+         calls_by_tool: ([ "write", "edit", "read", "bash" ] | map(. as $t | { key: $t, value: ([ $outcomes[] | select(.tool == $t) ] | length) }) | from_entries),
+         put_calls: ([ $outcomes[] | select(.put) ] | length),
+         put_calls_failed: ([ $outcomes[] | select(.put and .failed) ] | length),
+         calls_failed: ([ $outcomes[] | select(.failed) ] | length),
          passed: ($result == "pass"), lint_findings: ($lint | tonumber), sources_left_unformatted: ($unformatted | tonumber),
          as_given: { interface: $interface, declarations: $declarations },
          own_test: { lines: ($test_lines | tonumber), observations: ($observations | tonumber), codecs: $codecs,
                      guard_401: $guard_401, guard_403: $guard_403, sign_out: $sign_out, cross_site: $cross_site },
          where_the_tokens_went: $budget }'
     [ -f "$d/sent.jsonl" ] || rm -f "$sent"
+    [ -f "$d/outcomes.jsonl" ] || rm -f "$outcomes"
   done
 done | jq -s --args '
   def mean: add / length;
@@ -102,6 +108,9 @@ done | jq -s --args '
                        seconds: { mean: ([ $s[].seconds ] | mean | r(10)), median: ([ $s[].seconds ] | median | r(10)),
                                   min: ([ $s[].seconds ] | min), max: ([ $s[].seconds ] | max) },
                        turns_median: ([ $s[].turns ] | median), calls_median: ([ $s[].calls ] | median),
+                       calls_by_tool_median: ([ "write", "edit", "read", "bash" ] | map(. as $t | { key: $t, value: ([ $s[].calls_by_tool[$t] ] | median) }) | from_entries),
+                       put_calls: ([ $s[].put_calls ] | sort), put_calls_failed: ([ $s[].put_calls_failed ] | add),
+                       calls_failed_median: ([ $s[].calls_failed ] | median),
                        lint_findings: ([ $s[].lint_findings ] | sort),
                        sources_left_unformatted: ([ $s[].sources_left_unformatted ] | add),
                        interface_as_given: ([ $s[] | select(.as_given.interface) ] | length),

@@ -2,7 +2,15 @@
 
 The [four Resync runs](../resync-sessions/README.md) showed that looking things up faster is worth a few percent. A session's time is mostly the tokens the model writes: a median 32 s per 1,000 output tokens across the 32 measured sessions (27.5 to 40.8). This document counts where those tokens go, tests what OCaml's own features can remove, and sets out a plan.
 
-**Eight pilot sessions say a large cut is within reach.** Two sessions given a 360-token brief on writing less wrote 4,837 and 5,540 output tokens, where the 16 plain sessions of the runs wrote a median 6,789. Four sessions that also started with the task's interfaces in the tree wrote 3,582 to 4,609, fewer than any measured session, and took 116 to 147 s against a median 215 s. All eight passed every hidden suite. Their own tests check less than the baseline's did, so part of that is not free. These are pilots: eight sessions, unpaired, four at a time. They show a direction and not a size.
+**A measured run puts numbers on two of the levers.** Six blocks of three attempts each, on the Resync task with its hidden suites, every attempt passing:
+
+| Compared within blocks | Output tokens | Time |
+| --- | --- | --- |
+| A generated section that asks the agent to write less | 7% fewer (−22 to 904 tokens: not established) | no difference seen |
+| The task's interfaces already in the tree, on top of that | 25% fewer (632 to 2,054 tokens) | 24% less (17 to 63 s) |
+| Both, against the current tooling | 30% fewer (957 to 2,611 tokens) | 26% less (14 to 76 s) |
+
+The section is worth less than a pilot had suggested. The pilot was compared with sessions of the day before, and the control arm of this run wrote 10% fewer tokens than the same arm had then, with the same request. So only arms of one run can be compared. What the section does do is make the agent's own tests check more and leave its sources formatted.
 
 **Most of the tokens are not code.** Code is a third of what an agent writes. Nearly 40% is packaging: paths, JSON escaping, argument names, text to find. Documentation that the request already contained is another 11%. So OCaml's syntax is one lever among several, and the plan below uses them all.
 
@@ -12,22 +20,23 @@ Median of the 32 sessions of the four runs, 6,652 output tokens and 40 tool call
 
 | What the model wrote | Tokens | Share |
 | --- | ---: | ---: |
-| Implementation code | 934 | 14.0% |
+| Implementation code | 932 | 14.0% |
 | Test code | 809 | 12.2% |
-| Interface signatures | 310 | 4.7% |
-| Build files | 191 | 2.9% |
+| Interface signatures | 309 | 4.6% |
+| Build files | 188 | 2.8% |
 | Documentation comments of interfaces | 761 | 11.4% |
 | Other comments | 31 | 0.5% |
-| Paths, in tool arguments and in commands | 750 | 11.3% |
-| Argument names and JSON structure of tool calls | 615 | 9.2% |
-| JSON escaping of file text: `\n` and `\"` | 417 | 6.3% |
+| Paths, in tool arguments and in commands | 775 | 11.6% |
+| Argument names and JSON structure of tool calls | 526 | 7.9% |
+| JSON escaping of file text: `\n` and `\"` | 434 | 6.5% |
+| JSON escaping of commands | 15 | 0.2% |
 | Text to find, in edits | 262 | 3.9% |
 | Shell commands without their paths | 514 | 7.7% |
 | Messages to the user and reasoning summaries | 174 | 2.6% |
 | Hidden reasoning | 216 | 3.2% |
-| Not accounted: call framing, tokenizer differences, paths the archive shortened | 534 | 8.0% |
+| Not accounted: call framing, tokenizer differences, paths the archive shortened | 566 | 8.5% |
 
-- **Code is 34%**: 2,244 tokens of implementation, tests, signatures and build files.
+- **Code is 34%**: 2,238 tokens of implementation, tests, signatures and build files.
 - **Packaging is 39%**: paths, JSON structure, escaping, text to find and what is not accounted. None of it is program text.
 - **The interface documentation is the task's own text.** The request spells out one interface in full. 23 of the 32 sessions typed it out word for word and the others shortened it, one of them by half.
 
@@ -86,6 +95,8 @@ A [test that prints](prototypes/transcript_test.ml) what it observes is 572 toke
 
 ## Pilot: a brief on writing less
 
+The [first measured run](#first-measured-run-the-brief-and-the-interfaces-in-the-tree) corrects this section. It compares eight sessions with sessions of the day before, which the run shows to be unsafe: against a control of the same day the brief is worth 441 tokens and not the 1,200 to 1,900 that the table below suggests. The pilot is kept for what it found about the brief itself.
+
 The plain arm of the Resync task, with a brief appended to the request: [the first](brief-first.md) for sessions 1 to 4 and [the second](brief.md) for sessions 5 to 8. Nothing else changed: no CLI, no new tool. The second condition also starts with the given interface of `AuthSession` and the two new declarations of `Server_builder` already in the tree.
 
 | Session | Brief | Interfaces in the tree | Output tokens | Seconds | Hidden suites | Given documentation |
@@ -101,13 +112,13 @@ The plain arm of the Resync task, with a brief appended to the request: [the fir
 | 16 plain sessions of the runs | none | no | 6,789 (5,368 to 7,748) | 215 (180 to 272) | pass | in full in 7, shortened in 9 |
 
 - **The first brief had a defect.** It said to comment only what the code cannot show, and both agents dropped the documentation the task had given for the interface: 720 of the tokens they saved. The second brief says to keep it, and both agents did.
-- **Where sessions 5 and 6 differ from the baseline budget:** test code 809 → about 310, escaping 417 → about 155, implementation 934 → about 755, argument names and JSON structure 615 → 500, and no `read` calls at all. Paths and shell commands together did not shrink: 1,264 → about 1,390. The paths got shorter, and reading moved from `read` calls into shell commands.
-- **With the interfaces in the tree** the interface text disappears from the output: 1,071 → 41 tokens in sessions 7 and 8.
+- **Where sessions 5 and 6 differ from the baseline budget:** test code 809 → about 310, escaping 434 → about 175, implementation 932 → about 755, argument names and JSON structure 526 → about 415, and no `read` calls at all. Paths and shell commands together did not shrink: 1,289 → about 1,410. Reading moved from `read` calls into shell commands.
+- **With the interfaces in the tree** the interface text disappears from the output: 1,070 → 38 tokens in sessions 7 and 8.
 - **Times follow the tokens.** Session 7 wrote 53% of the baseline's tokens in 54% of its time.
-- **The tests are shorter, and they check less.** Six sessions wrote a printing test of 42 to 60 lines that records 6 to 16 observations, where a plain baseline test is a median 96 lines. One of the six checks the JSON codecs, which 27 of the 32 baseline sessions did, and three check the role guard, which 17 did. Two sessions wrote no test of their own, which the brief allows and one baseline session also did. So part of the drop in test code is checks left out, and the pilot cannot say how much.
+- **The tests are shorter, and they check less than the earlier sessions' did.** Six sessions wrote a printing test of 42 to 60 lines that records 6 to 16 observations, where a plain baseline test is a median 96 lines. One of the six checks the JSON codecs, which 27 of the 32 baseline sessions did, and three check the role guard, which 17 did. Two sessions wrote no test of their own, which the brief allowed and one baseline session also did. The measured run shows that the codec checks went with the day and not with the brief: one of six attempts checks them in every arm, the control included.
 - **Nothing was left unformatted.** Every source the eight sessions changed is exactly as `refmt` or `ocamlformat` writes it, and with the second brief the lint reports what it reports for the baseline.
 
-What is left in sessions 7 and 8, about 3,800 tokens: implementation 730, shell commands 710, paths 660, argument names and JSON structure 500, text to find 260, build files 140, tests 0 and 265.
+What is left in sessions 7 and 8, about 3,800 tokens: implementation 725, shell commands 715, paths 680, argument names and JSON structure 420, text to find 260, build files 135, tests 0 and 265.
 
 ## Plan
 
@@ -123,21 +134,23 @@ Every step has the same gates:
 - `./ocai lint` reports no more findings than the arm it is compared with;
 - the files are as the formatter writes them.
 
-| Step | What | Estimate per session | Evidence |
+| Step | What | Estimate before | Measured |
 | --- | --- | ---: | --- |
-| 0 | Count tokens in the repository | | prerequisite |
-| 1 | The brief, generated by `./ocai sync` | −1,200 to −1,900 | pilot sessions 5 and 6 |
-| 2 | Nothing given is retyped | −1,000 to −1,300 | pilot sessions 7 and 8 |
-| 3 | Dense OCaml: rules, a small prelude, a token lint | −100 to −300 | prototype |
-| 4 | Printing tests and a test kit | not known | none yet |
-| 5 | Cheaper calls: `./ocai put`, handles | −600 to −900 | what sessions 7 and 8 still spend on paths, JSON structure and text to find, 1,420 tokens |
-| 6 | All together, a second task, a second model | 3,300 or less, half the baseline | |
+| 0 | Count tokens in the repository | prerequisite | done |
+| 1 | The brief, generated by `./ocai sync --less` | −1,200 to −1,900 | −441, 7% (−22 to 904) |
+| 2 | Nothing given is retyped | −1,000 to −1,300 | −1,343, 25% (632 to 2,054) |
+| 3 | Dense OCaml: rules, a small prelude, a token lint | −100 to −300 | the rules are in step 1; the rest is open |
+| 4 | Printing tests and a test kit | not known | the recipe is in step 1; the kit is open |
+| 5 | Cheaper calls: `./ocai put` | −600 to −900 | the [second run](#second-measured-run-one-call-for-the-changes) |
+| 6 | All together, a second task, a second model | 3,300 or less | steps 1 and 2 together: 4,083 a session, 30% below the control |
+
+The estimates were made from the pilot, before anything was measured. Those of steps 1 and 5 lean on its comparison with the earlier day.
 
 ### Step 0: count tokens in the repository
 
 **Done.** The first numbers of this document came from scripts outside the repository. They are now counted here, from what is archived: [`sent.jq`](../resync-sessions/sent.jq) keeps what the model sent in each session, and every archived session and [pilot](pilot) has its `sent.jsonl`.
 
-1. `./ocai tokens FILE...` counts the tokens of files or of standard input. [`tokens.ml`](../../bin/tokens.ml) is byte-pair encoding in OCaml over the published `o200k_base` vocabulary, which `./ocai tokens --fetch` downloads once. On 18 files of this repository, sources, prose, patches and archives, it gives the same count as [tiktoken](https://github.com/openai/tiktoken) for every one.
+1. `./ocai tokens FILE...` counts the tokens of files or of standard input. [`tokens.ml`](../../bin/tokens.ml) is byte-pair encoding in OCaml over the published `o200k_base` vocabulary, which `./ocai tokens --fetch` downloads once. On 21 files of this repository, sources, prose, patches and archives, and on 52 samples in other scripts and of awkward shapes, it gives the same count as [tiktoken](https://github.com/openai/tiktoken) for every one and splits them into the same pieces as the tokenizer's own pattern.
 2. `./ocai tokens --session SENT.jsonl` prints the budget of one session, and [`budget.jq`](budget.jq) the medians over many. [`results.sh`](results.sh) stores it for every attempt of a run.
 3. `./ocai tokens --dictionary` prints which operators are one token and what a dozen OCaml forms cost, for the vocabulary in use, since every model family has its own.
 
@@ -147,7 +160,7 @@ Every step has the same gates:
   | jq -s -r -f experiments/output-tokens/budget.jq
 ```
 
-Two things differ from the first count. A path in a command is now any unquoted word with a slash, so `$a/js` counts as one. And the archive shortens the machine's absolute paths, a median 88 tokens a session that the model did send and that are now in the last row.
+Three things differ from the first count. What a text costs is counted in the call it was sent in: the tokens of the arguments with the text, less their tokens without it, so that the rows of a call add up to the call. A path in a command is any unquoted word with a slash, so `$a/js` counts as one. And the archive shortens the machine's absolute paths, a median 88 tokens a session that the model did send and that are now in the last row.
 
 ### Step 1: the brief
 
@@ -214,6 +227,103 @@ The plan, written before the run: six blocks on the Resync sessions task and its
 
 Where the section costs something that the gates do not see, the run should show it in the last point.
 
+### Result
+
+Six blocks, 18 attempts, one after another on one machine, all from commit `d4378ca` and all with the model of the Resync runs. Every attempt passes the hidden suites. The run is archived in [`run1`](run1) and summarized by [`results.sh`](results.sh) in [`run1/results.json`](run1/results.json).
+
+| Block | Order | `ocai` tokens | `less` tokens | `less_given` tokens | `ocai` s | `less` s | `less_given` s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | ocai, less, less_given | 6,235 | 5,206 | 4,260 | 186 | 174 | 141 |
+| 2 | less, less_given, ocai | 6,198 | 5,304 | 3,146 | 197 | 178 | 97 |
+| 3 | less_given, ocai, less | 5,623 | 5,521 | 3,596 | 156 | 158 | 109 |
+| 4 | ocai, less, less_given | 5,595 | 5,587 | 3,854 | 165 | 155 | 130 |
+| 5 | less, less_given, ocai | 5,712 | 5,611 | 4,866 | 174 | 168 | 142 |
+| 6 | less_given, ocai, less | 5,838 | 5,326 | 4,775 | 158 | 175 | 148 |
+| Mean | | 5,867 | 5,426 | 4,083 | 173 | 168 | 128 |
+
+| Step, within blocks | Output tokens saved, mean | 95% interval | Fewer tokens in | Seconds saved, mean | 95% interval |
+| --- | ---: | --- | ---: | ---: | --- |
+| The section: `ocai` → `less` | 441 (7%) | −22 to 904 | 6 of 6 | 4.9 (3%) | −8.4 to 18.2 |
+| The interfaces: `less` → `less_given` | 1,343 (25%) | 632 to 2,054 | 6 of 6 | 40.0 (24%) | 17.1 to 62.9 |
+| Both: `ocai` → `less_given` | 1,784 (30%) | 957 to 2,611 | 6 of 6 | 44.9 (26%) | 13.7 to 76.0 |
+
+- **The section alone saves 7% of the tokens, and six blocks do not establish it.** It wrote fewer tokens in every block, but the interval reaches zero, and no time was saved that this run can see. The pilot had suggested 1,200 to 1,900 tokens.
+- **The pilot was compared with another day.** The `ocai` arm here got the request of the fourth Resync run, byte for byte. It wrote a mean 5,867 tokens, where the 16 sessions of that arm had written 6,485 a day earlier, and one of its six tests checks the codecs, where 14 of 16 had. So only arms of one run can be compared, and the pilot's comparison with the earlier sessions overstated the section. Two things had changed in between, the day and one line of the CLI's help, and [a check](#a-check-on-the-control-the-day-or-a-line-of-help) separates them.
+- **Starting with the interfaces in the tree saves 25% of the tokens and 24% of the time.** Both intervals are clear of zero. Part of it is a test not written: two of the six attempts wrote none. In the four blocks where the attempt wrote a test the saving is 994 tokens, in the other two 2,042.
+- **Both together save 30% of the tokens and 26% of the time** against the current tooling.
+
+The gates and the tests, for each arm:
+
+| Per arm | `ocai` | `less` | `less_given` |
+| --- | ---: | ---: | ---: |
+| Attempts that pass the hidden suites | 6 of 6 | 6 of 6 | 6 of 6 |
+| `AuthSession.rei` as the task gives it | 6 of 6 | 6 of 6 | 6 of 6 |
+| The two declarations as the task gives them | 6 of 6 | 6 of 6 | 6 of 6 |
+| Changed sources left unformatted, all attempts | 18 | 1 | 0 |
+| Lint findings, lowest to highest | 24 to 24 | 20 to 24 | 20 to 24 |
+| Wrote a test of its own | 6 of 6 | 6 of 6 | 4 of 6 |
+| Its test checks the 401 guard | 3 | 6 | 3 |
+| the 403 guard | 0 | 6 | 3 |
+| sign-out | 6 | 6 | 4 |
+| the cross-site refusal | 6 | 6 | 3 |
+| the codecs | 1 | 1 | 1 |
+| Turns, median | 24.5 | 24.5 | 21 |
+| Calls to `write`, `edit`, `read` and the shell, median | 4, 10, 6, 13 | 5, 12, 0, 14 | 4, 11, 2, 14 |
+
+- **The section made the tests check more.** With it every attempt checks both guards. Without it three of six check the 401 and none the 403. Its test code is still smaller, 480 tokens against 588.
+- **It also left the sources formatted**, which the current tooling does not: three unformatted sources in every `ocai` attempt.
+- **With the interfaces in the tree the test is at risk.** The section said "at most one test", and two attempts took that as none. It now says "one test, no more and no fewer", from the next run on.
+- **The recorded output of the ten printing tests was read against the task, line by line.** None records a wrong behaviour. Two have a line that needs the source to be understood: a request that still carries the cookie of before the sign-in and is anonymous, as the task requires. One, in block 4 of `less_given`, records only sign-in, session and sign-out, with no guard and no refusal.
+- **The given text was checked twice.** The grade files of this run carry the harness's first check, which read a signature that the formatter had wrapped anew as changed and says "no" in ten attempts. [`results.sh`](results.sh) compares without white space, and a separate comparison of the eleven comments of the interface, word for word and in order, found no difference in any of the 18 attempts.
+
+Where the tokens went, as the median of each arm:
+
+| Median tokens per attempt | `ocai` | `less` | `less_given` |
+| --- | ---: | ---: | ---: |
+| Implementation code | 920 | 791 | 808 |
+| Test code | 588 | 480 | 358 |
+| Interface signatures | 379 | 299 | 40 |
+| Build files | 182 | 151 | 153 |
+| Documentation comments of interfaces | 761 | 761 | 0 |
+| Other comments | 32 | 20 | 13 |
+| Paths | 668 | 617 | 624 |
+| Argument names and JSON structure | 416 | 404 | 419 |
+| JSON escaping of file text | 406 | 250 | 148 |
+| JSON escaping of commands | 16 | 14 | 14 |
+| Text to find, in edits | 242 | 250 | 246 |
+| Shell commands without their paths | 539 | 633 | 564 |
+| Messages and reasoning summaries | 158 | 174 | 156 |
+| Hidden reasoning | 150 | 168 | 164 |
+| Not accounted | 393 | 363 | 371 |
+| All output tokens, median | 5,775 | 5,424 | 4,057 |
+
+- **The section saves in the code and its escaping**: implementation 920 → 791, tests 588 → 480, signatures 379 → 299, escaping 406 → 250. It moved reading from six `read` calls into the shell, where commands grew from 539 to 633 tokens.
+- **It did not touch the packaging**: paths, argument names and text to find are 1,326 tokens without it and 1,271 with it.
+- **What is left with both** is 4,057 tokens, of which 1,289 are those three rows and 564 are shell commands. That is what the second run is about.
+
+### A check on the control: the day, or a line of help
+
+The control arm of this run differs from the same arm a day earlier in two ways. One is the day. The other is the help of the CLI, which every agent of that arm reads once: since the `--less` option exists, `./ocai help` says in one line that the option "adds a section on writing fewer output tokens". The request is the same byte for byte.
+
+The plan, written before the check: five blocks of two attempts at the `ocai` arm, one with the CLI of the fourth Resync run and one with the CLI of this run, the order alternating ([`control.sh`](control.sh)). If both write what the control of this run wrote, the difference is the day's. If the older CLI writes what it wrote a day earlier, it is the line's, and the line is itself a finding.
+
+## Second measured run: one call for the changes
+
+What a session still spends after the first two steps is mostly packaging. [`./ocai put`](#step-5-cheaper-calls) takes every change of a step in one call, and `./ocai sync --put` asks for it.
+
+| Arm | What the agent starts with |
+| --- | --- |
+| `less_given` | the section on writing less, and the task's two interfaces in the tree |
+| `put_given` | the same, with the rule of the section that asks for `./ocai put` in place of `write` and `edit` calls |
+
+Both arms have the section as corrected after the first run: it asks for exactly one test.
+
+The plan, written before the run: eight blocks of the two arms, from the commit that freezes `put`, with the order alternating, reported whatever the outcome. At the spread of the first run eight blocks can show a difference of about 600 tokens. One attempt of the `put_given` arm is run first and not counted, to see that the rule can be followed at all.
+
+- **The measure** is the output tokens the API reports: `less_given` minus `put_given` within a block, as a mean with its 95% interval.
+- **What `put` is for**, counted in each arm: calls to `write`, `edit` and `./ocai put`; the tokens spent on paths, on argument names and JSON structure, and on text to find; and how many `put` calls failed, since a call that has to be sent again costs more than it saves.
+- **The gates** of the first run, and how many attempts wrote the one test.
+
 ## Risks
 
 - **Quality traded for tokens.** It happened twice in the pilot. The first brief made agents drop documentation, and both briefs produced tests that check less. No suite noticed either. Hence the gates.
@@ -221,6 +331,7 @@ Where the section costs something that the gates do not see, the run should show
 - **Dense is not cryptic.** The prototype has full words and is formatted. A prelude of more than a handful of operators would be a dialect, and the one dialect tried here [cost tokens](../tooling.md#invoice-reconciliation-a-library-pays-only-when-the-agent-need-not-look-it-up).
 - **Unfamiliar forms cause errors.** A model knows `>>=` and `function`. It does not know an operator invented here, and each failed build costs more than the operator saves. The prelude stays small, and failed builds are counted.
 - **The dictionary is per model.** The counts here are for one vocabulary. The reported tokens of real sessions decide.
+- **A run cannot be compared with an earlier one.** The control arm wrote 10% fewer tokens than a day before and tested other things. A comparison across runs measures what else changed as much as the change.
 - **One task.** The budget, the prototype and the pilot are all the Resync sessions task.
 
 ## Decisions for the owner
@@ -228,12 +339,13 @@ Where the section costs something that the gates do not see, the run should show
 1. **Documentation.** The lint requires a comment on every public value, and those comments are 71% of the interface tokens. Keep that rule, or exempt values whose type says it all?
 2. **Syntax in Resync.** May new server-only modules be written in OCaml syntax?
 3. **A prelude opened by a flag** in Resync, or rules only?
-4. **Interfaces as files** as the normal way to hand over a task.
+4. **Interfaces as files** as the normal way to hand over a task. It is the one change here with an established effect, a quarter of the tokens and of the time, and it is a change of how tasks are written, not of tooling.
 5. **Which model to optimize for**, since the dictionary differs.
 
 ## Method
 
 - **Tokenizer.** Counts are by `./ocai tokens` with the `o200k_base` vocabulary, as a stand-in for the model's own. On the 32 sessions the API reported 1.12 times what this counts on the visible parts (1.09 to 1.16), which includes 3% of hidden reasoning. Shares are of the reported total.
+- **Measured runs.** Blocks of one attempt per arm, one attempt at a time on one machine, the order of the arms rotating from block to block. Every attempt is a clean session in a fresh copy of the project. A step is the difference of two arms within a block, as a mean over the blocks with the 95% interval of Student's t. The plan of a run is committed before the run, in this document, and the run is made from that commit.
 - **Scripts.** The budget is `./ocai tokens --session`. The comparison of Reason with OCaml syntax, the feature table and the harness of the eight pilot sessions were ad hoc scripts outside the repository, which keeps its tooling in OCaml. The pilot's two conditions are now the arms `less` and `less_given` of [`trial.sh`](../resync-sessions/trial.sh).
 - **Pilots.** Eight sessions on the plain arm of the fourth run's snapshot, with `openai-codex/gpt-6.3-astra` as in the runs, four at a time. The baseline sessions ran one at a time and hours earlier, so the times are indicative only. Each pilot's patch, grade and what it sent are in [`pilot`](pilot), numbered as in the table. Its request is the [plain request](../resync-sessions/run4/request-plain.md) of the fourth run, then the brief, then [this note](interfaces-note.md) for the sessions that started with the interfaces in the tree.
 - **Related work.** [SimPy](https://arxiv.org/abs/2404.16333) removes 10 to 13.5% of tokens with a grammar of its own for Python, and [Token Sugar](https://arxiv.org/abs/2512.08266) up to 15.1% with mined shorthands; both retrain the model. [Pan and others](https://arxiv.org/abs/2508.13666) find that models read unformatted code as well as formatted code, and that prompting alone shortens what they write. This plan needs no new grammar and no training: standard OCaml, a brief and tools.

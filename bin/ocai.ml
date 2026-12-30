@@ -35,9 +35,11 @@ NAME=DIRECTORY, used as $NAME in paths, and has one section for each change:
 == PATH with the whole text of a file, == PATH @ NAME with the new text of the
 definition NAME (in a Dune file, of the stanza with that name), == PATH + with
 text to add at the end, == PATH ~ with text to find, a line ==>, and its
-replacement. Nothing is written unless every section applies. It then formats
-the changed sources with refmt and, where there is an .ocamlformat, with
-ocamlformat, builds their directories and prints the first error.
+replacement, or nothing after it to take the text out. Nothing is written
+unless every section applies, and no path leaves the current directory. It
+then formats the changed sources with refmt and, where there is an
+.ocamlformat, with ocamlformat, builds their directories and prints the first
+error. A line of a text cannot begin with "== ".
 lint reports public values without documentation, values that can raise without
 saying so, undocumented types whose deriver adds public values, and modules
 behind an interface that use the file system, clock, randomness or standard
@@ -1317,6 +1319,73 @@ let source queries dir =
     wanted;
   if missing <> [] then exit 1
 
+(* A Dune file as a tree, to find a stanza by its (name ...) field. Comments
+   and strings are passed over, so a name inside one is not a field. *)
+type sexp = Sexp_atom of string | Sexp_list of sexp list
+
+(* The top-level expressions of a Dune file, each with where it begins and ends. *)
+let dune_stanzas text =
+  let n = String.length text in
+  let rec skip i =
+    if i >= n then n
+    else
+      match text.[i] with
+      | ' ' | '\t' | '\n' | '\r' | '\012' -> skip (i + 1)
+      | ';' -> skip (try String.index_from text i '\n' with Not_found -> n)
+      | _ -> i
+  in
+  let atom i =
+    if text.[i] = '"' then
+      if i + 2 < n && text.[i + 1] = '\\' && (text.[i + 2] = '|' || text.[i + 2] = '>') then
+        (* A string that runs to the end of its line. *)
+        try String.index_from text i '\n' with Not_found -> n
+      else
+        let rec closing k =
+          if k >= n then n else if text.[k] = '\\' then closing (k + 2) else if text.[k] = '"' then k + 1 else closing (k + 1)
+        in
+        closing (i + 1)
+    else
+      let rec stop k =
+        if k >= n then n
+        else match text.[k] with ' ' | '\t' | '\n' | '\r' | '\012' | '(' | ')' | ';' | '"' -> k | _ -> stop (k + 1)
+      in
+      stop i
+  in
+  let rec expression i =
+    if text.[i] = '(' then
+      let rec items k found =
+        let k = skip k in
+        if k >= n then (n, Sexp_list (List.rev found))
+        else if text.[k] = ')' then (k + 1, Sexp_list (List.rev found))
+        else
+          let stop, item = expression k in
+          items stop (item :: found)
+      in
+      items (i + 1) []
+    else
+      let stop = min n (max (atom i) (i + 1)) in
+      (stop, Sexp_atom (String.sub text i (stop - i)))
+  in
+  let rec top i found =
+    let i = skip i in
+    if i >= n then List.rev found
+    else
+      let stop, item = expression i in
+      top stop ((i, stop, item) :: found)
+  in
+  top 0 []
+
+(* The names a stanza gives itself: its own (name NAME) fields. *)
+let stanza_names = function
+  | Sexp_list (_ :: fields) ->
+      List.filter_map (function
+          | Sexp_list [ Sexp_atom "name"; Sexp_atom value ] ->
+              let n = String.length value in
+              Some (if n >= 2 && value.[0] = '"' && value.[n - 1] = '"' then String.sub value 1 (n - 2) else value)
+          | _ -> None)
+        fields
+  | _ -> []
+
 (* One call for all the changes of a step. Nearly 40% of what an agent writes
    is the packaging of its tool calls: the path of every call, the JSON around
    it, the text an edit has to find. `put` reads every change of a step from
@@ -1330,36 +1399,87 @@ let source queries dir =
      == $a/old.ml +             text to add at the end
      == $a/notes.md ~           text to find, a line ==>, and its replacement
 
-   Nothing is written unless every section applies. *)
+   Nothing is written unless every section applies. Paths stay inside the
+   current directory, as far as their spelling tells: a link is followed. *)
 let put ~format ~build () =
-  let input = In_channel.input_all stdin in
-  let lines = String.split_on_char '\n' input in
+  (* Line breaks are written as they are in Unix. *)
+  let lines =
+    List.map (fun line -> if String.ends_with ~suffix:"\r" line then String.sub line 0 (String.length line - 1) else line)
+      (String.split_on_char '\n' (In_channel.input_all stdin))
+  in
   let trim = String.trim in
+  let is_name c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c = '_' in
   (* Names for long directories, defined once before the first section. *)
   let variables, rest =
     let rec take variables = function
-      | line :: rest when not (String.starts_with ~prefix:"==" line) -> (
-          match String.index_opt line '=' with
-          | Some at when trim line <> "" ->
-              take ((trim (String.sub line 0 at), trim (String.sub line (at + 1) (String.length line - at - 1))) :: variables) rest
-          | _ when trim line = "" -> take variables rest
-          | _ -> fail "put: expected NAME=DIRECTORY or a section that starts with ==, got %S" line)
+      | line :: rest when not (String.starts_with ~prefix:"== " line) -> (
+          if trim line = "" then take variables rest
+          else
+            match String.index_opt line '=' with
+            | Some at when at > 0 && String.for_all is_name (trim (String.sub line 0 at)) ->
+                let value = trim (String.sub line (at + 1) (String.length line - at - 1)) in
+                let n = String.length value in
+                let value =
+                  if n >= 2 && (value.[0] = '\'' || value.[0] = '"') && value.[n - 1] = value.[0] then String.sub value 1 (n - 2)
+                  else value
+                in
+                take ((trim (String.sub line 0 at), value) :: variables) rest
+            | _ -> fail "put: expected NAME=DIRECTORY or a section that begins with \"== \", got %S" line)
       | rest -> (variables, rest)
     in
     take [] lines
   in
-  let expand path =
-    List.fold_left (fun path (name, value) ->
-        let replace pattern path =
-          match find_sub pattern path with
-          | Some at ->
-              String.sub path 0 at ^ value
-              ^ String.sub path (at + String.length pattern) (String.length path - at - String.length pattern)
-          | None -> path
-        in
-        replace ("${" ^ name ^ "}") (replace ("$" ^ name) path))
-      path
-      (List.sort (fun (a, _) (b, _) -> compare (String.length b) (String.length a)) variables)
+  (* The path of a section: names replaced, inside this directory, and in one
+     spelling, so that two sections that name one file change one file. *)
+  let place raw =
+    let n = String.length raw and out = Buffer.create 64 in
+    let rec expand i =
+      if i >= n then Ok ()
+      else if raw.[i] = '$' then
+        let braces = i + 1 < n && raw.[i + 1] = '{' in
+        let start = if braces then i + 2 else i + 1 in
+        let rec stop k = if k < n && is_name raw.[k] then stop (k + 1) else k in
+        let e = stop start in
+        let name = String.sub raw start (e - start) in
+        if braces && not (e < n && raw.[e] = '}') then Error (Printf.sprintf "%s: ${ without }" raw)
+        else
+          match List.assoc_opt name variables with
+          | Some value ->
+              Buffer.add_string out value;
+              expand (if braces then e + 1 else e)
+          | None -> Error (Printf.sprintf "%s: no line %s=DIRECTORY comes before the first section" raw (if name = "" then "NAME" else name))
+      else (
+        Buffer.add_char out raw.[i];
+        expand (i + 1))
+    in
+    match expand 0 with
+    | Error _ as error -> error
+    | Ok () -> (
+        let path = Buffer.contents out in
+        if path = "" then Error "a section needs a path"
+        else if path.[0] = '/' then Error (path ^ " is outside this directory: write a relative path")
+        else if String.exists (fun c -> Char.code c < 32) path then Error (Printf.sprintf "%S is not a path" path)
+        else
+          let rec fold kept = function
+            | [] -> Ok (List.rev kept)
+            | ("" | ".") :: rest -> fold kept rest
+            | ".." :: rest -> ( match kept with [] -> Error (path ^ " is outside this directory") | _ :: kept -> fold kept rest)
+            | part :: rest -> fold (part :: kept) rest
+          in
+          match fold [] (String.split_on_char '/' path) with
+          | Error _ as error -> error
+          | Ok [] -> Error (path ^ " is this directory, not a file")
+          | Ok parts when List.mem ".git" parts -> Error (path ^ " is inside .git")
+          | Ok parts ->
+              let clean = String.concat "/" parts in
+              (* A bare word is more likely a line of a body that begins with
+                 "== " than a file to create. *)
+              if (not (String.contains path '/')) && (not (String.contains path '.')) && (not (Sys.file_exists clean))
+                 && not (List.mem clean [ "dune"; "dune-project"; "dune-workspace" ])
+              then
+                Error
+                  (Printf.sprintf "== %s: there is no file %s. Write ./%s to create it. A line of a text cannot begin with \"== \"" path path path)
+              else Ok clean)
   in
   (* Sections: a header line and the text up to the next header. *)
   let sections =
@@ -1369,7 +1489,7 @@ let put ~format ~build () =
       | Some header ->
           let rec strip = function "" :: rest -> strip rest | rest -> rest in
           let body = List.rev (strip body) in
-          (header, String.concat "\n" body) :: found
+          (header, body) :: found
     in
     let rec split header body found = function
       | [] -> List.rev (close header body found)
@@ -1379,13 +1499,15 @@ let put ~format ~build () =
     in
     split None [] [] rest
   in
-  if sections = [] then fail "put: no section. A section starts with a line == PATH";
+  if sections = [] then fail "put: no section. A section begins with a line == PATH";
   (* The text each file will have, so that two sections may change one file. *)
   let planned = Hashtbl.create 8 and order = ref [] and problems = ref [] and notes = ref [] in
+  let read path = In_channel.with_open_bin path In_channel.input_all in
+  let exists path = Sys.file_exists path && not (Sys.is_directory path) in
   let current path =
     match Hashtbl.find_opt planned path with
     | Some text -> Some text
-    | None -> if Sys.file_exists path then Some (In_channel.with_open_bin path In_channel.input_all) else None
+    | None -> if exists path then Some (read path) else None
   in
   let set path text note =
     if not (Hashtbl.mem planned path) then order := path :: !order;
@@ -1458,113 +1580,124 @@ let put ~format ~build () =
                   | near -> ". Close names: " ^ String.concat ", " near))
         | several -> Error (Printf.sprintf "%d definitions of %s in %s; replace the file" (List.length several) name path))
   in
-  (* The stanza of a Dune file that has (name NAME): byte offsets. *)
+  (* The stanza of a Dune file whose own field is (name NAME): byte offsets. *)
   let stanza path text name =
-    let n = String.length text in
-    let rec top i found =
-      if i >= n then List.rev found
-      else
-        match text.[i] with
-        | ';' ->
-            let stop = try String.index_from text i '\n' with Not_found -> n in
-            top stop found
-        | '(' ->
-            let rec close k depth =
-              if k >= n then n
-              else
-                match text.[k] with
-                | '"' ->
-                    let rec quoted q = if q >= n then n else if text.[q] = '\\' then quoted (q + 2) else if text.[q] = '"' then q + 1 else quoted (q + 1) in
-                    close (quoted (k + 1)) depth
-                | ';' -> close (try String.index_from text k '\n' with Not_found -> n) depth
-                | '(' -> close (k + 1) (depth + 1)
-                | ')' -> if depth = 1 then k + 1 else close (k + 1) (depth - 1)
-                | _ -> close (k + 1) depth
-            in
-            let stop = close i 0 in
-            top stop ((i, stop) :: found)
-        | _ -> top (i + 1) found
-    in
-    let named (start, stop) =
-      let words =
-        String.sub text start (stop - start)
-        |> String.map (fun c -> if c = '(' || c = ')' || c = '\n' || c = '\t' then ' ' else c)
-        |> String.split_on_char ' ' |> List.filter (( <> ) "")
-      in
-      let rec after = function "name" :: value :: _ -> Some value | _ :: rest -> after rest | [] -> None in
-      after words = Some name
-    in
-    match List.filter named (top 0 []) with
-    | [ at ] -> Ok at
-    | [] -> Error (Printf.sprintf "no stanza with (name %s) in %s" name path)
+    let all = dune_stanzas text in
+    match List.filter (fun (_, _, item) -> List.mem name (stanza_names item)) all with
+    | [ (start, stop, _) ] -> Ok (start, stop)
+    | [] ->
+        Error
+          (Printf.sprintf "no stanza with (name %s) in %s%s" name path
+             (match List.concat_map (fun (_, _, item) -> stanza_names item) all with
+              | [] -> ""
+              | names -> ". It has: " ^ String.concat ", " names))
     | _ -> Error (Printf.sprintf "several stanzas with (name %s) in %s; replace the file" name path)
   in
-  List.iter (fun (header, body) ->
+  let is_dune path = List.mem (Filename.basename path) [ "dune"; "dune-project"; "dune-workspace" ] in
+  List.iter (fun (header, lines) ->
+      let body = String.concat "\n" lines in
       let words = List.filter (( <> ) "") (String.split_on_char ' ' header) in
+      let at raw apply = match place raw with Error message -> problem "%s" message | Ok path -> apply path in
       match words with
-      | [ path ] -> set (expand path) body (if Sys.file_exists (expand path) then "replaced" else "created")
-      | [ path; "+" ] ->
-          let path = expand path in
-          let before = Option.value ~default:"" (current path) in
-          set path (before ^ (if before = "" || String.ends_with ~suffix:"\n" before then "" else "\n") ^ body) "added to"
-      | [ path; "@"; name ] -> (
-          let path = expand path in
-          match current path with
-          | None -> problem "%s does not exist, so %s cannot be replaced in it" path name
-          | Some text -> (
-              let at = if Filename.basename path = "dune" then stanza path text name else definition path text name in
-              match at with
-              | Error message -> problem "%s" message
-              | Ok (start, stop) ->
-                  (* In Reason the semicolon after an item is not part of it. *)
-                  let stop, body =
-                    if is_reason path && stop < String.length text && text.[stop] = ';' then
-                      (stop + 1, if String.ends_with ~suffix:";" (trim body) then body else trim body ^ ";")
-                    else (stop, body)
-                  in
-                  set path (String.sub text 0 start ^ body ^ String.sub text stop (String.length text - stop))
-                    (name ^ " replaced")))
-      | [ path; "~" ] -> (
-          let path = expand path in
-          let separator = "\n==>\n" in
-          match (current path, find_sub separator ("\n" ^ body ^ "\n")) with
-          | None, _ -> problem "%s does not exist" path
-          | _, None -> problem "%s ~: put a line ==> between the text to find and its replacement" path
-          | Some text, Some at ->
-              let whole = "\n" ^ body ^ "\n" in
-              let old = String.sub whole 1 (max 0 (at - 1)) in
-              let fresh = String.sub whole (at + String.length separator) (String.length whole - at - String.length separator - 1) in
-              (match find_sub old text with
-               | _ when old = "" -> problem "%s ~: no text to find before the line ==>" path
-               | None -> problem "%s: the text to find is not in it" path
-               | Some first when find_from text (first + 1) old <> None -> problem "%s: the text to find is in it more than once" path
-               | Some first ->
-                   set path
-                     (String.sub text 0 first ^ fresh
-                     ^ String.sub text (first + String.length old) (String.length text - first - String.length old))
-                     "text replaced"))
+      | [ raw ] -> at raw (fun path -> set path body (if exists path || Hashtbl.mem planned path then "replaced" else "created"))
+      | [ raw; "+" ] ->
+          at raw (fun path ->
+              match current path with
+              | None -> set path body "created"
+              | Some before -> set path (before ^ (if before = "" || String.ends_with ~suffix:"\n" before then "" else "\n") ^ body) "added to")
+      | [ raw; "@"; name ] ->
+          at raw (fun path ->
+              match current path with
+              | None -> problem "%s does not exist, so %s cannot be replaced in it" path name
+              | Some text -> (
+                  match if is_dune path then stanza path text name else definition path text name with
+                  | Error message -> problem "%s" message
+                  | Ok (start, stop) ->
+                      (* In Reason the semicolon after an item is not part of it. *)
+                      let stop, body =
+                        let rec blank k = if k < String.length text && (text.[k] = ' ' || text.[k] = '\t' || text.[k] = '\n') then blank (k + 1) else k in
+                        let semicolon = blank stop in
+                        if is_reason path && semicolon < String.length text && text.[semicolon] = ';' then
+                          (semicolon + 1, if trim body = "" || String.ends_with ~suffix:";" (trim body) then trim body else trim body ^ ";")
+                        else (stop, body)
+                      in
+                      set path (String.sub text 0 start ^ body ^ String.sub text stop (String.length text - stop)) (name ^ " replaced")))
+      | [ raw; "~" ] ->
+          at raw (fun path ->
+              let rec split before = function
+                | "==>" :: after -> Some (String.concat "\n" (List.rev before), String.concat "\n" after)
+                | line :: rest -> split (line :: before) rest
+                | [] -> None
+              in
+              match (current path, split [] lines) with
+              | None, _ -> problem "%s does not exist" path
+              | _, None -> problem "%s ~: put a line ==> between the text to find and its replacement" path
+              | _, Some ("", _) -> problem "%s ~: no text to find before the line ==>" path
+              | Some text, Some (old, fresh) -> (
+                  match find_sub old text with
+                  | None -> problem "%s: the text to find is not in it" path
+                  | Some first when find_from text (first + 1) old <> None -> problem "%s: the text to find is in it more than once" path
+                  | Some first ->
+                      let stop = first + String.length old in
+                      (* Whole lines that are replaced by nothing go with their line break. *)
+                      let stop =
+                        if fresh = "" && (first = 0 || text.[first - 1] = '\n') && stop < String.length text && text.[stop] = '\n' then stop + 1
+                        else stop
+                      in
+                      set path (String.sub text 0 first ^ fresh ^ String.sub text stop (String.length text - stop)) "text replaced"))
       | _ -> problem "== %s: expected PATH, PATH @ NAME, PATH + or PATH ~" header)
     sections;
+  let changed = List.rev !order in
+  (* What would make a write fail part of the way. *)
+  List.iter (fun path ->
+      if Sys.file_exists path && Sys.is_directory path then problem "%s is a directory" path;
+      let rec above dir =
+        if dir <> "." then (
+          if Hashtbl.mem planned dir then problem "%s: this call also writes %s as a file" path dir
+          else if Sys.file_exists dir && not (Sys.is_directory dir) then problem "%s: %s is a file, not a directory" path dir;
+          above (Filename.dirname dir))
+      in
+      above (Filename.dirname path))
+    changed;
+  let nothing () =
+    prerr_endline "ocai: nothing was written";
+    exit 1
+  in
   if !problems <> [] then (
     List.iter (fun message -> prerr_endline ("ocai: " ^ message)) (List.rev !problems);
-    prerr_endline "ocai: nothing was written";
-    exit 1);
-  let changed = List.rev !order in
-  List.iter (fun path ->
-      let rec make dir =
-        if dir <> "." && dir <> "/" && not (Sys.file_exists dir) then (
-          make (Filename.dirname dir);
-          Unix.mkdir dir 0o755)
-      in
-      make (Filename.dirname path);
-      Out_channel.with_open_bin path (fun out -> output_string out (Hashtbl.find planned path)))
-    changed;
+    nothing ());
+  (* Write, and put everything back if a write fails. *)
+  let before = List.map (fun path -> (path, if exists path then Some (read path) else None)) changed in
+  let made = ref [] and written = ref [] in
+  let write path text = Out_channel.with_open_bin path (fun out -> output_string out text) in
+  let rec make dir =
+    if dir <> "." && not (Sys.file_exists dir) then (
+      make (Filename.dirname dir);
+      Unix.mkdir dir 0o755;
+      made := dir :: !made)
+  in
+  (try
+     List.iter (fun path ->
+         make (Filename.dirname path);
+         written := path :: !written;
+         write path (Hashtbl.find planned path))
+       changed
+   with (Sys_error _ | Unix.Unix_error _) as error ->
+     List.iter (fun path ->
+         try match List.assoc path before with Some text -> write path text | None -> Sys.remove path
+         with Sys_error _ -> ())
+       !written;
+     List.iter (fun dir -> try Unix.rmdir dir with Unix.Unix_error _ -> ()) !made;
+     prerr_endline
+       ("ocai: "
+       ^ match error with Sys_error message -> message | Unix.Unix_error (code, _, at) -> at ^ ": " ^ Unix.error_message code | _ -> "");
+     nothing ());
   List.iter print_endline (List.rev !notes);
   (* Layout is the formatter's work, so that it need not be written. *)
   let run command arguments =
     let log = Filename.temp_file "ocai" ".log" in
     let code = Sys.command (Filename.quote_command command ~stdout:log ~stderr:log arguments) in
-    let output = In_channel.with_open_bin log In_channel.input_all in
+    let output = read log in
     (try Sys.remove log with Sys_error _ -> ());
     (code, output)
   in
@@ -1574,22 +1707,27 @@ let put ~format ~build () =
   if format then (
     let reason = List.filter is_reason changed in
     let ocaml = List.filter (fun p -> (is_interface p || is_implementation p) && not (is_reason p)) changed in
-    let formatter name command arguments files =
+    let formatter command arguments files =
       if files <> [] then
         match run command (arguments @ files) with
-        | 0, _ -> Printf.printf "formatted with %s: %d\n" name (List.length files)
-        | 127, _ -> ()
-        | _, output -> Printf.printf "%s could not format:\n%s\n" name (first_lines 6 output)
+        | 0, _ -> Printf.printf "formatted with %s: %d\n" command (List.length files)
+        | 127, _ -> Printf.printf "%s is not on PATH: %d not formatted\n" command (List.length files)
+        | _, output -> Printf.printf "%s could not format:\n%s\n" command (first_lines 6 output)
     in
-    formatter "refmt" "refmt" [ "--in-place" ] reason;
-    if Sys.file_exists ".ocamlformat" then formatter "ocamlformat" "ocamlformat" [ "--inplace" ] ocaml);
-  if build then (
-    let dirs = List.sort_uniq compare (List.map Filename.dirname changed) in
-    match run "dune" ("build" :: dirs) with
-    | 0, _ -> Printf.printf "built: %s\n" (String.concat " " dirs)
-    | _, output ->
-        Printf.printf "dune build %s failed:\n%s\n" (String.concat " " dirs) (first_lines 30 output);
-        exit 1)
+    formatter "refmt" [ "--in-place" ] reason;
+    if Sys.file_exists ".ocamlformat" then formatter "ocamlformat" [ "--inplace" ] ocaml);
+  if build then
+    (* Only what Dune builds: a note or a recorded output needs no build. *)
+    let dirs =
+      List.filter (fun p -> is_interface p || is_implementation p || is_dune p) changed
+      |> List.map Filename.dirname |> List.sort_uniq compare
+    in
+    if dirs <> [] then
+      match run "dune" ("build" :: dirs) with
+      | 0, _ -> Printf.printf "built: %s\n" (String.concat " " dirs)
+      | _, output ->
+          Printf.printf "dune build %s failed:\n%s\n" (String.concat " " dirs) (first_lines 30 output);
+          exit 1
 
 (* What the preprocessors made of a source file, and so what a deriver
    generated for a type. Dune keeps the tree it compiled beside each library's

@@ -1,0 +1,37 @@
+3.953	0.125	bash ./ocai help; ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware/src; ocamlfind query dream; ls -R package
+10.369	0.015	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+10.37	0.015	read packages/universal-reason-react/auth/native/Auth.ml
+10.37	0.015	read packages/universal-reason-react/auth/js/Auth.re
+10.37	0.191	bash ./ocai show Dream "$(ocamlfind query dream)" | grep -E 'session|secret|origin_referrer|router|scope|any |redirect|json |respond '; find $(ocamlfind query dream)
+14.114	0.162	bash D=$(ocamlfind query dream); ./ocai source origin_referrer_check,invalidate_session,session_field,memory_sessions $D/server; rg -n 'failwith|session_field|invali
+17.06	0.001	read $SWITCH/lib/dream/server/session.ml
+23.815	0.079	bash ./ocai source router,scope $(ocamlfind query dream)/server | head -85; rg 'deriving json|json.allow' demos/ecommerce/shared/js/Model.re | head; ls $(ocamlfind q
+30.141	0.078	bash ./ocai source scope $(ocamlfind query dream)/server; rg -n 'allow_extra|allowExtra|extra_fields' $(ocamlfind query melange-json)/ppx $(ocamlfind query melange-j
+43.683	0.009	edit packages/universal-reason-react/auth/js/dune
+43.684	0.008	edit packages/universal-reason-react/auth/native/dune
+43.684	0.009	edit packages/universal-reason-react/auth/js/Auth.re
+43.685	0.009	edit packages/universal-reason-react/auth/native/Auth.ml
+43.685	0.009	edit packages/universal-reason-react/auth/native/Auth.mli
+43.685	0.009	edit packages/universal-reason-react/auth/js/Auth.rei
+43.685	0.009	edit packages/universal-reason-react/auth/dune
+46.721	0.066	bash ./ocai source apply $(ocamlfind query dream)/server; dune build packages/universal-reason-react/auth/{js,native} >auth-build.log 2>&1 &
+62.864	0.005	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+62.864	0.005	edit packages/reason-realtime/dream-middleware/src/server_builder.mli
+62.864	0.004	read auth-build.log
+66.589	0.223	bash ./ocai expand packages/universal-reason-react/auth/js/Auth.re | head -115; ./ocai expand packages/universal-reason-react/auth/native/Auth.ml | head -100; ls _bu
+70.043	0.285	bash for f in js/Auth.re native/Auth.ml; do for ty in user auth_state; do ./ocai expand packages/universal-reason-react/auth/$f $ty; done; done; ls -a _build/default
+73.512	0.001	read auth-build.log
+78.008	0.001	write packages/universal-reason-react/auth/dream/dune
+98.457	0.001	write packages/universal-reason-react/auth/dream/AuthSession.rei
+102.753	0.132	bash rg '~\\w+ as \\w+' packages -g '*.re' | head; rm auth-build.log; ./ocai source getter $(ocamlfind query dream)/server | head -20; ./ocai brief packages/universal-
+122.477	0.004	write packages/universal-reason-react/auth/dream/AuthSession.re
+125.491	0.624	bash dune build packages/universal-reason-react/auth/{dream,js,native} @packages/universal-reason-react/auth/test/runtest @packages/reason-realtime/dream-middleware/
+129.841	0.171	bash ls -la _build/default/packages/universal-reason-react/auth/dream; find _build/default/packages/universal-reason-react/auth/js -name '*.cm*'; git status --short;
+136.041	0.002	read packages/reason-realtime/dream-middleware/test/dune
+139.914	1.411	bash ./ocai show Dream $(ocamlfind query dream) | grep -A13 -E '^val (test |request |body |request$|test$)'; ./ocai brief packages/universal-reason-react/auth/test |
+148.422	0.172	bash ./ocai show Alcotest $(ocamlfind query alcotest) | head -15; ./ocai show Lwt_main $(ocamlfind query lwt.unix) | head -8; ./ocai show Dream $(ocamlfind query dre
+157.566	0.003	edit packages/universal-reason-react/auth/test/dune
+175.007	0.001	write packages/universal-reason-react/auth/test/session_test.re
+177.284	0.957	bash dune build @packages/universal-reason-react/auth/test/runtest
+182.965	0.041	bash rg -n 'invalidate|session :=|put ' $(ocamlfind query dream)/sql/session.ml; git diff --check; git diff --stat; git status --short; rg -n 'let of_string' $(ocaml
+187.954	0.114	bash rg -n 'let string_of_json|let string =' $(ocamlfind query melange-json-native) -g '*.ml' | head -10; ./ocai source under $(ocamlfind query dream)/server | head 
