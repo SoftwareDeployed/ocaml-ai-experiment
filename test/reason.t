@@ -166,3 +166,28 @@ with a definition that is taken out.
   let x = 999;
   let y = 5;
   ~
+
+Written without layout, a `switch` in Reason easily begins with `{|`, which
+is the start of a string. `put` says so when the formatter fails on it.
+
+  $ ../bin/ocai.exe put --no-build <<'END'
+  > == web/Trap.re
+  > let f = x => switch (x) {|None => 0|Some(n) => n};
+  > END
+  web/Trap.re: created
+  refmt could not format:
+  File "web/Trap.re", line 1, characters 24-26:
+  Error: String literal not terminated
+  In Reason {| begins a string: write { | with a space.
+  $ ../bin/ocai.exe put --no-build <<'END'
+  > == web/Trap.re
+  > let f = x => switch (x) { |None => 0|Some(n) => n};
+  > END
+  web/Trap.re: replaced
+  formatted with refmt: 1
+  $ cat web/Trap.re
+  let f = x =>
+    switch (x) {
+    | None => 0
+    | Some(n) => n
+    };

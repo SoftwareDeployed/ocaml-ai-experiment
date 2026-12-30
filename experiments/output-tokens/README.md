@@ -273,6 +273,7 @@ The gates and the tests, for each arm:
 - **The section made the tests check more.** With it every attempt checks both guards. Without it three of six check the 401 and none the 403. Its test code is still smaller, 480 tokens against 588.
 - **It also left the sources formatted**, which the current tooling does not: three unformatted sources in every `ocai` attempt.
 - **With the interfaces in the tree the test is at risk.** The section said "at most one test", and two attempts took that as none. It now says "one test, no more and no fewer", from the next run on.
+- **Writing without layout has a trap in Reason.** A `switch` written on one line easily begins with `{|`, which is the start of a string. The formatter then fails and the agent needs a turn to see why: in two of the six `less` attempts and four of the six `less_given` attempts, and in none of the control. The section now says to keep the space, from the next run on.
 - **The recorded output of the ten printing tests was read against the task, line by line.** None records a wrong behaviour. Two have a line that needs the source to be understood: a request that still carries the cookie of before the sign-in and is anonymous, as the task requires. One, in block 4 of `less_given`, records only sign-in, session and sign-out, with no guard and no refusal.
 - **The given text was checked twice.** The grade files of this run carry the harness's first check, which read a signature that the formatter had wrapped anew as changed and says "no" in ten attempts. [`results.sh`](results.sh) compares without white space, and a separate comparison of the eleven comments of the interface, word for word and in order, found no difference in any of the 18 attempts.
 
@@ -318,7 +319,9 @@ What a session still spends after the first two steps is mostly packaging. [`./o
 
 Both arms have the section as corrected after the first run: it asks for exactly one test.
 
-The plan, written before the run: eight blocks of the two arms, from the commit that freezes `put`, with the order alternating, reported whatever the outcome. At the spread of the first run eight blocks can show a difference of about 600 tokens. One attempt of the `put_given` arm is run first and not counted, to see that the rule can be followed at all.
+The plan, written before the run: eight blocks of the two arms, from the commit that freezes `put`, with the order alternating, reported whatever the outcome. At the spread of the first run eight blocks can show a difference of about 600 tokens.
+
+One attempt of the `put_given` arm was run first and is not counted, to see that the rule can be followed at all. It could: three `./ocai put` calls and no `write` or `edit`, 14 tool calls and 4,037 tokens, every suite passing. One of the three calls failed on the Reason trap above, after which the section got its warning, `put` names the trap when the formatter fails on it, and the example in the section shows the form with text to find, which the agent had used for most of its changes.
 
 - **The measure** is the output tokens the API reports: `less_given` minus `put_given` within a block, as a mean with its 95% interval.
 - **What `put` is for**, counted in each arm: calls to `write`, `edit` and `./ocai put`; the tokens spent on paths, on argument names and JSON structure, and on text to find; and how many `put` calls failed, since a call that has to be sent again costs more than it saves.

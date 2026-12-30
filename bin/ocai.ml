@@ -791,15 +791,16 @@ let writing_less ~put () =
          reason the code cannot show. Keep the documentation comments of an \
          interface the task gives, word for word."
         (if reason then " (in Reason `fun | A => … | B => …`)" else "") ]
-    @ (match formatters with
+    @ (let trap = if reason then " In Reason keep the space in `{ |`, since `{|` begins a string." else "" in
+       match formatters with
        | [] -> []
        | _ when put ->
            [ "**No layout.** Write each source file with as few line breaks and as little \
-              indentation as the syntax allows. `./ocai put` formats what it writes." ]
+              indentation as the syntax allows. `./ocai put` formats what it writes." ^ trap ]
        | _ ->
            [ "**No layout.** Write each source file with as few line breaks and as little \
               indentation as the syntax allows. Format once at the end: "
-             ^ String.concat ", " formatters ^ "." ])
+             ^ String.concat ", " formatters ^ "." ^ trap ])
     @ (if put then
          let dir = if String.length longest < 16 then "some/long/directory" else longest in
          [ String.concat "\n"
@@ -819,6 +820,10 @@ let writing_less ~put () =
                "   the new text of the stanza with (name name)";
                "   == $a/old_file.ml +";
                "   text to add at the end";
+               "   == $a/old_file.ml ~";
+               "   text to find";
+               "   ==>";
+               "   its replacement";
                "   EOF";
                "   ```";
                "";
@@ -1712,7 +1717,10 @@ let put ~format ~build () =
         match run command (arguments @ files) with
         | 0, _ -> Printf.printf "formatted with %s: %d\n" command (List.length files)
         | 127, _ -> Printf.printf "%s is not on PATH: %d not formatted\n" command (List.length files)
-        | _, output -> Printf.printf "%s could not format:\n%s\n" command (first_lines 6 output)
+        | _, output ->
+            Printf.printf "%s could not format:\n%s\n" command (first_lines 6 output);
+            if command = "refmt" && List.exists (fun path -> find_sub "{|" (Hashtbl.find planned path) <> None) files then
+              print_endline "In Reason {| begins a string: write { | with a space."
     in
     formatter "refmt" [ "--in-place" ] reason;
     if Sys.file_exists ".ocamlformat" then formatter "ocamlformat" [ "--inplace" ] ocaml);

@@ -29,9 +29,11 @@ the command, and for Reason sources the Reason forms.
   $ echo 'let previous = n => n - 1;' > Step.re
   $ ../../bin/ocai.exe sync
   $ grep -o 'Format once at the end: .*' AGENTS.md
-  Format once at the end: `refmt --in-place FILES` for Reason, `ocamlformat --inplace FILES` for OCaml.
+  Format once at the end: `refmt --in-place FILES` for Reason, `ocamlformat --inplace FILES` for OCaml. In Reason keep the space in `{ |`, since `{|` begins a string.
   $ grep -c 'in Reason `fun | A => … | B => …`' AGENTS.md
   1
+  $ grep -o 'In Reason keep the space.*' AGENTS.md
+  In Reason keep the space in `{ |`, since `{|` begins a string.
 
 A long directory of the project is the example of a path worth naming once.
 
@@ -73,6 +75,10 @@ step goes through `./ocai put`, which also formats and builds.
      the new text of the stanza with (name name)
      == $a/old_file.ml +
      text to add at the end
+     == $a/old_file.ml ~
+     text to find
+     ==>
+     its replacement
      EOF
      ```
   ~
