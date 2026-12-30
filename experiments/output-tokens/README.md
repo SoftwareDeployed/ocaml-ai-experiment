@@ -1,8 +1,8 @@
 # Output tokens: where they go, and a plan to write less
 
-The [four Resync runs](../resync-sessions/README.md) showed that looking things up faster is worth a few percent. A session's time is mostly the tokens the model writes: a median 32 s per 1,000 output tokens across the 32 measured sessions (27.5 to 40.8). This document counts where those tokens go, tests what OCaml's own features can remove, sets out a plan, and reports what three measured runs made of it.
+The [four Resync runs](../resync-sessions/README.md) showed that looking things up faster is worth a few percent. A session's time is mostly the tokens the model writes: a median 32 s per 1,000 output tokens across the 32 measured sessions (27.5 to 40.8). This document counts where those tokens go, tests what OCaml's own features can remove, sets out a plan, and reports what five measured runs made of it.
 
-**Three measured runs put numbers on the levers.** All are on the Resync task with its hidden suites, every attempt passes, and each difference is taken within the blocks of one run:
+**Five measured runs put numbers on the levers.** Four are on the Resync task with its hidden suites and one is on a second task. Every attempt passes, and each difference is taken within the blocks of one run:
 
 | Change | Run | Output tokens | Time |
 | --- | --- | --- | --- |
@@ -11,10 +11,17 @@ The [four Resync runs](../resync-sessions/README.md) showed that looking things 
 | Both, against the current tooling | first | 30% fewer (957 to 2,611 tokens) | 26% less (14 to 76 s) |
 | One call for all the changes of a step, `./ocai put`, on top of both | second, eight blocks | 8% fewer (−25 to 766 tokens: not established) | 17% less (−0.3 to 51 s: not established) |
 | Both, with a second model, `anthropic/claude-sonnet-5-6` | third, four blocks | 20% fewer (87 to 7,305 tokens) | 41% less (61 to 94 s), most of it in one call of the control that builds a demo |
+| The new module in OCaml syntax instead of Reason, with both | fourth, six blocks | no difference seen (412 more to 424 fewer); the module itself is 7% smaller as sent (2 to 78 tokens) | no difference seen |
+| The section on a second task: one OCaml file, graded by 48 reports | fifth, eight blocks | 15% fewer (70 to 156 tokens) | 23% less (1.1 to 7.8 s) |
 
-The section is worth less than a pilot had suggested. The pilot was compared with sessions of the day before, and the control arm of the first run wrote 8% fewer tokens than the same arm had then with the same request. A check then found the same drop with the tooling of that day unchanged. So only arms of one run can be compared. What the section did do, in the arm that had nothing else, is make every agent test both guards of the task and leave all but one of its sources formatted.
+On the Resync task the section is worth less than a pilot had suggested. The pilot was compared with sessions of the day before, and the control arm of the first run wrote 8% fewer tokens than the same arm had then with the same request. A check then found the same drop with the tooling of that day unchanged. So only arms of one run can be compared. What the section did do, in the arm that had nothing else, is make every agent test both guards of the task and leave all but one of its sources formatted.
 
-**What the language itself gives.** The question this started from was whether OCaml's symbolic operators and its application without parentheses make code cheaper to write. Counted in tokens they do not, as such: an operator costs what a word costs, and Reason turned into OCaml by the tools is 5% longer. Idiom pays, and so does leaving the layout to the formatter. With rules for both, the implementation code of the first run fell by 128 tokens, 14%, which is established (88 to 168), and the escaping of file text from 406 tokens to 250. That is about 2% and 3% of a session.
+**What the language itself gives.** The question this started from was whether OCaml's symbolic operators and its application without parentheses make code cheaper to write.
+
+- **A symbol costs what a word costs.** `>>=` is one token and so is `request`. An operator of one's own pays only if the tokenizer already knows it, and in the modules the agents wrote no name is repeated often enough to earn a shorthand.
+- **The syntax pays a little.** Asked for the same module in OCaml instead of Reason, the agents sent 40 tokens fewer of 564 (2 to 78), with a median 21.5 opening parentheses where a Reason module has 72. A session did not get shorter by it: the module is an eighth of what a session sends.
+- **Idiom pays as far as the agent follows it.** Rules for dense code made the Resync module 24 tokens smaller on disk (6 to 41), 3%, and the agents kept `Dream.` on every name. On the second task, where the program is nearly all of the output, they opened the module they called, and the programs came out 82 tokens smaller (49 to 116), 12.5%.
+- **Layout pays most, where a formatter puts it back.** With the section the Resync module as the agents sent it fell from 709 tokens to 567, 134 fewer (114 to 154). All but 24 of that is line breaks, indentation and punctuation that the formatter now writes instead.
 
 **Most of the tokens are not code.** Code is a third of what an agent writes. Another 31% is packaging: paths, JSON escaping, argument names, text to find. A tenth is not accounted for, and what is known of it points to the framing of calls. Documentation that the request already contained is another 11%. So OCaml's syntax is one lever among several, and the plan below uses them all.
 
@@ -59,7 +66,7 @@ Three measurements correct the first intuitions about brevity.
 
 So single-letter names save nothing, and an operator pays only if the tokenizer already knows it. What costs is the number of words in a name and the number of nodes in the expression.
 
-**Syntax alone does not pay; idiom does.** The 64 Reason implementation and test files the agents wrote, converted to OCaml by `refmt` and laid out by `ocamlformat`, take 5% more tokens, not fewer: `f (g x) (h y)` is 9 tokens and `f(g(x), h(y))` is 7. Written with OCaml's idioms the same module is 17% smaller than dense Reason and 30% smaller than the reference. An [earlier trial](../tooling.md#invoice-reconciliation-a-library-pays-only-when-the-agent-need-not-look-it-up) found the same from the other side: the same agent wrote 24% more tokens in Reason syntax than in OCaml.
+**Syntax pays when it is written, not when it is translated.** The 64 Reason implementation and test files the agents wrote, converted to OCaml by `refmt` and laid out by `ocamlformat`, take 5% more tokens, not fewer: `f (g x) (h y)` is 9 tokens and `f(g(x), h(y))` is 7. What an agent writes in OCaml itself is another matter, and the [fourth run](#fourth-measured-run-the-syntax-itself) measured it: the same module is 7% smaller as sent in OCaml than in Reason. Written with OCaml's idioms the same module is 17% smaller than dense Reason and 30% smaller than the reference. An [earlier trial](../tooling.md#invoice-reconciliation-a-library-pays-only-when-the-agent-need-not-look-it-up) found the same from the other side: the same agent wrote 24% more tokens in Reason syntax than in OCaml.
 
 **Layout costs twice.** A line break and its indentation are tokens, and inside a JSON tool argument each break is `\n` and each quote `\"`. The sources of a session cost 3,272 tokens as sent and 2,687 written without line breaks, 585 fewer or 9% of the session. OCaml and Reason do not care about layout, and `ocamlformat` and `refmt` put it back.
 
@@ -144,10 +151,10 @@ Every step has the same gates:
 | 0 | Count tokens in the repository | prerequisite | done |
 | 1 | The brief, generated by `./ocai sync --less` | −1,200 to −1,900 | −441, 7.5% (−22 to 904) |
 | 2 | Nothing given is retyped | −1,000 to −1,300 | −1,343, 25% (632 to 2,054) |
-| 3 | Dense OCaml: rules, a small prelude, a token lint | −100 to −300 | the rules are in step 1; the rest is open |
+| 3 | Dense OCaml: rules, a small prelude, a token lint | −100 to −300 | the rules: −128 of the implementation code as sent (88 to 168), −24 of the module on disk (6 to 41); OCaml syntax for the module: −40 as sent (2 to 78), and nothing seen on a session; a prelude and a lint are not built |
 | 4 | Printing tests and a test kit | not known | the recipe is in step 1; the kit is open |
 | 5 | Cheaper calls: `./ocai put` | −600 to −900 | −370, 8% (−25 to 766), and 17% of the time (−0.3 to 51 s) |
-| 6 | All together, a second task, a second model | 3,300 or less | steps 1 and 2 together: 4,083 a session, 30% below the control; a second model: 20% below its control; a second task is open |
+| 6 | All together, a second task, a second model | 3,300 or less | steps 1 and 2 together: 4,083 a session, 30% below the control; a second model: 20% below its control; a second task: 15% below its control (70 to 156 tokens) |
 
 The estimates were made from the pilot, before anything was measured. Those of steps 1 and 5 lean on its comparison with the earlier day.
 
@@ -186,7 +193,7 @@ The four pilot sessions wrote a median 3,960 tokens. That setup is not tooling, 
 ### Step 3: dense OCaml
 
 1. **Rules**, added to the brief: `open` what you call; `>>=` and `function`; or-patterns with a local open; punning; `{ t with … }`; no lambda around a function; derivers before hand-written code; optional arguments with defaults; operators only from the one-token column; full words for names.
-2. **OCaml syntax for new server-only modules**, where the project allows it. In Resync that is a decision for its owner.
+2. **OCaml syntax for new server-only modules**, where the project allows it. In Resync that is a decision for its owner. The [fourth run](#fourth-measured-run-the-syntax-itself) measured it.
 3. **A small prelude**, opened for a directory by one line of Dune, `(env (_ (flags (:standard -open Kit))))`, which was tested. It holds only what mining shows to be frequent and what costs one token: candidates are `>>` for composition, `<$>` for mapping a promise, and `show` for printing tests. `./ocai bootstrap --kit` installs it.
 4. **Mining**: `./ocai tokens --mine DIR` lists the repeated shapes that cost the most tokens in a project, which is how [Token Sugar](https://arxiv.org/abs/2512.08266) chose its shorthands. Resync has 922 `None` branches, 1,200 uses of `Js.` and 618 of `React.`.
 5. **A token lint**: `./ocai lint --tokens` names a long form, its short form and the tokens between them. It advises and does not fail.
@@ -194,7 +201,7 @@ The four pilot sessions wrote a median 3,960 tokens. That setup is not tooling, 
 
 Measured on the tokens of implementation and test code, and on the number of failed builds: dense code must not cost more turns.
 
-**Where it stands.** The rules are in the section, and the first run measured them: implementation code 920 → 791 tokens, tests 589 → 480. The module the agents wrote, as they left it, is a median 675 tokens with the rules and 711 without, against 586 for the dense Reason prototype and 485 for the dense OCaml one. So the rules took less than a third of the way to the prototype. What is left is mostly not syntax: the agents kept `Dream.` on every name in spite of the first rule, and wrapped the cross-site refusal in a JSON answer that the prototype leaves to the library. A prelude, mining and a token lint are **not built**: they would work on a row that is a fifth of what is left, and on the tenth of it that separates the agents from the prototype. The 16 modules of the second run show what a prelude would have to work with. No qualified name occurs more than three times in any of them, so no shorthand, symbol or word, would earn its definition. The one shape that repeats is the `Dream.` prefix, 17 to 21 times in a module, and no agent opened `Dream`, though the first rule asks for it and the prototype does. Opening it would save a median 16 tokens of 673. Writing without layout did cost turns, through the [Reason trap](#first-measured-run-the-brief-and-the-interfaces-in-the-tree), which the section now names. `put` formats what it writes, so there is no `./ocai fmt`.
+**Where it stands.** The rules are in the section, and the first run measured them: implementation code 920 → 791 tokens, tests 589 → 480. The module the agents wrote, as they left it, is a median 675 tokens with the rules and 711 without, against 586 for the dense Reason prototype and 485 for the dense OCaml one. So the rules took less than a third of the way to the prototype. What is left is mostly not syntax: the agents kept `Dream.` on every name in spite of the first rule, and wrapped the cross-site refusal in a JSON answer that the prototype leaves to the library. A prelude, mining and a token lint are **not built**: they would work on a row that is a fifth of what is left, and on the tenth of it that separates the agents from the prototype. The 16 modules of the second run show what a prelude would have to work with. No qualified name occurs more than three times in any of them, so no shorthand, symbol or word, would earn its definition. The one shape that repeats is the `Dream.` prefix, 17 to 21 times in a module, and no agent opened `Dream`, though the first rule asks for it and the prototype does. Opening it would save a median 16 tokens of 673. Writing without layout did cost turns, through the [Reason trap](#first-measured-run-the-brief-and-the-interfaces-in-the-tree), which the section now names. `put` formats what it writes, so there is no `./ocai fmt`. The syntax itself was measured in the fourth run: in OCaml the module is 40 tokens smaller as sent (2 to 78), and a session is no shorter.
 
 ### Step 4: printing tests
 
@@ -218,7 +225,7 @@ The pilot showed the form works and the coverage does not look after itself. So 
 
 Six pairs or more with everything, against the current CLI. The run that starts with the interfaces in the tree is reported apart from the one that does not, since that part is how a task is handed over and not tooling. Then a second task in another project, since everything here was designed from traces of one task. Then a second model family, with its own dictionary.
 
-**Where it stands.** The section and the interfaces together were measured against the current CLI in the first run: 30% fewer tokens and 26% less time. `put` was measured on top of them in the second. A second model wrote 20% fewer tokens with the two in the [third run](#third-measured-run-another-model). A second task is **open**: it needs a task with hidden suites of its own in another project, and everything measured here is the one Resync task.
+**Where it stands.** The section and the interfaces together were measured against the current CLI in the first run: 30% fewer tokens and 26% less time. `put` was measured on top of them in the second. A second model wrote 20% fewer tokens with the two in the [third run](#third-measured-run-another-model). On a second task, the invoice task of this repository, the section saved 15% of the output tokens and 23% of the time in the [fifth run](#fifth-measured-run-a-second-task). That task is small, one file of 90 lines, and a second large task in another project is still to do.
 
 ## First measured run: the brief, and the interfaces in the tree
 
@@ -310,7 +317,7 @@ Where the tokens went, as the median of each arm:
 | Not accounted | 467 | 432 | 441 |
 | All output tokens, median | 5,775 | 5,424 | 4,057 |
 
-- **The section saves in the code and its escaping**: implementation 920 → 791, tests 589 → 480, signatures 379 → 299, escaping 406 → 250. For the implementation code that is established: 128 tokens fewer within blocks, with an interval from 88 to 168. It moved reading from six `read` calls into the shell, where commands grew from 539 to 633 tokens.
+- **The section saves in the code and its escaping**: implementation 920 → 791, tests 589 → 480, signatures 379 → 299, escaping 406 → 250. For the implementation code that is established: 128 tokens fewer within blocks, with an interval from 88 to 168. Most of it is layout. The module the task asks for is 134 tokens smaller as the agents sent it (114 to 154) and 24 smaller on disk (6 to 41). It moved reading from six `read` calls into the shell, where commands grew from 539 to 633 tokens.
 - **It did not touch the packaging**: paths, argument names and text to find are together a median 1,286 tokens without it and 1,306 with it.
 - **What is left with both** is 4,057 tokens, of which those three rows are a median 1,278 and shell commands 565. That is what the second run is about.
 
@@ -504,6 +511,37 @@ The plan, written before the run: six blocks of the two arms, the order alternat
 - **With it**: the tokens of the finished module, the output tokens the API reports, the seconds, and the calls that end in an error, since a syntax the model writes less surely would cost there.
 - **The gates** of the earlier runs. One attempt of the new arm is run first and not counted, to see that the request can be followed.
 
+### Result
+
+Six blocks, 12 attempts, one after another on one machine, all from commit `cde4a78`. Every attempt passes the hidden suites. The run is archived in [`run4`](run4). Checks of the tooling ran on the machine beside the last two blocks, at low priority.
+
+| Block | Order | Code sent, Reason | OCaml | Module as sent, Reason | OCaml | Module as left, Reason | OCaml | All output tokens, Reason | OCaml |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | Reason, OCaml | 769 | 726 | 568 | 526 | 688 | 617 | 4,516 | 4,639 |
+| 2 | OCaml, Reason | 777 | 758 | 562 | 549 | 672 | 654 | 4,784 | 4,716 |
+| 3 | Reason, OCaml | 786 | 732 | 579 | 486 | 701 | 576 | 4,758 | 4,111 |
+| 4 | OCaml, Reason | 753 | 782 | 548 | 557 | 673 | 662 | 4,325 | 4,911 |
+| 5 | Reason, OCaml | 807 | 757 | 596 | 532 | 704 | 621 | 4,845 | 4,757 |
+| 6 | OCaml, Reason | 748 | 696 | 528 | 489 | 662 | 553 | 4,394 | 4,452 |
+| Mean | | 773 | 742 | 564 | 523 | 683 | 614 | 4,604 | 4,598 |
+
+| Within blocks, Reason minus OCaml | Mean | 95% interval | Share of the Reason arm |
+| --- | ---: | --- | ---: |
+| Implementation code sent, the measure | 32 | −2 to 65 | 4.1% |
+| The module as the agent sent it | 40 | 2 to 78 | 7.2% |
+| The module as the attempt left it | 70 | 21 to 118 | 10.2% |
+| All output tokens | 6 | −412 to 424 | 0.1% |
+| Seconds | −0.6 | −18.3 to 17.1 | −0.4% |
+
+- **In OCaml syntax the module is a tenth smaller on disk, and for the agent the saving is smaller.** As the attempts left it, the module is 614 tokens against 683, 70 fewer (21 to 118). As the agents sent it, it is 523 against 564, 40 fewer (2 to 78). The measure set beforehand, all the implementation code sent, shows 32 fewer with an interval that reaches zero by a hair: not established.
+- **Why disk and agent differ.** The agents send code without layout, and the formatter adds to both. For Reason it adds more than layout: `refmt` puts in semicolons and trailing commas that the agents had left out, a median six of each in a module.
+- **Where the saving comes from.** A Reason module has a median 72 opening parentheses, 53.5 commas, 28 semicolons and 23 braces. An OCaml one has 21.5, 5, 4 and none. Application without parentheses and blocks without braces are what the syntax saves.
+- **It is how OCaml is written, not a translation.** The 16 Reason modules of the second run, put through `refmt` into OCaml and laid out by `ocamlformat`, take 2% more tokens than before, not fewer.
+- **A session does not get shorter by it.** The OCaml sessions wrote 6 tokens fewer, with an interval from 412 more to 424 fewer, and took as long. The module is an eighth of what a session sends.
+- **OCaml was written as surely as Reason.** Calls that ended in an error are a median 1 in a Reason attempt and 0.5 in an OCaml one.
+- **The gates.** The given interface is word for word in all 12 attempts, `AuthSession.rei` in one arm and `AuthSession.mli` in the other, and no changed source was left unformatted. The lint gate is not met in two OCaml attempts: every Reason attempt has 20 findings, and the OCaml ones have 20 four times, then 21 and 25. Both of those wrote a check of their own that the middleware is installed, which fails with `failwith`, so the lint finds that the given documentation of `routes` does not say it can raise. One of them also wrote out the signatures of the generated codecs without comments.
+- **The tests.** All 12 attempts wrote one test that checks the codecs, both guards, sign-out and the cross-site refusal. Three of the six OCaml attempts wrote that test in OCaml too, which nothing asked for, and those tests are no smaller: a mean 870 tokens against 839 in the Reason arm. The recorded output of the 12 tests was read against the task, line by line. None records a wrong behaviour. Three have a line that needs the source, a request that carries the cookie from before a sign-in and is anonymous, as the task requires.
+
 ## Fifth measured run: a second task
 
 Everything above is one task. The second is the [invoice task](../reconcile/README.md) of this repository: one OCaml file against two supplied modules, returned as text and graded by 48 hidden reports. It is another kind of work. There is no test to write and no call that changes a file, and the code is OCaml throughout. Nothing for writing less was designed from its sessions.
@@ -521,23 +559,55 @@ The plan, written before the run: eight blocks of the two arms, the order altern
 - **With it**: the tokens of the program each attempt returns, which were 632 to 667 in that run, the reasoning tokens and the seconds.
 - **The gates**: the answer is one program, the project is unchanged, the program builds and all 48 reports pass.
 
+### Result
+
+Eight blocks, 16 attempts, one after another on one machine, all from commit `854cf45`. Every attempt returns one program that builds and passes all 48 reports, and leaves the project unchanged. The run is archived in [`run5`](run5).
+
+**The harness failed on its own summary, not on a session.** Thirteen of the 16 sessions made no tool call, and the script that splits a session's time stopped on the empty list, after the events were saved and before the answer was read. All 16 sessions ran as planned. The thirteen were summarized and graded afterwards from their recorded events with the corrected script, `TRIAL_CHECK=finish` of [`invoice.sh`](invoice.sh), which grades a session that the frozen script had graded to the same lines. Every archived program was then graded once more from the archive alone with `./ocai benchmark grade`, and all 16 pass.
+
+| Block | Order | `ocai` tokens | `less` tokens | `ocai` program | `less` program | `ocai` s | `less` s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | ocai, less | 742 | 658 | 658 | 616 | 16.7 | 15.3 |
+| 2 | less, ocai | 751 | 616 | 661 | 567 | 16.5 | 14.4 |
+| 3 | ocai, less | 788 | 652 | 668 | 585 | 24.2 | 15.0 |
+| 4 | less, ocai | 761 | 633 | 657 | 600 | 24.0 | 14.5 |
+| 5 | ocai, less | 736 | 658 | 672 | 587 | 16.7 | 15.1 |
+| 6 | less, ocai | 724 | 693 | 653 | 617 | 17.3 | 15.9 |
+| 7 | ocai, less | 726 | 522 | 649 | 486 | 21.8 | 12.6 |
+| 8 | less, ocai | 692 | 584 | 647 | 549 | 15.7 | 14.6 |
+| Mean | | 740 | 627 | 658 | 576 | 19.1 | 14.7 |
+
+| Within blocks, `ocai` minus `less` | Mean | 95% interval | Share of `ocai` |
+| --- | ---: | --- | ---: |
+| All output tokens, the measure | 113 | 70 to 156 | 15.3% |
+| The program returned | 82 | 49 to 116 | 12.5% |
+| Reasoning tokens | 18 | 2 to 34 | 31.3% |
+| Seconds | 4.4 | 1.1 to 7.8 | 23.2% |
+
+- **On a second task the section saves 15% of the output tokens and 23% of the time, and both are established.** It wrote fewer tokens in all eight blocks.
+- **Here the output is the program.** Without the section the program is 658 of the 740 tokens a session writes, so the rule about dense code acts on nearly all of it. With the section the programs are 82 tokens smaller, 12.5%.
+- **What the agents did with the rule.** Every program with the section opens `Feed`, and none without it. `Feed` is a module of four declarations, all of them in the summary. `Dream`, the large library of the Resync task, was opened in none of the 64 modules of the other runs and the check. Qualified names fall from a median 32 to 24.5, pipelines rise from 0.5 to 2.5, and the program is 70 lines where it was 87.5. The names did not get shorter: a program has four to seven one-letter identifiers without the section and two or three with it.
+- **One program saved tokens by doing less.** Seven of the eight keep the design of the control, a table of the invoices of each customer and currency. The shortest, 486 tokens, scans every invoice for each payment. The 48 reports do not see the difference, and on a large export it would be slower. Without that block the programs are 71 tokens smaller.
+- **The section also saved lookups.** Three of the eight sessions without it made one call to look something up, and took 22 to 24 s where the other five took 16 to 17. No session with the section made a call, and they took 13 to 16 s.
+- **Layout is what is left to take.** The program is returned with its line breaks and indentation, which are 18% of its tokens without the section and 16% with it. The section does not ask to leave them out in a project that has no formatter to put them back.
+
 ## Risks
 
-- **Quality traded for tokens.** It happened three times. In the pilot the first brief made agents drop documentation and both briefs came with tests that check less, and in the first run "at most one test" became no test in two attempts. No suite noticed any of it. Hence the gates, and the reading of what the tests record.
+- **Quality traded for tokens.** It happened four times. In the pilot the first brief made agents drop documentation and both briefs came with tests that check less, in the first run "at most one test" became no test in two attempts, and in the fifth one program of eight dropped an index and scans instead. No suite noticed any of it. Hence the gates, the reading of what the tests record, and the reading of the programs.
 - **A promoted expectation records what the code does.** It is a test only when someone reads it and agrees.
 - **Dense is not cryptic.** The prototype has full words and is formatted. A prelude of more than a handful of operators would be a dialect, and the one dialect tried here [cost tokens](../tooling.md#invoice-reconciliation-a-library-pays-only-when-the-agent-need-not-look-it-up).
 - **Unfamiliar forms cause errors.** A model knows `>>=` and `function`. It does not know an operator invented here, and each failed build costs more than the operator saves. Even a familiar form can turn on the writer: `{|` in Reason cost a turn in half the attempts that wrote without layout, until the section warned of it.
 - **The dictionary is per model.** The counts here are for one vocabulary. The reported tokens of real sessions decide.
 - **A run cannot be compared with an earlier one.** The control arm wrote 8% fewer tokens than a day before and tested other things. A comparison across runs measures what else changed as much as the change.
-- **One task.** The budget, the prototype, the pilot and every run are the Resync sessions task.
+- **Two tasks, one of them small.** The budget, the prototype, the pilot and four runs are the Resync sessions task. The fifth run is a program of 90 lines in a project of seven files.
 
 ## Decisions for the owner
 
 1. **Interfaces as files.** When a task gives an interface, put it in the tree instead of in the request. It is the one change here with an established effect, a quarter of the tokens and of the time, and it is a change of how tasks are written, not of tooling.
-2. **The section in Resync.** `./ocai sync --less` is opt-in. It saved 7.5% of the tokens, which is not established. In the arm that had it alone every agent tested both guards and all but one source was left formatted. `./ocai sync --put` adds one call for the changes of a step: a further 8% of the tokens and 17% of the time, just short of established, and 44% fewer calls.
+2. **The section in Resync.** `./ocai sync --less` is opt-in. On the Resync task it saved 7.5% of the tokens, which is not established, and in the arm that had it alone every agent tested both guards and all but one source was left formatted. On the invoice task it saved 15% of the tokens and 23% of the time, both established. `./ocai sync --put` adds one call for the changes of a step: a further 8% of the tokens and 17% of the time, just short of established, and 44% fewer calls.
 3. **One test, and how thorough.** Asked for exactly one test with an observation for each behaviour, the agents wrote tests of 849 tokens that check everything counted here. Asked for at most one, they wrote 358 and sometimes none. The thorough test is a fifth of a session.
 4. **Documentation.** The lint requires a comment on every public value, and those comments are 71% of the interface tokens. Keep that rule, or exempt values whose type says it all?
-5. **Syntax in Resync.** May new server-only modules be written in OCaml syntax? The dense OCaml prototype is 17% smaller than the dense Reason one. No run has measured it.
+5. **Syntax in Resync.** May new server-only modules be written in OCaml syntax? Measured on one module, it is 7% smaller as an agent sends it and 10% smaller on disk, and a session is no shorter. Against that stand a second syntax in the package and, in two attempts of six, one lint finding more.
 6. **A test kit in Resync**, so that agents stop writing their own client for a handler.
 7. **Which model to optimize for.** The second model spends over two fifths of its tokens on reasoning and writes its files from the shell, so what packaging costs it and what `put` could save it are not what they are for the first. `put` has not been run with it.
 8. **The documentation of the feature in Resync.** With the `Cookie` store a cookie from before the sign-out is still signed in right after it, and how long it stays so was not tested. And a request from another site is refused with a 400 that is not `application/json`. The interface of the feature, in [Resync's pull request](https://github.com/SoftwareDeployed/resync/pull/43), says otherwise in both places.
@@ -545,7 +615,7 @@ The plan, written before the run: eight blocks of the two arms, the order altern
 ## Method
 
 - **Tokenizer.** Counts are by `./ocai tokens` with the `o200k_base` vocabulary, as a stand-in for the model's own. On the 32 sessions the API reported 1.12 times what this counts on the visible parts (1.09 to 1.16), which includes 3% of hidden reasoning. Shares are of the reported total. The budgets are counted on the archived sessions, in which the absolute paths of the machine are shortened.
-- **Measured runs.** Blocks of one attempt per arm, one attempt at a time on one machine, the order of the arms rotating from block to block. Every attempt is a clean session in a fresh copy of the project. A step is the difference of two arms within a block, as a mean over the blocks with the 95% interval of Student's t. The plan of a run is committed before the run, in this document. The first and the second run are made from the commit that holds their plan. The third run and the check were planned later and are made from commits frozen before: the third run from that of the second, the check from those of the fourth Resync run and of the first run. An attempt works in its copy of the project, which lies in the directory that also holds the frozen inputs, and only the request keeps it there. So the recorded commands of every attempt were searched for paths outside the project. They show no read of the inputs, the suites or another attempt. Several write temporary files under `/tmp`, one of them in the directory above its run. Where a figure adds rows of a budget, it is the median of the sums. What a test checks is read from its source and its recorded output by the rules in [`results.sh`](results.sh): a 401 for a refused sign-in is not counted as a guard.
-- **Scripts.** The budget is `./ocai tokens --session`. The comparison of Reason with OCaml syntax, the feature table and the harness of the eight pilot sessions were ad hoc scripts outside the repository, which keeps its tooling in OCaml. The pilot's two conditions are now the arms `less` and `less_given` of [`trial.sh`](../resync-sessions/trial.sh).
+- **Measured runs.** Blocks of one attempt per arm, one attempt at a time on one machine, the order of the arms rotating from block to block. Every attempt is a clean session in a fresh copy of the project. A step is the difference of two arms within a block, as a mean over the blocks with the 95% interval of Student's t. The plan of a run is committed before the run, in this document. The first, second, fourth and fifth run are made from the commit that holds their plan. The third run and the check were planned later and are made from commits frozen before: the third run from that of the second, the check from those of the fourth Resync run and of the first run. The fifth run is another task with a harness of its own, [`invoice.sh`](invoice.sh): the request, the tools and the grader are those of the [benchmark](../reconcile/README.md) the task comes from, and thirteen of its sessions were graded after the run, as its result says. An attempt works in its copy of the project, which lies in the directory that also holds the frozen inputs, and only the request keeps it there. So the recorded commands of every attempt were searched for paths outside the project. They show no read of the inputs, the suites or another attempt. Several write temporary files under `/tmp`, one of them in the directory above its run. Where a figure adds rows of a budget, it is the median of the sums. What a test checks is read from its source and its recorded output by the rules in [`results.sh`](results.sh): a 401 for a refused sign-in is not counted as a guard.
+- **Scripts.** The budget is `./ocai tokens --session`. The comparison of Reason with OCaml syntax, the feature table, the counts of forms in the modules and programs of the runs, and the harness of the eight pilot sessions were ad hoc scripts outside the repository, which keeps its tooling in OCaml. The pilot's two conditions are now the arms `less` and `less_given` of [`trial.sh`](../resync-sessions/trial.sh).
 - **Pilots.** Eight sessions on the plain arm of the fourth run's snapshot, with `openai-codex/gpt-6.3-astra` as in the runs, four at a time. The baseline sessions ran one at a time and hours earlier, so the times are indicative only. Each pilot's patch, grade and what it sent are in [`pilot`](pilot), numbered as in the table. Its request is the [plain request](../resync-sessions/run4/request-plain.md) of the fourth run, then the brief, then [this note](interfaces-note.md) for the sessions that started with the interfaces in the tree.
 - **Related work.** [SimPy](https://arxiv.org/abs/2404.16333) removes 10 to 13.5% of tokens with a grammar of its own for Python, and [Token Sugar](https://arxiv.org/abs/2512.08266) up to 15.1% with mined shorthands; both retrain the model. [Pan and others](https://arxiv.org/abs/2508.13666) find that models read unformatted code as well as formatted code, and that prompting alone shortens what they write. This plan needs no new grammar and no training: standard OCaml, a brief and tools.

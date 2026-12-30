@@ -282,7 +282,19 @@ Two things in that run cost the agents turns, and both went into the section bef
 - The agents used it as a batch of edits: 139 of their 184 sections find a text and replace it, and one replaces a definition by its name. So the saving is in the calls and their framing, and the tokens for paths and for text to find did not move.
 - Seven of the 28 `put` calls reported a compile error in what they had written, in the same call.
 
-A second model, in a [third run](output-tokens/README.md#third-measured-run-another-model) of four blocks, wrote 20% fewer tokens with the section and the interfaces (87 to 7,305). It writes its files from the shell and never calls `write` or `edit`, so `put` has yet to be tried with it. Still open are a second task, since every run here is the one Resync task, and a test kit in Resync.
+A second model, in a [third run](output-tokens/README.md#third-measured-run-another-model) of four blocks, wrote 20% fewer tokens with the section and the interfaces (87 to 7,305). It writes its files from the shell and never calls `write` or `edit`, so `put` has yet to be tried with it.
+
+**Change:** an arm of the trial asks for the new module in OCaml syntax, with the interface the task gives put through `refmt`, its comments word for word. In the [fourth run](output-tokens/README.md#fourth-measured-run-the-syntax-itself) of six blocks the module was 40 tokens smaller as the agents sent it (2 to 78) and 70 smaller on disk (21 to 118): application without parentheses, blocks without braces. A session was no shorter, since the module is an eighth of what a session sends.
+
+**Change:** the section asks for a test only where the project has tests. Generating it for a second project, the starter of the invoice task, showed that it asked for one in a project that has none, for a task that allows no change to the project. `less.t` covers it.
+
+**Result:** the planned check was eight blocks on the invoice task with and without the section, reported whatever the outcome. In the [fifth run](output-tokens/README.md#fifth-measured-run-a-second-task) all 16 programs passed all 48 reports.
+
+- The section saved 113 output tokens a session, 15% (70 to 156), and 4.4 s, 23% (1.1 to 7.8). Both are established.
+- The programs are 82 tokens smaller (49 to 116). Each opens the module it calls, which no program without the section does. One of the eight dropped an index, which the reports do not miss.
+- The harness of that run stopped on a session that made no tool call, after its events were saved. Thirteen sessions were graded afterwards from those events with the corrected script, and every program was graded once more from the archive.
+
+Still open are a second large task in another project and a test kit in Resync.
 
 ## Limits of the experiment
 

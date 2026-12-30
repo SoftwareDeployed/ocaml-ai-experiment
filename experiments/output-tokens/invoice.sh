@@ -11,6 +11,8 @@
 #   that runner's tools: read, bash and ls.
 # TRIAL_CHECK tests the harness without calling a model:
 #   answer:FILE   take FILE as the last message of the agent
+#   finish        summarize and grade an attempt in OUT/ARM whose session ran
+#                 and whose grading did not; nothing of the session is redone
 # Environment: OCAI_SWITCH_BIN (bin directory of the OCaml 5.3 switch that
 #   builds this repository), TRIAL_MODEL.
 set -euo pipefail
@@ -20,7 +22,9 @@ model=${TRIAL_MODEL:-openai-codex/gpt-6.3-astra}
 check=${TRIAL_CHECK:-}
 cli="$snap/cli"
 inputs="$cli/experiments/reconcile"
-events="$cli/experiments/resync-sessions"
+# The summaries of the events come with this script: in a run, from the
+# snapshot it is started from.
+events="$(cd "$(dirname "$0")" && pwd)/../resync-sessions"
 benchmark="$cli/_build/default/experiments/reconcile/benchmark.exe"
 case $arm in
   ocai) section= ;;
@@ -30,45 +34,52 @@ esac
 mkdir -p "$out"
 run=$(cd "$out" && pwd)/$arm
 project="$run/project"
-[ ! -e "$run" ] || { echo "$run exists" >&2; exit 2; }
-mkdir -p "$run"
+if [ "$check" = finish ]; then
+  [ -s "$run/events.jsonl" ] && [ -d "$project" ] && [ -s "$run/before.sha256" ] || { echo "$run has no session to finish" >&2; exit 2; }
+  ! grep -q '^RESULT' "$run/grade.txt" 2>/dev/null || { echo "$run is graded" >&2; exit 2; }
+else
+  [ ! -e "$run" ] || { echo "$run exists" >&2; exit 2; }
+  mkdir -p "$run"
+fi
 
 toolchain() { ( export PATH="$OCAI_SWITCH_BIN:$PATH" CAML_LD_LIBRARY_PATH="${OCAI_SWITCH_BIN%/bin}/lib/stublibs" DUNE_CACHE=disabled DUNE_PROFILE=dev; "$@" ); }
 # The files of a directory with their hashes, build output left out.
 listing() { ( cd "$1" && find . -name _build -prune -o ! -type d -print0 | sort -z | xargs -0 sha256sum ); }
 
-# Untimed setup, as the runner does it: the starter, the CLI installed in it,
-# and the summary written by the operator's build, so that the installed CLI
-# is still unbuilt when the agent starts.
-cp -R "$inputs/documented" "$project"
-( cd "$cli" && toolchain ./ocai bootstrap "$project" ) > "$run/setup.log" 2>&1
-# shellcheck disable=SC2086
-( cd "$project" && toolchain "$cli/_build/default/bin/ocai.exe" sync $section ) >> "$run/setup.log" 2>&1
-( cd "$cli" && "$benchmark" request ocai "$project/AGENTS.md" ) > "$run/request"
-listing "$project" > "$run/before.sha256"
-{ echo "commit $(cat "$snap/commit")"; echo "inputs $(sha256sum < "$snap/inputs.sha256" | cut -d' ' -f1)"
-  echo "request $(sha256sum < "$run/request" | cut -d' ' -f1)"; echo "model $model"; echo "limit $limit"; } > "$run/versions.txt"
+if [ "$check" != finish ]; then
+  # Untimed setup, as the runner does it: the starter, the CLI installed in it,
+  # and the summary written by the operator's build, so that the installed CLI
+  # is still unbuilt when the agent starts.
+  cp -R "$inputs/documented" "$project"
+  ( cd "$cli" && toolchain ./ocai bootstrap "$project" ) > "$run/setup.log" 2>&1
+  # shellcheck disable=SC2086
+  ( cd "$project" && toolchain "$cli/_build/default/bin/ocai.exe" sync $section ) >> "$run/setup.log" 2>&1
+  ( cd "$cli" && "$benchmark" request ocai "$project/AGENTS.md" ) > "$run/request"
+  listing "$project" > "$run/before.sha256"
+  { echo "commit $(cat "$snap/commit")"; echo "inputs $(sha256sum < "$snap/inputs.sha256" | cut -d' ' -f1)"
+    echo "request $(sha256sum < "$run/request" | cut -d' ' -f1)"; echo "model $model"; echo "limit $limit"; } > "$run/versions.txt"
 
-drop=()
-for name in $(compgen -e); do
-  case $name in
-    PI_SESSION_*|PI_IDE_*|PI_NVIM_*|NVIM*|OLDPWD|PI_TERMINAL_MUX|VIM|VIMRUNTIME|DUNE_BUILD_DIR|DUNE_SOURCEROOT|TRIAL_*)
-      drop+=(-u "$name") ;;
+  drop=()
+  for name in $(compgen -e); do
+    case $name in
+      PI_SESSION_*|PI_IDE_*|PI_NVIM_*|NVIM*|OLDPWD|PI_TERMINAL_MUX|VIM|VIMRUNTIME|DUNE_BUILD_DIR|DUNE_SOURCEROOT|TRIAL_*)
+        drop+=(-u "$name") ;;
+    esac
+  done
+
+  date +%s.%N > "$run/start"
+  case $check in
+    answer:*) cp "${check#answer:}" "$run/answer.txt" ;;
+    '')
+      ( cd "$project"
+        toolchain env "${drop[@]}" timeout "$limit" pi --print --mode json --no-session --no-context-files \
+          --no-skills --no-mcp --no-extensions --offline --tools read,bash,ls \
+          --model "$model" --thinking medium < "$run/request" ) \
+        | jq -c '. + {_t: now}' > "$run/events.jsonl" || echo "agent pipeline exit $?" > "$run/agent-exit" ;;
+    *) echo "unknown TRIAL_CHECK: $check" >&2; exit 2 ;;
   esac
-done
-
-date +%s.%N > "$run/start"
-case $check in
-  answer:*) cp "${check#answer:}" "$run/answer.txt" ;;
-  '')
-    ( cd "$project"
-      toolchain env "${drop[@]}" timeout "$limit" pi --print --mode json --no-session --no-context-files \
-        --no-skills --no-mcp --no-extensions --offline --tools read,bash,ls \
-        --model "$model" --thinking medium < "$run/request" ) \
-      | jq -c '. + {_t: now}' > "$run/events.jsonl" || echo "agent pipeline exit $?" > "$run/agent-exit" ;;
-  *) echo "unknown TRIAL_CHECK: $check" >&2; exit 2 ;;
-esac
-date +%s.%N > "$run/end"
+  date +%s.%N > "$run/end"
+fi
 
 session='not run'
 if [ -s "$run/events.jsonl" ]; then
@@ -101,6 +112,7 @@ fi
   if cmp -s "$run/before.sha256" "$run/after.sha256"; then echo "project: unchanged"; else echo "project: CHANGED"; status=fail; fi
   if [ -f "$run/main.ml" ]; then
     # Built in a fresh copy of the starter, never in the project of the agent.
+    rm -rf "$run/build"
     cp -R "$inputs/documented" "$run/build"
     cp "$run/main.ml" "$run/build/main.ml"
     if ( cd "$run/build" && toolchain dune build --root . main.exe ) > "$run/build.log" 2>&1; then

@@ -63,6 +63,23 @@ for block in "$run"/block*; do
     if [ -f "$d/outcomes.jsonl" ]; then outcomes="$d/outcomes.jsonl"; else outcomes=$(mktemp); jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$outcomes"; fi
     budget=null
     if [ -x "$tokens" ] && b=$("$tokens" --session --json "$sent" 2>/dev/null); then budget=$(printf '%s' "$b" | jq -c '.tokens'); fi
+    # What the agent sent for that module with the write and edit tools: the
+    # text of each file written and the new text of each edit. The formatter
+    # may add to it afterwards.
+    module_sent=null
+    if [ -x "$tokens" ]; then
+      total=0; any=0
+      while IFS= read -r text; do
+        any=1; n=$(printf '%s' "$text" | base64 -d | "$tokens" 2>/dev/null) || { any=0; break; }
+        total=$((total + n))
+      done < <(jq -r --arg file "dream/$module" '
+                 .parts[] | select(has("call")) | select((.arguments.path // "") | endswith($file))
+                 | if .call == "write" then .arguments.content
+                   elif .call == "edit" then (.arguments.edits // [ { newText: (.arguments.newText // "") } ])[].newText
+                   else empty end
+                 | select(. != null and . != "") | @base64' "$sent")
+      [ "$any" -eq 0 ] || module_sent=$total
+    fi
     jq -c -n --arg block "$(basename "$block")" --arg arm "$arm" \
       --arg start "$(cat "$d/start" 2>/dev/null || echo 0)" \
       --arg result "$(tail -n 1 "$d/grade.txt" | cut -d' ' -f2)" \
@@ -70,7 +87,7 @@ for block in "$run"/block*; do
       --arg unformatted "$(grep -oE 'sources left unformatted: [0-9]+' "$d/grade.txt" | grep -oE '[0-9]+$' || echo null)" \
       --argjson interface "$(as_given "$interface" "$given_interface")" \
       --argjson declarations "$(as_given "$declarations" "$(given 'src/server_builder[.]mli$')")" \
-      --argjson module_tokens "$module_tokens" \
+      --argjson module_tokens "$module_tokens" --argjson module_sent "$module_sent" \
       --arg test_lines "$(printf '%s\n' "$test_source" | grep -c . || true)" \
       --arg observations "$(printf '%s\n' "$recorded" | grep -c . || true)" \
       --argjson codecs "$(printf '%s' "$test_source" | has '_of_json|_to_json')" \
@@ -92,7 +109,7 @@ for block in "$run"/block*; do
          # An older harness does not say; then it is not known.
          sources_left_unformatted: (if $unformatted == "null" then null else ($unformatted | tonumber) end),
          as_given: { interface: $interface, declarations: $declarations },
-         module_tokens: $module_tokens,
+         module_tokens: $module_tokens, module_tokens_sent: $module_sent,
          own_test: { lines: ($test_lines | tonumber), observations: ($observations | tonumber), codecs: $codecs,
                      guard_401: $guard_401, guard_403: $guard_403, sign_out: $sign_out, cross_site: $cross_site },
          where_the_tokens_went: $budget }'
@@ -124,6 +141,7 @@ done | jq -L "$here" -s --args '
                        interface_as_given: ([ $s[] | select(.as_given.interface) ] | length),
                        declarations_as_given: ([ $s[] | select(.as_given.declarations) ] | length),
                        module_tokens: ([ $s[].module_tokens ] | if any(. == null) then null else { median: median, min: min, max: max } end),
+                       module_tokens_sent: ([ $s[].module_tokens_sent ] | if length == 0 or any(. == null) then null else { median: median, min: min, max: max } end),
                        own_test: { wrote_one: ([ $s[] | select(.own_test.lines > 0) ] | length),
                                    lines_median: ([ $s[].own_test.lines ] | median),
                                    codecs: ([ $s[] | select(.own_test.codecs) ] | length),
@@ -153,6 +171,10 @@ done | jq -L "$here" -s --args '
               module_tokens_saved:
                 ([ $ok[] | select(.arms[$from].module_tokens != null and .arms[$to].module_tokens != null)
                    | .arms[$from].module_tokens - .arms[$to].module_tokens ]
+                 | if length > 0 then interval else null end),
+              module_tokens_sent_saved:
+                ([ $ok[] | select(.arms[$from].module_tokens_sent != null and .arms[$to].module_tokens_sent != null)
+                   | .arms[$from].module_tokens_sent - .arms[$to].module_tokens_sent ]
                  | if length > 0 then interval else null end),
               fewer_tokens_in: ([ $ok[] | select(.arms[$from].output_tokens > .arms[$to].output_tokens) ] | length),
               ratio_of_mean_tokens: (([ $ok[] | .arms[$to].output_tokens ] | mean) / ([ $ok[] | .arms[$from].output_tokens ] | mean) | r(10000)),

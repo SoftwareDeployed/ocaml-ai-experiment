@@ -1,0 +1,721 @@
+{
+  "arms": [
+    "ocai",
+    "less"
+  ],
+  "blocks": [
+    {
+      "block": "block1",
+      "order": [
+        "ocai",
+        "less"
+      ],
+      "arms": {
+        "ocai": {
+          "seconds": 16.7,
+          "model_seconds": 15.7,
+          "turns": 1,
+          "output_tokens": 742,
+          "reasoning_tokens": 73,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 658,
+          "program_lines": 87,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 663,
+            "reasoning": 73,
+            "not accounted": 6
+          }
+        },
+        "less": {
+          "seconds": 15.3,
+          "model_seconds": 14.3,
+          "turns": 1,
+          "output_tokens": 658,
+          "reasoning_tokens": 31,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 616,
+          "program_lines": 73,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 621,
+            "reasoning": 31,
+            "not accounted": 6
+          }
+        }
+      }
+    },
+    {
+      "block": "block2",
+      "order": [
+        "less",
+        "ocai"
+      ],
+      "arms": {
+        "ocai": {
+          "seconds": 16.5,
+          "model_seconds": 15.6,
+          "turns": 1,
+          "output_tokens": 751,
+          "reasoning_tokens": 79,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 661,
+          "program_lines": 94,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 666,
+            "reasoning": 79,
+            "not accounted": 6
+          }
+        },
+        "less": {
+          "seconds": 14.4,
+          "model_seconds": 13.2,
+          "turns": 1,
+          "output_tokens": 616,
+          "reasoning_tokens": 38,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 567,
+          "program_lines": 59,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 572,
+            "reasoning": 38,
+            "not accounted": 6
+          }
+        }
+      }
+    },
+    {
+      "block": "block3",
+      "order": [
+        "ocai",
+        "less"
+      ],
+      "arms": {
+        "ocai": {
+          "seconds": 24.2,
+          "model_seconds": 22.3,
+          "turns": 2,
+          "output_tokens": 788,
+          "reasoning_tokens": 73,
+          "calls": 1,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 668,
+          "program_lines": 91,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 6,
+            "argument names and JSON structure": 7,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 1,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 7,
+            "messages to the user": 673,
+            "reasoning": 73,
+            "not accounted": 21
+          }
+        },
+        "less": {
+          "seconds": 15,
+          "model_seconds": 14,
+          "turns": 1,
+          "output_tokens": 652,
+          "reasoning_tokens": 56,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 585,
+          "program_lines": 69,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 590,
+            "reasoning": 56,
+            "not accounted": 6
+          }
+        }
+      }
+    },
+    {
+      "block": "block4",
+      "order": [
+        "less",
+        "ocai"
+      ],
+      "arms": {
+        "ocai": {
+          "seconds": 24,
+          "model_seconds": 22.2,
+          "turns": 2,
+          "output_tokens": 761,
+          "reasoning_tokens": 57,
+          "calls": 1,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 657,
+          "program_lines": 88,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 6,
+            "argument names and JSON structure": 7,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 1,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 7,
+            "messages to the user": 662,
+            "reasoning": 57,
+            "not accounted": 21
+          }
+        },
+        "less": {
+          "seconds": 14.5,
+          "model_seconds": 13.5,
+          "turns": 1,
+          "output_tokens": 633,
+          "reasoning_tokens": 22,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 600,
+          "program_lines": 72,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 605,
+            "reasoning": 22,
+            "not accounted": 6
+          }
+        }
+      }
+    },
+    {
+      "block": "block5",
+      "order": [
+        "ocai",
+        "less"
+      ],
+      "arms": {
+        "ocai": {
+          "seconds": 16.7,
+          "model_seconds": 15.7,
+          "turns": 1,
+          "output_tokens": 736,
+          "reasoning_tokens": 53,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 672,
+          "program_lines": 93,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 677,
+            "reasoning": 53,
+            "not accounted": 6
+          }
+        },
+        "less": {
+          "seconds": 15.1,
+          "model_seconds": 14.1,
+          "turns": 1,
+          "output_tokens": 658,
+          "reasoning_tokens": 60,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 587,
+          "program_lines": 71,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 592,
+            "reasoning": 60,
+            "not accounted": 6
+          }
+        }
+      }
+    },
+    {
+      "block": "block6",
+      "order": [
+        "less",
+        "ocai"
+      ],
+      "arms": {
+        "ocai": {
+          "seconds": 17.3,
+          "model_seconds": 16.3,
+          "turns": 1,
+          "output_tokens": 724,
+          "reasoning_tokens": 60,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 653,
+          "program_lines": 86,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 658,
+            "reasoning": 60,
+            "not accounted": 6
+          }
+        },
+        "less": {
+          "seconds": 15.9,
+          "model_seconds": 14.8,
+          "turns": 1,
+          "output_tokens": 693,
+          "reasoning_tokens": 65,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 617,
+          "program_lines": 75,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 622,
+            "reasoning": 65,
+            "not accounted": 6
+          }
+        }
+      }
+    },
+    {
+      "block": "block7",
+      "order": [
+        "ocai",
+        "less"
+      ],
+      "arms": {
+        "ocai": {
+          "seconds": 21.8,
+          "model_seconds": 20.4,
+          "turns": 2,
+          "output_tokens": 726,
+          "reasoning_tokens": 38,
+          "calls": 1,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 649,
+          "program_lines": 86,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 3,
+            "argument names and JSON structure": 11,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 654,
+            "reasoning": 38,
+            "not accounted": 20
+          }
+        },
+        "less": {
+          "seconds": 12.6,
+          "model_seconds": 11.6,
+          "turns": 1,
+          "output_tokens": 522,
+          "reasoning_tokens": 25,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 486,
+          "program_lines": 56,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 491,
+            "reasoning": 25,
+            "not accounted": 6
+          }
+        }
+      }
+    },
+    {
+      "block": "block8",
+      "order": [
+        "less",
+        "ocai"
+      ],
+      "arms": {
+        "ocai": {
+          "seconds": 15.7,
+          "model_seconds": 14.7,
+          "turns": 1,
+          "output_tokens": 692,
+          "reasoning_tokens": 34,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 647,
+          "program_lines": 86,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 652,
+            "reasoning": 34,
+            "not accounted": 6
+          }
+        },
+        "less": {
+          "seconds": 14.6,
+          "model_seconds": 13.6,
+          "turns": 1,
+          "output_tokens": 584,
+          "reasoning_tokens": 24,
+          "calls": 0,
+          "passed": true,
+          "reports": "48/48 reports passed",
+          "project_unchanged": true,
+          "program_tokens": 549,
+          "program_lines": 59,
+          "where_the_tokens_went": {
+            "implementation code": 0,
+            "test code": 0,
+            "interface signatures": 0,
+            "build files": 0,
+            "recorded test output": 0,
+            "documentation comments of interfaces": 0,
+            "other comments": 0,
+            "paths": 0,
+            "argument names and JSON structure": 0,
+            "JSON escaping of file text": 0,
+            "JSON escaping of commands": 0,
+            "text to find, in edits": 0,
+            "shell commands without their paths": 0,
+            "messages to the user": 554,
+            "reasoning": 24,
+            "not accounted": 6
+          }
+        }
+      }
+    }
+  ],
+  "by_arm": {
+    "ocai": {
+      "attempts": 8,
+      "passed": 8,
+      "project_unchanged": 8,
+      "output_tokens": {
+        "mean": 740,
+        "median": 739,
+        "min": 692,
+        "max": 788
+      },
+      "reasoning_tokens": {
+        "mean": 58.4,
+        "median": 58.5,
+        "min": 34,
+        "max": 79
+      },
+      "program_tokens": {
+        "mean": 658.1,
+        "median": 657.5,
+        "min": 647,
+        "max": 672
+      },
+      "program_lines": {
+        "mean": 88.9,
+        "median": 87.5,
+        "min": 86,
+        "max": 94
+      },
+      "seconds": {
+        "mean": 19.1,
+        "median": 17,
+        "min": 15.7,
+        "max": 24.2
+      },
+      "turns_median": 1,
+      "calls_median": 0,
+      "where_the_tokens_went": {
+        "implementation code": 0,
+        "test code": 0,
+        "interface signatures": 0,
+        "build files": 0,
+        "recorded test output": 0,
+        "documentation comments of interfaces": 0,
+        "other comments": 0,
+        "paths": 0,
+        "argument names and JSON structure": 0,
+        "JSON escaping of file text": 0,
+        "JSON escaping of commands": 0,
+        "text to find, in edits": 0,
+        "shell commands without their paths": 0,
+        "messages to the user": 662.5,
+        "reasoning": 58.5,
+        "not accounted": 6
+      }
+    },
+    "less": {
+      "attempts": 8,
+      "passed": 8,
+      "project_unchanged": 8,
+      "output_tokens": {
+        "mean": 627,
+        "median": 642.5,
+        "min": 522,
+        "max": 693
+      },
+      "reasoning_tokens": {
+        "mean": 40.1,
+        "median": 34.5,
+        "min": 22,
+        "max": 65
+      },
+      "program_tokens": {
+        "mean": 575.9,
+        "median": 586,
+        "min": 486,
+        "max": 617
+      },
+      "program_lines": {
+        "mean": 66.8,
+        "median": 70,
+        "min": 56,
+        "max": 75
+      },
+      "seconds": {
+        "mean": 14.7,
+        "median": 14.8,
+        "min": 12.6,
+        "max": 15.9
+      },
+      "turns_median": 1,
+      "calls_median": 0,
+      "where_the_tokens_went": {
+        "implementation code": 0,
+        "test code": 0,
+        "interface signatures": 0,
+        "build files": 0,
+        "recorded test output": 0,
+        "documentation comments of interfaces": 0,
+        "other comments": 0,
+        "paths": 0,
+        "argument names and JSON structure": 0,
+        "JSON escaping of file text": 0,
+        "JSON escaping of commands": 0,
+        "text to find, in edits": 0,
+        "shell commands without their paths": 0,
+        "messages to the user": 591,
+        "reasoning": 34.5,
+        "not accounted": 6
+      }
+    }
+  },
+  "steps": [
+    {
+      "from": "ocai",
+      "to": "less",
+      "output_tokens_saved": {
+        "blocks": 8,
+        "mean": 113,
+        "low": 70.21,
+        "high": 155.79
+      },
+      "program_tokens_saved": {
+        "blocks": 8,
+        "mean": 82.25,
+        "low": 48.64,
+        "high": 115.86
+      },
+      "reasoning_tokens_saved": {
+        "blocks": 8,
+        "mean": 18.25,
+        "low": 2.02,
+        "high": 34.48
+      },
+      "seconds_saved": {
+        "blocks": 8,
+        "mean": 4.44,
+        "low": 1.06,
+        "high": 7.81
+      },
+      "fewer_tokens_in": 8,
+      "ratio_of_mean_tokens": 0.8473,
+      "ratio_of_mean_seconds": 0.7678
+    }
+  ]
+}

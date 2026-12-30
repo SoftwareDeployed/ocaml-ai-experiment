@@ -1,0 +1,7 @@
+session of its own with the request as its one prompt: yes
+answer: one program
+project: unchanged
+build: ok
+reports: 48/48 reports passed
+program: 486 tokens, 56 lines
+RESULT pass

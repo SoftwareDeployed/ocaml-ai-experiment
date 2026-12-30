@@ -1,0 +1,36 @@
+3.754	0.129	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $d/src; find $a -type f; ocamlfi
+10.212	0.016	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+10.213	0.016	read packages/universal-reason-react/auth/native/Auth.ml
+10.213	0.016	read packages/universal-reason-react/auth/js/Auth.re
+10.213	0.287	bash d=$(ocamlfind query dream); ./ocai show Dream.memory_sessions,Dream.cookie_sessions,Dream.sql_sessions,Dream.invalidate_session,Dream.origin_referrer_check,Drea
+14.63	0.125	bash d=$(ocamlfind query dream)/server; ./ocai source origin_referrer_check,invalidate_session,session,scope $d; rg -n 'failwith|invalid_arg|invalidate|set_session_f
+17.394	0.002	read $SWITCH/lib/melange-json/ppx/ppx_deriving_json_js.ml
+23.434	0.095	bash d=$(ocamlfind query dream)/server; ./ocai source apply,router,getter,memory_sessions $d; rg 'session_field|session |val redirect' $d/../dream.mli | grep val; rg
+45.025	0.01	edit packages/universal-reason-react/auth/js/Auth.re
+45.027	0.008	edit packages/universal-reason-react/auth/js/Auth.rei
+45.027	0.009	edit packages/universal-reason-react/auth/native/Auth.ml
+45.027	0.01	edit packages/universal-reason-react/auth/native/Auth.mli
+45.027	0.011	edit packages/universal-reason-react/auth/js/dune
+45.027	0.011	edit packages/universal-reason-react/auth/native/dune
+45.027	0.013	edit packages/universal-reason-react/auth/dune
+45.027	0.013	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+47.634	1.213	bash a=packages/universal-reason-react/auth; ./ocai brief $a/dream; dune build $a/js $a/native packages/reason-realtime/dream-middleware/src
+56.983	0.194	bash a=packages/universal-reason-react/auth; ./ocai expand $a/native/Auth.ml auth_state | head -90; ./ocai show Dream.test,Dream.request,Dream.redirect,Dream.json $(
+74.552	0.001	write packages/universal-reason-react/auth/dream/dune
+74.552	0.001	write packages/universal-reason-react/auth/dream/AuthSession.re
+77.249	0.349	bash a=packages/universal-reason-react/auth; dune build $a/dream; ./ocai expand $a/native/Auth.ml user | head -70; ./ocai expand $a/js/Auth.re user | head -55
+82.661	0.124	bash a=packages/universal-reason-react/auth; ls _build/default/$a/dream; ./ocai show Dream.status_to_int,Dream.session_id $(ocamlfind query dream); git status --shor
+89.35	0.001	edit packages/universal-reason-react/auth/test/dune
+109.607	0.001	write packages/universal-reason-react/auth/test/session_test.re
+113.36	0.417	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; touch $a/test/session_test.expected; refmt --in-place $a/{test/session_test
+116.875	0.001	edit packages/universal-reason-react/auth/test/session_test.re
+119.83	0.183	bash a=packages/universal-reason-react/auth; refmt --in-place $a/{test/session_test.re,js/Auth.re,js/Auth.rei,dream/AuthSession.re}; dune build $a/js $a/test/session
+122.966	0.001	edit packages/universal-reason-react/auth/test/session_test.re
+125.721	0.949	bash a=packages/universal-reason-react/auth; refmt --in-place $a/{test/session_test.re,js/Auth.re,js/Auth.rei,dream/AuthSession.re}; dune build $a/js $a/test/session
+129.721	0.568	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; dune test $a $d 2>&1 | tail -65; dune promote $a/test/session_test.expected
+136.559	0.007	read packages/reason-realtime/dream-middleware/test/dune
+136.559	0.007	read packages/universal-reason-react/auth/dream/AuthSession.re
+136.559	0.007	read packages/universal-reason-react/auth/test/session_test.expected
+136.559	0.196	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; git status --short; dune build $a/js @$a/runtest @$d/runtest
+142.758	0.019	bash d=packages/reason-realtime/dream-middleware/test; rg 'DB_URL|postgres|connect|localhost|http://|Dream.run' $d | head -25; git diff --check; ls _build/default/pa
+145.289	1.058	bash set -o pipefail; d=packages/reason-realtime/dream-middleware/test; dune exec ./$d/dream_middleware_test.exe | tail -6

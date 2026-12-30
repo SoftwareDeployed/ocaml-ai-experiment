@@ -37,6 +37,7 @@
             "declarations": true
           },
           "module_tokens": 714,
+          "module_tokens_sent": 708,
           "own_test": {
             "lines": 114,
             "observations": 0,
@@ -89,6 +90,7 @@
             "declarations": true
           },
           "module_tokens": 679,
+          "module_tokens_sent": 564,
           "own_test": {
             "lines": 66,
             "observations": 20,
@@ -141,6 +143,7 @@
             "declarations": true
           },
           "module_tokens": 708,
+          "module_tokens_sent": 624,
           "own_test": {
             "lines": 63,
             "observations": 15,
@@ -203,6 +206,7 @@
             "declarations": true
           },
           "module_tokens": 720,
+          "module_tokens_sent": 720,
           "own_test": {
             "lines": 53,
             "observations": 0,
@@ -255,6 +259,7 @@
             "declarations": true
           },
           "module_tokens": 702,
+          "module_tokens_sent": 583,
           "own_test": {
             "lines": 78,
             "observations": 13,
@@ -307,6 +312,7 @@
             "declarations": true
           },
           "module_tokens": 716,
+          "module_tokens_sent": 611,
           "own_test": {
             "lines": 0,
             "observations": 0,
@@ -369,6 +375,7 @@
             "declarations": true
           },
           "module_tokens": 710,
+          "module_tokens_sent": 710,
           "own_test": {
             "lines": 42,
             "observations": 0,
@@ -421,6 +428,7 @@
             "declarations": true
           },
           "module_tokens": 671,
+          "module_tokens_sent": 559,
           "own_test": {
             "lines": 79,
             "observations": 14,
@@ -473,6 +481,7 @@
             "declarations": true
           },
           "module_tokens": 679,
+          "module_tokens_sent": 600,
           "own_test": {
             "lines": 0,
             "observations": 0,
@@ -535,6 +544,7 @@
             "declarations": true
           },
           "module_tokens": 707,
+          "module_tokens_sent": 707,
           "own_test": {
             "lines": 36,
             "observations": 0,
@@ -587,6 +597,7 @@
             "declarations": true
           },
           "module_tokens": 702,
+          "module_tokens_sent": 585,
           "own_test": {
             "lines": 68,
             "observations": 10,
@@ -639,6 +650,7 @@
             "declarations": true
           },
           "module_tokens": 671,
+          "module_tokens_sent": 577,
           "own_test": {
             "lines": 41,
             "observations": 8,
@@ -701,6 +713,7 @@
             "declarations": true
           },
           "module_tokens": 711,
+          "module_tokens_sent": 711,
           "own_test": {
             "lines": 42,
             "observations": 0,
@@ -753,6 +766,7 @@
             "declarations": true
           },
           "module_tokens": 671,
+          "module_tokens_sent": 562,
           "own_test": {
             "lines": 75,
             "observations": 15,
@@ -805,6 +819,7 @@
             "declarations": true
           },
           "module_tokens": 660,
+          "module_tokens_sent": 559,
           "own_test": {
             "lines": 98,
             "observations": 16,
@@ -867,6 +882,7 @@
             "declarations": true
           },
           "module_tokens": 672,
+          "module_tokens_sent": 672,
           "own_test": {
             "lines": 52,
             "observations": 0,
@@ -919,6 +935,7 @@
             "declarations": true
           },
           "module_tokens": 668,
+          "module_tokens_sent": 570,
           "own_test": {
             "lines": 73,
             "observations": 13,
@@ -971,6 +988,7 @@
             "declarations": true
           },
           "module_tokens": 717,
+          "module_tokens_sent": 610,
           "own_test": {
             "lines": 79,
             "observations": 12,
@@ -1052,6 +1070,11 @@
         "min": 672,
         "max": 720
       },
+      "module_tokens_sent": {
+        "median": 709,
+        "min": 672,
+        "max": 720
+      },
       "own_test": {
         "wrote_one": 6,
         "lines_median": 47,
@@ -1128,6 +1151,11 @@
         "median": 675,
         "min": 668,
         "max": 702
+      },
+      "module_tokens_sent": {
+        "median": 567,
+        "min": 559,
+        "max": 585
       },
       "own_test": {
         "wrote_one": 6,
@@ -1206,6 +1234,11 @@
         "min": 660,
         "max": 717
       },
+      "module_tokens_sent": {
+        "median": 605,
+        "min": 559,
+        "max": 624
+      },
       "own_test": {
         "wrote_one": 4,
         "lines_median": 52,
@@ -1263,6 +1296,12 @@
         "low": 5.96,
         "high": 41.04
       },
+      "module_tokens_sent_saved": {
+        "blocks": 6,
+        "mean": 134.17,
+        "low": 114.31,
+        "high": 154.03
+      },
       "fewer_tokens_in": 6,
       "ratio_of_mean_tokens": 0.9248,
       "ratio_of_mean_seconds": 0.9716
@@ -1293,6 +1332,12 @@
         "mean": -9.67,
         "low": -39.44,
         "high": 20.1
+      },
+      "module_tokens_sent_saved": {
+        "blocks": 6,
+        "mean": -26.33,
+        "low": -54.4,
+        "high": 1.74
       },
       "fewer_tokens_in": 6,
       "ratio_of_mean_tokens": 0.7525,
