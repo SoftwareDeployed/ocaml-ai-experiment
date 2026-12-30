@@ -1719,7 +1719,23 @@ let put ~format ~build () =
         | 127, _ -> Printf.printf "%s is not on PATH: %d not formatted\n" command (List.length files)
         | _, output ->
             Printf.printf "%s could not format:\n%s\n" command (first_lines 6 output);
-            if command = "refmt" && List.exists (fun path -> find_sub "{|" (Hashtbl.find planned path) <> None) files then
+            (* A brace and a bar after a closing parenthesis or a name open a
+               block and its first case: a string cannot stand there. *)
+            let trap text =
+              let rec from i =
+                match find_from text i "{|" with
+                | None -> false
+                | Some at ->
+                    let rec before k = if k >= 0 && (text.[k] = ' ' || text.[k] = '\n' || text.[k] = '\t') then before (k - 1) else k in
+                    let k = before (at - 1) in
+                    (k >= 0
+                     && (text.[k] = ')' || text.[k] = '_' || (text.[k] >= 'a' && text.[k] <= 'z')
+                         || (text.[k] >= 'A' && text.[k] <= 'Z') || (text.[k] >= '0' && text.[k] <= '9')))
+                    || from (at + 2)
+              in
+              from 0
+            in
+            if command = "refmt" && List.exists (fun path -> trap (Hashtbl.find planned path)) files then
               print_endline "In Reason {| begins a string: write { | with a space."
     in
     formatter "refmt" [ "--in-place" ] reason;

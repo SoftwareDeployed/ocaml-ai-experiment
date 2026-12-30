@@ -1,0 +1,14 @@
+4.203	0.123	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $b/src | grep -i server_builder;
+9.48	0.283	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; ./ocai show Server_builder $b; ./ocai source make,state $a; grep -n '^'
+14.456	0.2	bash d=$(ocamlfind query dream); ./ocai source origin_referrer_check,invalidate_session,get_session $d/server; ./ocai source wrap packages/reason-realtime/dream-midd
+20.523	0.17	bash d=$(ocamlfind query dream); ./ocai source getter $d/server; j=$(ocamlfind query melange-json); rg -n 'isArray|is_array|typeof|build_record|null|len =' $j/ppx/pp
+28.483	0.085	bash d=$(ocamlfind query dream); ./ocai source scope,router $d/server; rg -n 'invalidate|memory_sessions|lifetime|let memory' $d/server/session.ml; head -180 $(ocaml
+34.906	0.103	bash d=$(ocamlfind query dream); tail -49 $d/server/session.ml; ./ocai source apply $d/server/router.ml; ./ocai show Melange_json.to_string,Melange_json.of_string $(
+69.22	1.527	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth b=packages/reason-realtime/dream-middleware/src == $a/dune ~ (dirs js native test) ==> (dirs js native
+74.658	0.108	bash git diff --stat; a=packages/universal-reason-react/auth; nl -ba $a/dream/AuthSession.re; ./ocai expand $a/native/Auth.ml user | head -90; ./ocai expand $a/js/Au
+78.038	0.298	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/dream/AuthSession.re == $a ~ switch Dream.session_field(request,key) ==> switch (Dream.session_field(r
+84.44	0.137	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; head -140 $a/dream/AuthSession.re; ls $b; ./ocai source apply $(ocamlfind q
+91.147	0.122	bash d=$(ocamlfind query dream); ./ocai show Dream.test,Dream.status_to_int,Dream.session_id $d; head -90 packages/reason-realtime/dream-middleware/test/dune; head -
+114.765	0.898	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/dune + (test (name session_test) (modules session_test) (modes native) (libraries universal
+119.071	1.425	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune test $a; dune promote $a/test/session_test.expected; dune build $a/js 
+126.977	0.195	bash a=packages/universal-reason-react/auth; git diff --check; git status --short; dune build @$a/runtest $a/js; head -22 $a/test/session_test.expected; head -30 $a/

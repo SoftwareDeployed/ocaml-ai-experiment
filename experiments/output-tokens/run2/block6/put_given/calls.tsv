@@ -1,0 +1,16 @@
+3.784	0.129	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $b/src; ls -R $a; git status --s
+9.887	0.233	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; ./ocai brief $a/dream; ./ocai show Auth $a/native; ./ocai show Server_b
+14.181	0.149	bash d=$(ocamlfind query dream)/server; grep -h '^' $d/origin_referrer_check.ml; rg -n 'fail|invalidate|session_field|lifetime' $d/session.ml; for l in melange-json-
+19.125	0.21	bash d=$(ocamlfind query dream)/server; awk 'NR<155 || NR>=330' $d/session.ml; rg 'session|secret' $(ocamlfind query dream)/dream.ml | head -35; ./ocai show Auth pac
+52.226	1.58	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth b=packages/reason-realtime/dream-middleware/src == $a/dune (dirs js native dream test) == $a/js/dune ~
+57.07	0.113	bash a=packages/universal-reason-react/auth; grep '^' $a/dream/AuthSession.re; ./ocai expand $a/js/Auth.re | head -110; ./ocai expand $a/native/Auth.ml | head -90; g
+60.756	0.514	bash a=packages/universal-reason-react/auth; ./ocai put <<'EOF' == packages/universal-reason-react/auth/dream/AuthSession.re ~ ~sign_in: authenticate ==> ~sign_in as
+64.604	0.077	bash rg -n 'allow_extra|strict|extra_fields|unknown_fields' $(ocamlfind query melange-json-native)/ppx -g '*.ml' | head -30; a=packages/universal-reason-react/auth; 
+70.261	0.151	bash ./ocai show Dream.request,Dream.body,Dream.log_level,Dream.initialize_log $(ocamlfind query dream) | head -60; rg 'let (scope|router)|pipeline' $(ocamlfind quer
+76.641	0.077	bash rg -A22 'let scope|let router' $(ocamlfind query dream)/server/router.ml; rg 'status_to_int' $(ocamlfind query dream)/dream.mli; ./ocai show Lwt_main.run $(ocam
+100.629	0.594	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth == $a/native/Auth.ml ~ role : string } [@@deriving json] ==> role : string } [@@json.allow_extra_field
+107.24	0.872	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test/session_test.re == $a ~ switch Dream.header(response,"Set-Cookie") ==> switch (Dream.header(respo
+116.688	0.319	bash a=packages/universal-reason-react/auth; dune build $a/js $a/dream && dune test $a/test; dune promote $a/test/session_test.expected; git status --short
+132.566	0.016	bash b=packages/reason-realtime/dream-middleware/test; grep '^' $b/dune; git diff --check; a=packages/universal-reason-react/auth; grep '^' $a/test/session_test.expe
+144.271	1.291	bash b=packages/reason-realtime/dream-middleware/test; head -70 $b/test_db.*; head -50 $b/dream_middleware_test.*; rg -n 'connect|http://|getenv|localhost' $b; dune 
+150.644	0.168	bash set -o pipefail; dune exec ./packages/reason-realtime/dream-middleware/test/dream_middleware_test.exe | tail -5; git status --short

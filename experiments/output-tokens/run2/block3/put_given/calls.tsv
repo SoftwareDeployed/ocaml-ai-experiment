@@ -1,0 +1,22 @@
+5.349	0.175	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $b/src; git status --short; ls -
+10.722	0.672	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; d=$(ocamlfind query dream); ./ocai brief $a/dream; ./ocai source user,a
+14.679	0.006	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+14.679	0.006	read packages/universal-reason-react/auth/native/Auth.ml
+14.679	0.005	read packages/universal-reason-react/auth/js/Auth.re
+19.022	0.263	bash d=$(ocamlfind query dream); ./ocai source Session.getter,Session.cookie_sessions,Session.memory_sessions,Router.apply $d; rg 'allow_extra|allowExtra|json.allow'
+38.255	1.304	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth b=packages/reason-realtime/dream-middleware/src == $a/js/dune ~ (libraries universal_reason_react_stor
+42.809	0.222	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re auth_state; ./ocai expand $a/js/Auth.re user; ./ocai expand $a/native/Auth.ml auth_state; gi
+48.233	0.167	bash d=$(ocamlfind query dream); ./ocai source Session.middleware,Session.back_end $d |tail -120; ./ocai show Yojson.Basic.to_string $(ocamlfind query yojson) |head;
+64.532	0.591	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth == $a/dune (dirs js native dream test) == $a/dream/dune (library  (name universal_reason_react_auth_dr
+68.507	0.299	bash rg '~\\w+ as \\w+' packages -g '*.re' | head; a=packages/universal-reason-react/auth; ./ocai source routes $a; ./ocai show Dream.status_to_int,Dream.session_id,Dr
+72.7	0.426	bash ./ocai put <<'EOF' == packages/universal-reason-react/auth/dream/AuthSession.re ~ ~sign_in: authenticate ==> ~sign_in as authenticate EOF ./ocai expand packages
+97.162	0.234	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/dune + (test  (name session_test)  (modules session_test)  (modes native)  (libraries unive
+99.595	0.002	read packages/universal-reason-react/auth/test/session_test.re
+102.881	0.905	bash ./ocai put <<'EOF' == packages/universal-reason-react/auth/test/session_test.re ~ switch Dream.header(response,"Set-Cookie") ==> switch (Dream.header(response,"
+106.457	0.179	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune test $a $b 2>&1 |tail -70; dune promote $a/test/session_test.expected;
+110.917	0.002	read packages/universal-reason-react/auth/dream/AuthSession.re
+110.917	0.002	read packages/universal-reason-react/auth/test/session_test.re
+110.917	0.002	read packages/reason-realtime/dream-middleware/test/dune
+110.917	0.002	read packages/universal-reason-react/auth/test/session_test.expected
+116.319	1.342	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/sessio
+125.206	1.205	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/sessio

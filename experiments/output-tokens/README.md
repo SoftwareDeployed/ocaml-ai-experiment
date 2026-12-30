@@ -9,6 +9,7 @@ The [four Resync runs](../resync-sessions/README.md) showed that looking things 
 | A generated section that asks the agent to write less | 7% fewer (−22 to 904 tokens: not established) | no difference seen |
 | The task's interfaces already in the tree, on top of that | 25% fewer (632 to 2,055 tokens) | 24% less (17 to 63 s) |
 | Both, against the current tooling | 30% fewer (957 to 2,611 tokens) | 26% less (14 to 76 s) |
+| One call for all changes of a step, `./ocai put`, on top of both, in a second run of eight blocks | 8% fewer (−25 to 766 tokens: not established) | 17% less (−0.3 to 51 s: not established) |
 
 The section is worth less than a pilot had suggested. The pilot was compared with sessions of the day before, and the control arm of this run wrote 10% fewer tokens than the same arm had then, with the same request and, as a check showed, whichever version of the tooling. So only arms of one run can be compared. What the section does do is make the agent's own tests check more and leave its sources formatted.
 
@@ -141,7 +142,7 @@ Every step has the same gates:
 | 2 | Nothing given is retyped | −1,000 to −1,300 | −1,343, 25% (632 to 2,055) |
 | 3 | Dense OCaml: rules, a small prelude, a token lint | −100 to −300 | the rules are in step 1; the rest is open |
 | 4 | Printing tests and a test kit | not known | the recipe is in step 1; the kit is open |
-| 5 | Cheaper calls: `./ocai put` | −600 to −900 | the [second run](#second-measured-run-one-call-for-the-changes) |
+| 5 | Cheaper calls: `./ocai put` | −600 to −900 | −370, 8% (−25 to 766), and 17% of the time (−0.3 to 51 s) |
 | 6 | All together, a second task, a second model | 3,300 or less | steps 1 and 2 together: 4,083 a session, 30% below the control |
 
 The estimates were made from the pilot, before anything was measured. Those of steps 1 and 5 lean on its comparison with the earlier day.
@@ -173,8 +174,8 @@ The two pilot sessions wrote a mean 5,190 tokens.
 ### Step 2: nothing given is retyped
 
 1. The trial harness gets a variant that starts with the task's interfaces in the tree, as the pilot did. It is a different task setup and is reported as one. **Done**: an arm of `trial.sh` whose name ends in `_given`.
-2. `./ocai intf FILE` writes the interface of an implementation, from the signature the compiler inferred and the comments in the implementation, for the tasks in which the agent designs the interface. `show` already prints that signature.
-3. `./ocai new lib|test NAME DIR` writes a Dune stanza that follows the project's naming, since a library name here is 7 tokens and is written twice.
+2. `./ocai intf FILE` writes the interface of an implementation, from the signature the compiler inferred and the comments in the implementation, for the tasks in which the agent designs the interface. `show` already prints that signature. **Not built**: this task gives its interface, so nothing here could measure it.
+3. `./ocai new lib|test NAME DIR` writes a Dune stanza that follows the project's naming, since a library name here is 7 tokens and is written twice. **Not built**: build files are 150 tokens a session, and `put` writes a stanza and an empty file in the call that writes the sources.
 
 The four pilot sessions wrote a median 3,960 tokens. That setup is not tooling, and step 6 reports it apart.
 
@@ -189,6 +190,8 @@ The four pilot sessions wrote a median 3,960 tokens. That setup is not tooling, 
 
 Measured on the tokens of implementation and test code, and on the number of failed builds: dense code must not cost more turns.
 
+**Where it stands.** The rules are in the section, and the first run measured them: implementation code 920 → 791 tokens, tests 589 → 480. The module the agents wrote, as the formatter writes it and without comments, is a median 675 tokens with the rules and 719 without, against 586 for the dense Reason prototype and 485 for the dense OCaml one. So the rules took a third of the way to the prototype. What is left is mostly not syntax: the agents kept `Dream.` on every name in spite of the first rule, and wrapped the cross-site refusal in a JSON answer that the prototype leaves to the library. A prelude, mining and a token lint are **not built**: they would work on a row that is a fifth of what is left, and on the tenth of it that separates the agents from the prototype. Writing without layout did cost turns, through the [Reason trap](#first-measured-run-the-brief-and-the-interfaces-in-the-tree), which the section now names. `put` formats what it writes, so there is no `./ocai fmt`.
+
 ### Step 4: printing tests
 
 The pilot showed the form works and the coverage does not look after itself. So this step starts from what a test has to cover.
@@ -196,6 +199,8 @@ The pilot showed the form works and the coverage does not look after itself. So 
 1. The brief asks for one observation for each behaviour the task lists, and the gate checks it.
 2. `./ocai new test` creates the `(test)` stanza and the empty `.expected` file.
 3. A test kit in the project for its own domain, here a client for a Dream handler that keeps cookies and prints each answer. The [invoice task](../tooling.md#invoice-reconciliation-a-library-pays-only-when-the-agent-need-not-look-it-up) showed that a helper pays when the agent need not look it up, so the kit's interface goes into the summary.
+
+**Where it stands.** The recipe is in the section and the first run measured it: every attempt with it wrote a printing test, 480 tokens against 589, that checks both guards. `./ocai new test` is **not built**, for the reason above. The kit is **open**: every agent writes its own client for the handler, about 20 lines, and a kit in Resync would remove most of them. It belongs to Resync and is its owner's to decide.
 
 ### Step 5: cheaper calls
 
@@ -238,7 +243,7 @@ Six blocks, 18 attempts, one after another on one machine, all from commit `d437
 | 3 | less_given, ocai, less | 5,623 | 5,521 | 3,596 | 156 | 158 | 109 |
 | 4 | ocai, less, less_given | 5,595 | 5,587 | 3,854 | 165 | 155 | 130 |
 | 5 | less, less_given, ocai | 5,712 | 5,611 | 4,866 | 174 | 168 | 142 |
-| 6 | less_given, ocai, less | 5,838 | 5,326 | 4,775 | 158 | 175 | 148 |
+| 6 | less_given, ocai, less | 5,838 | 5,326 | 4,775 | 159 | 175 | 148 |
 | Mean | | 5,867 | 5,426 | 4,083 | 173 | 168 | 128 |
 
 | Step, within blocks | Output tokens saved, mean | 95% interval | Fewer tokens in | Seconds saved, mean | 95% interval |
@@ -356,6 +361,73 @@ One attempt of the `put_given` arm was run first and is not counted, to see that
 - **The measure** is the output tokens the API reports: `less_given` minus `put_given` within a block, as a mean with its 95% interval.
 - **What `put` is for**, counted in each arm: calls to `write`, `edit` and `./ocai put`; the tokens spent on paths, on argument names and JSON structure, and on text to find; and how many `put` calls failed, since a call that has to be sent again costs more than it saves.
 - **The gates** of the first run, and how many attempts wrote the one test.
+
+### Result
+
+Eight blocks, 16 attempts, one after another on one machine, all from commit `ff0d908`. Every attempt passes the hidden suites. The run is archived in [`run2`](run2).
+
+| Block | Order | `less_given` tokens | `put_given` tokens | `less_given` s | `put_given` s |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | less_given, put_given | 4,537 | 3,801 | 171 | 110 |
+| 2 | put_given, less_given | 4,388 | 4,269 | 160 | 127 |
+| 3 | less_given, put_given | 4,631 | 4,769 | 137 | 131 |
+| 4 | put_given, less_given | 4,515 | 3,904 | 174 | 119 |
+| 5 | less_given, put_given | 4,110 | 4,110 | 123 | 131 |
+| 6 | put_given, less_given | 4,704 | 4,264 | 153 | 165 |
+| 7 | less_given, put_given | 5,100 | 3,866 | 190 | 129 |
+| 8 | put_given, less_given | 4,133 | 4,172 | 130 | 120 |
+| Mean | | 4,515 | 4,144 | 155 | 129 |
+
+| Step, within blocks | Output tokens saved, mean | 95% interval | Fewer tokens in | Seconds saved, mean | 95% interval |
+| --- | ---: | --- | ---: | ---: | --- |
+| One call for the changes: `less_given` → `put_given` | 370 (8%) | −25 to 766 | 5 of 8 | 25.6 (17%) | −0.3 to 51.4 |
+
+- **`put` saves 8% of the tokens and 17% of the time, and eight blocks leave both just short of established.** Each interval reaches zero by a hair. It wrote fewer tokens in five blocks, the same in one and more in two.
+- **It halves the calls.** A median 15.5 tool calls against 27.5, and 15 turns against 20.5. No attempt with the rule made a `write` or an `edit` call: 2 to 8 `put` calls did the work, a median 3.
+- **The saving is in the calls, not in the addresses.** Argument names and JSON structure fell from 344 tokens to 150 and what is not accounted, mostly the framing of calls, from 369 to 223. Paths did not move, 623 and 622, and neither did text to find, 237 and 230.
+- **The agents used it as a batch of edits.** Of the 184 sections they sent, 139 find a text and replace it, 36 write a whole file, 8 add at the end and one replaces a definition by its name. To replace by name is to write the whole definition again, and for a small change the text to find is cheaper.
+- **Eight of the 28 `put` calls ended in an error.** In seven the code they wrote did not compile, which `put` said in the same call and which would otherwise have taken a call to `dune`. In one the agent asked `put` for its usage. In three of the seven the hint about `{|` was printed for a file whose strings were meant as strings; it now looks at what stands before the brace.
+
+The gates and the tests, for each arm:
+
+| Per arm | `less_given` | `put_given` |
+| --- | ---: | ---: |
+| Attempts that pass the hidden suites | 8 of 8 | 8 of 8 |
+| `AuthSession.rei` and the two declarations as the task gives them | 8 of 8 | 8 of 8 |
+| Changed sources left unformatted, all attempts | 0 | 0 |
+| Lint findings, lowest to highest | 20 to 24 | 20 to 24 |
+| Wrote a test of its own | 8 of 8 | 8 of 8 |
+| Its test checks the codecs, both guards, sign-out and the cross-site refusal | 8 of 8 | 8 of 8 |
+| Turns, median | 20.5 | 15 |
+| Calls to `write`, `edit`, `read` and the shell, median | 4, 10, 0, 13 | 0, 0, 0.5, 13.5 |
+| Calls to `./ocai put` | none | 2 to 8 |
+| Calls that ended in an error, median | 0 | 1 |
+
+- **The Reason trap did not come back.** With the warning in the section none of the 16 attempts ran into `{|`, where six of twelve had in the first run.
+- **Asked for exactly one test, every attempt wrote one, and a thorough one.** All 16 check the codecs, both guards, sign-out and the cross-site refusal, where one of the six `less_given` attempts of the first run checked the codecs and two wrote no test. The tests are a median 850 tokens, against 358 in that arm of the first run. Two runs are not to be compared closely, but the wording is the one thing that changed in that arm, and the thoroughness costs about what the tests grew by.
+- **The recorded output of the 16 tests was read against the task, line by line.** None records a wrong behaviour. Six have a line that needs the source to be understood, each of them a request that carries a cookie from before a sign-in or made with another secret, and anonymous as the task requires. The given text was compared word for word as in the first run, with no difference in any attempt.
+
+Where the tokens went, as the median of each arm:
+
+| Median tokens per attempt | `less_given` | `put_given` |
+| --- | ---: | ---: |
+| Implementation code | 775 | 780 |
+| Test code | 856 | 845 |
+| Interface signatures | 39 | 77 |
+| Build files | 173 | 166 |
+| Other comments | 11 | 6 |
+| Paths | 623 | 622 |
+| Argument names and JSON structure | 344 | 150 |
+| JSON escaping of file text | 202 | 251 |
+| JSON escaping of commands | 14 | 11 |
+| Text to find, in edits | 237 | 230 |
+| Shell commands without their paths | 554 | 521 |
+| Messages to the user | 100 | 107 |
+| Reasoning | 156 | 120 |
+| Not accounted | 369 | 223 |
+| All output tokens, median | 4,526 | 4,141 |
+
+What `put` did not change is what the agents write in order to know what to write: looking at files and `./ocai` lookups are 491 tokens a session without it and 613 with it.
 
 ## Third measured run: another model
 

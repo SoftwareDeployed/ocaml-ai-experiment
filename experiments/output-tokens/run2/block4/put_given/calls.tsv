@@ -1,0 +1,13 @@
+4.546	0.112	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $b/src; find $a -type f; rg -n '
+9.669	0.333	bash d=$(ocamlfind query dream); ./ocai show Dream.memory_sessions,Dream.cookie_sessions,Dream.sql_sessions,Dream.invalidate_session,Dream.put_session,Dream.origin_r
+14.513	0.029	bash d=$(ocamlfind query dream); tail -60 $d/server/session.ml; tail -55 $d/server/origin_referrer_check.ml; rg 'val (session|set_session|redirect|json|test|request)
+19.128	0.021	bash d=$(ocamlfind query melange-json)/ppx; rg -n 'allow_extra|length|isArray|is_array' $d/*js*.ml | head -45; d=$(ocamlfind query dream); rg -n 'typed_middleware|fa
+24.979	0.012	bash d=$(ocamlfind query dream); tail -128 $d/server/router.ml; d=$(ocamlfind query melange-json); head -164 $d/ppx/ppx_deriving_json_js.ml | tail -120
+57.435	1.554	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth b=packages/reason-realtime/dream-middleware/src == $a/js/dune ~ (libraries universal_reason_react_stor
+65.787	0.069	bash a=packages/universal-reason-react/auth; d=$(ocamlfind query dream); rg '^let scope' $d/server/router.ml -A25; rg '^' $a/dream/AuthSession.re -N; ./ocai expand $
+73.073	0.113	bash a=packages/universal-reason-react/auth; ./ocai expand $a/native/Auth.ml auth_state | head -60; ./ocai expand $a/js/Auth.re auth_state | head -65; d=$(ocamlfind 
+96.847	0.867	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/dune + (test (name session_test) (modules session_test) (modes native) (libraries dream lwt
+100.751	0.21	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune test $a $b >_build/auth-test-output 2>&1; tail -65 _build/auth-test-ou
+106.412	0.188	bash b=packages/reason-realtime/dream-middleware; a=packages/universal-reason-react/auth; rg '^' $b/{dune,test/dune} | head -70; git status --short; git diff --check
+110.824	0.013	bash b=packages/reason-realtime/dream-middleware/test; rg 'DB_URL|postgres|skip|Alcotest.run' $b/{test_db,dream_middleware_test,action_store_test}.ml | head -25; rg 
+114.134	1.066	bash b=packages/reason-realtime/dream-middleware/test; set -o pipefail; dune exec ./$b/dream_middleware_test.exe 2>&1 | tail -12

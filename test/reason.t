@@ -191,3 +191,12 @@ is the start of a string. `put` says so when the formatter fails on it.
     | None => 0
     | Some(n) => n
     };
+
+A string that is meant as one does not bring the hint.
+
+  $ ../bin/ocai.exe put --no-build <<'END' 2>&1 | grep -c 'begins a string'
+  > == web/Text.re
+  > let json = {|{"id": 1}|}; let broken = (;
+  > END
+  0
+  [1]

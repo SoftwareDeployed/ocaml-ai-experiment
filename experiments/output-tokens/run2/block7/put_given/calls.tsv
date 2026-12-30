@@ -1,0 +1,16 @@
+6.527	0.011	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; ./ocai help; ./ocai brief $a; ./ocai brief $b; find $a -type f; ocamlfi
+10.03	0.112	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; ./ocai help; ./ocai brief $a; ./ocai brief $b; find $a -type f; ocamlfi
+16.9	0.011	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+16.9	0.011	read packages/universal-reason-react/auth/js/Auth.re
+16.9	0.011	read packages/universal-reason-react/auth/native/Auth.ml
+16.9	0.385	bash d=$(ocamlfind query dream); ./ocai show Dream.memory_sessions,Dream.sql_sessions,Dream.cookie_sessions,Dream.invalidate_session,Dream.set_session_field,Dream.se
+21.412	0.251	bash d=$(ocamlfind query dream); ./ocai show Dream.set_secret,Dream.pipeline,Dream.redirect $d; ./ocai source origin_referrer_check,invalidate_session,session_field,
+30.243	0.083	bash d=$(ocamlfind query dream); ./ocai source getter,scope $d/server; rg -n 'length|Array|record|null' $d/../melange-json/ppx/*js*.ml | grep -v common | head -45; r
+39.628	0.274	bash d=$(ocamlfind query dream); ./ocai source apply,under,invalidate,memory_sessions $d/server; ./ocai show Server_builder packages/reason-realtime/dream-middleware
+73.104	1.725	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth b=packages/reason-realtime/dream-middleware/src == $a/js/dune ~ (libraries universal_reason_react_stor
+79.608	0.323	bash a=packages/universal-reason-react/auth; git diff --stat; git status --short; ./ocai expand $a/js/Auth.re auth_state | head -100; ./ocai expand $a/native/Auth.ml
+82.658	0.002	read packages/universal-reason-react/auth/dream/AuthSession.re
+89.003	0.247	bash d=$(ocamlfind query dream); ./ocai show Dream.session_id,Dream.status_to_int,Dream.body,Dream.header $d | head -40; a=packages/universal-reason-react/auth; ./oc
+111.77	0.877	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/dune + (test (name session_test) (modules session_test) (modes native) (libraries universal
+116.905	1.229	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune test $a; dune promote $a/test/session_test.expected; dune exec $b/test
+124.453	0.358	bash git status --short; git diff --check; a=packages/universal-reason-react/auth; dune build $a/js $a/dream $a/test/session_test.exe; dune exec $a/test/session_test

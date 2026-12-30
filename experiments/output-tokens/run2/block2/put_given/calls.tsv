@@ -1,0 +1,19 @@
+4.931	0.138	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $b/src | head -40; ls -R $a; git
+10.302	0.488	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; ./ocai source make,run $b; ./ocai show Server_builder $b; ./ocai show D
+17.306	0.008	read packages/reason-realtime/dream-middleware/src/server_builder.ml
+17.306	0.009	read packages/reason-realtime/dream-middleware/src/cloudflare_compat.re
+17.306	0.008	read packages/universal-reason-react/auth/js/Auth.re
+17.306	0.008	read packages/universal-reason-react/auth/native/Auth.ml
+17.307	0.009	read $SWITCH/lib/dream/server/session.ml
+17.307	0.008	read $SWITCH/lib/melange-json-native/melange_json.ml
+24.76	0.177	bash d=$(ocamlfind query dream); ./ocai show Dream.scope,Dream.any,Dream.session_field $d; rg -n 'getter|failwith' $d/server/session.ml; rg -n 'let (scope|router)|mi
+29.213	0.13	bash d=$(ocamlfind query melange-json); rg -n 'length|isArray|is_array|strict|allow_extra' $d/ppx/*.ml | head -40; rg -n 'strict|allow_extra' $d-native/ppx/*.ml | he
+61.162	1.78	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth b=packages/reason-realtime/dream-middleware/src == $a/dune ~ (dirs js native test) ==> (dirs js native
+66.981	0.176	bash a=packages/universal-reason-react/auth; git diff --stat; git status --short; ./ocai expand $a/js/Auth.re auth_state | head -85; ./ocai show Dream.request,Dream.
+71.844	0.375	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re user | head -60; ./ocai expand $a/native/Auth.ml user | head -65; ./ocai show Dream.status_t
+75.242	0.001	read packages/universal-reason-react/auth/dream/AuthSession.re
+98.293	0.26	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/dune + (test (name session_test) (modules session_test) (modes native) (libraries universal
+101.731	0.885	bash ./ocai put <<'EOF' == packages/universal-reason-react/auth/test/session_test.re ~ with_sessions(~store, ~secret="test secret", ()) ==> with_sessions(~store, ~se
+105.433	0.171	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune test $a $b; dune promote $a/test/session_test.expected
+112.451	0.217	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune build $a/js @$a/runtest @$b/runtest; git diff --check; git status --sh
+119.618	3.237	bash b=packages/reason-realtime/dream-middleware/test; ./ocai source run $b | head -20; rg 'DB_URL|skip|env|Alcotest' $b/{dream_middleware_test,test_db}.ml | head -3

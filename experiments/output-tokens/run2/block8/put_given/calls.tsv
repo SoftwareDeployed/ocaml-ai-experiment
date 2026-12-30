@@ -1,0 +1,15 @@
+3.697	0.136	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $b/src; ls -R $a; ocamlfind quer
+8.34	0.319	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; ./ocai brief $a/dream; grep -h '^' $a/{js/Auth.re,native/Auth.ml} $b/se
+12.495	0.183	bash d=$(ocamlfind query dream); grep -h '^' $d/server/origin_referrer_check.ml; tail -75 $d/server/session.ml; tail -90 $d/server/router.ml; m=$(ocamlfind query mel
+30.182	1.377	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth b=packages/reason-realtime/dream-middleware/src == $a/js/dune ~ universal_reason_react_store_js) ==> u
+35.14	0.12	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re | head -130; ./ocai expand $a/native/Auth.ml | head -100; d=$(ocamlfind query dream); rg -A2
+38.453	0.215	bash a=packages/universal-reason-react/auth; for f in $a/js/Auth.re $a/native/Auth.ml; do ./ocai expand $f auth_state; ./ocai expand $f user; done; d=$(ocamlfind que
+43.425	0.044	bash rg 'allow_extra|allow_unknown|strict = false' packages demos -g '*.re' -g '*.ml' | head; rg 'allow_extra|allow_unknown|strict' $(ocamlfind query melange-json-na
+60.851	1.022	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth == $a/native/Auth.ml ~ role : string } [@@deriving json] ==> role : string } [@@json.allow_extra_field
+66.738	0.076	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; grep -h '^' $a/dream/AuthSession.re $b/src/server_builder.ml; ls $b; git st
+71.285	0.176	bash a=packages/universal-reason-react/auth; ./ocai brief $a/test | head -18; d=$(ocamlfind query dream); ./ocai show Dream.status_to_int,Dream.log,Dream.initialize_
+94.85	0.212	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/dune + (test (name session_test) (modules session_test) (modes native) (libraries universal
+98.927	0.883	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/session_test.re ~ try {ignore(decode(Melange_json.of_string(text))); printf("accepted %s\\n"
+103.35	1.44	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/test; dune test $a/test; dune promote $a/test/session_test.expected; dune bu
+110.622	0.006	read packages/universal-reason-react/auth/test/session_test.expected
+115.684	0.18	bash a=packages/universal-reason-react/auth; git status --short; git diff --check; dune build @$a/test/runtest $a/js $a/dream

@@ -1,0 +1,25 @@
+7.298	0.208	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $b/src | head -60; find $a -type
+13.604	0.333	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; d=$(ocamlfind query dream); ./ocai brief $a/dream; ./ocai show Cloudfla
+18.688	0.081	bash d=$(ocamlfind query dream)/server; rg '^' $d/origin_referrer_check.ml; rg -n 'session_of_request|failwith|invalidate|field request|let memory_sessions' $d/sessi
+24.86	0.071	bash j=$(ocamlfind query melange-json-native); rg 'extra|strict|allow_unknown' $j/ppx $(ocamlfind query melange-json)/ppx | head -35; rg 'val request :' $(ocamlfind 
+39.94	0.011	edit packages/universal-reason-react/auth/dune
+39.941	0.01	edit packages/universal-reason-react/auth/native/dune
+39.941	0.01	edit packages/universal-reason-react/auth/js/dune
+39.941	0.011	edit packages/universal-reason-react/auth/js/Auth.re
+39.941	0.011	edit packages/universal-reason-react/auth/js/Auth.rei
+39.941	0.011	edit packages/universal-reason-react/auth/native/Auth.ml
+39.942	0.011	edit packages/universal-reason-react/auth/native/Auth.mli
+39.942	0.011	write packages/universal-reason-react/auth/dream/dune
+49.604	0.002	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+64.305	0.001	write packages/universal-reason-react/auth/dream/AuthSession.re
+67.831	1.284	bash a=packages/universal-reason-react/auth; refmt --in-place $a/dream/AuthSession.re $a/js/Auth.re{,i}; dune build $a/{js,native,dream}; ./ocai expand $a/js/Auth.re
+72.768	0.134	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re user; ./ocai expand $a/native/Auth.ml user | head -80; rg '^' $a/dream/AuthSession.re; ls _b
+79.41	0.123	bash d=$(ocamlfind query dream); rg 'val (status_to_int|initialize_log|set_log|log_enabled|test|body|header|router)' $d/dream.mli; rg '^' packages/reason-realtime/dr
+84.425	0.031	bash d=$(ocamlfind query dream); rg 'val initialize_log|type log_level' $d/dream.mli -A13; rg 'let route ' packages/reason-realtime/dream-middleware/src/middleware.m
+111.081	0.002	edit packages/universal-reason-react/auth/test/dune
+111.081	0.001	write packages/universal-reason-react/auth/test/session_test.expected
+111.081	0.001	write packages/universal-reason-react/auth/test/session_test.re
+115.782	0.001	edit packages/universal-reason-react/auth/test/session_test.re
+119.793	1.183	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; refmt --in-place $a/test/session_test.re; ocamlformat --inplace $a/native/A
+123.755	0.793	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; dune test $a/test; dune promote $a/test/session_test.expected; dune exec $b
+132.476	0.301	bash a=packages/universal-reason-react/auth; ./ocai expand $a/native/Auth.ml auth_state | head -45; rg '^' $a/test/session_test.expected; dune build @$a/test/runtest
