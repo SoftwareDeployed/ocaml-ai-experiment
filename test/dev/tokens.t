@@ -132,3 +132,40 @@ program each one runs. The text given to `./ocai put` is not a command.
         11    5.5%  git
         10    5.0%  names for paths
         23   11.5%  other
+
+`--mine` says what a shorthand could save in the sources under a directory:
+the module prefixes they write, with what opening each module would save where
+that pays, and the lines they write most often. Comments and the text of
+strings do not count, and neither does the module that an `open` names.
+
+  $ mkdir src
+  $ cat > src/a.ml <<'END'
+  > (* Dream.get in a comment *)
+  > open Lwt.Syntax
+  > let a = Dream.get "/a" handler
+  > let b = Dream.get "Dream.post" handler
+  > let c = Dream.post "/c" handler
+  > let d = Auth.Anonymous
+  > END
+  $ cat > src/b.re <<'END'
+  > /* Dream.get in a comment */
+  > let a = Dream.get("/a", handler);
+  > let a = Dream.get("/b", handler);
+  > let a = Dream.get("/c", handler);
+  > END
+  $ ../../bin/tokens.exe --mine --top 3 src | sed 's/^$/~/'
+  2 sources, 281 tokens of code.
+  ~
+  Module prefixes, by what opening the module would save where that pays:
+     uses  files  tokens   saved  prefix
+        6      2      36      14  Dream
+        1      1       5       0  Auth (pays in 0)
+  ~
+  Lines written three times or more, by what they cost in all:
+    times  tokens   total  line
+        3      29      87  let a = Dream.get(" ", handler);
+  $ ../../bin/tokens.exe --mine nowhere 2>&1
+  ocai: no OCaml or Reason sources under nowhere
+  [1]
+  $ ../../bin/tokens.exe --mine 2>&1 | head -n 1
+  Usage: ocai tokens [FILE...]

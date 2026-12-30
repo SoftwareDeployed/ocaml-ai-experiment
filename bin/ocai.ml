@@ -776,7 +776,8 @@ let writing_less ~put () =
     @ if ocaml && Sys.file_exists ".ocamlformat" then [ "`ocamlformat --inplace FILES` for OCaml" ] else []
   in
   (* A project that has no test is not asked to write one: a Dune file with
-     a test stanza or the runtest alias, or a cram test. *)
+     a test stanza or the runtest alias, or a cram test. And the rule gives
+     way to a task that says where its tests go. *)
   let tests =
     files (fun entry -> entry = "dune" || Filename.check_suffix entry ".t") "."
     |> List.exists (fun (path, _) ->
@@ -851,7 +852,8 @@ let writing_less ~put () =
               once, as in `a=%s`, and write `$a` after that." longest ])
     @ (if not tests then []
        else
-         [ "**One test.** Write one test executable of your own, no more and no fewer, \
+         [ "**One test.** Where the task does not say where its tests go, write one test \
+            executable of your own, no more and no fewer, \
             with one observation for each behaviour the task lists. Let it print what it \
             observes, one line each, and declare it with `(test (name NAME) ...)` beside \
             an empty `NAME.expected` file. Run `dune test DIR` once, then `dune promote` \

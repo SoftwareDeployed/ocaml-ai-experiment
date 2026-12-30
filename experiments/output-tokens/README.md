@@ -593,6 +593,24 @@ Eight blocks, 16 attempts, one after another on one machine, all from commit `85
 - **No session with the section looked anything up.** Three of the eight sessions without it made one call to look something up and took 22 to 24 s, where the other five took 16 to 17. The calls themselves took under a second, so the time is in the second turn of the model. The sessions with the section made no call and took 13 to 16 s. That is what these eight blocks show, and not a tested effect of the rule about calls.
 - **Layout is what is left to take.** The program is returned with its line breaks and indentation, which are 18% of its tokens without the section and 16% with it. The section does not ask to leave them out in a project that has no formatter to put them back.
 
+## Sixth measured run: a third task
+
+The first task is a feature in a large project and the second one program returned as text. The third is the [maintenance task](../README.md#maintenance-pilot-shared-task) of this repository: a change to existing code with its regression tests, made by editing three files of a small OCaml project. It has what the invoice task lacks, files to edit and tests to write, and its sessions are short enough for three arms.
+
+| Arm | What the agent starts with |
+| --- | --- |
+| `ocai` | the CLI and the summary that `./ocai sync` generates |
+| `less` | the same, with the section that `./ocai sync --less` generates for that project |
+| `put` | as `less`, with the rule that asks for `./ocai put` in place of `write` and `edit` calls |
+
+This task says where its tests go, into the existing test file, and allows no change to the build files. The section asked for a test executable of the agent's own. It now asks for one only where the task does not say where its tests go (`less.t`), the second defect that generating the section for another task has shown. For this project the section has three rules: dense code, few calls or `./ocai put`, and the one about the test.
+
+The plan, written before the run: eight blocks of the three arms, the order rotating, from the commit that holds this plan, reported whatever the outcome ([`registration.sh`](registration.sh)).
+
+- **The measure** is the output tokens the API reports, `ocai` minus `less` and `less` minus `put` within blocks, each as a mean with its 95% interval. In the [earlier pairs](../direct-edits/README.md) on this task a session wrote 723 to 842.
+- **With it**: the implementation and test code sent, the calls and the seconds.
+- **The gates** are the grade of the maintenance pilot: only the three files changed, the public signatures kept, the project's build and tests, the operator's assertions, and tests that fail on the implementation the task started from.
+
 ## Risks
 
 - **Quality traded for tokens.** It happened four times. In the pilot the first brief made agents drop documentation and both briefs came with tests that check less, in the first run "at most one test" became no test in two attempts, and in the fifth one program of eight dropped one of its two indexes and goes through the invoices instead. No suite noticed any of it. Hence the gates, the reading of what the tests record, and the reading of the programs.
