@@ -883,7 +883,20 @@ let dictionary ranks =
        "let to_json u = `Assoc [ \"id\", `String u.id; \"role\", `String u.role ]",
        "[@@deriving json]");
       ("application", "f(x, y)", "f x y");
-      ("nested application", "f(g(x), h(y))", "f (g x) (h y)") ]
+      ("nested application", "f(g(x), h(y))", "f (g x) (h y)");
+      ("inference", "let add (x : int) (y : int) : int = x + y", "let add x y = x + y");
+      ("include", "let create = Hashtbl.create\nlet find = Hashtbl.find_opt\nlet add = Hashtbl.replace", "include Hashtbl");
+      ("polymorphic variant",
+       "type status = Active | Suspended\nlet show = function Active -> \"active\" | Suspended -> \"suspended\"",
+       "let show = function `Active -> \"active\" | `Suspended -> \"suspended\"");
+      ("pattern in the parameter", "let label user = let { id; role } = user in id ^ \":\" ^ role",
+       "let label { id; role } = id ^ \":\" ^ role");
+      ("function as a value", "List.map (fun user -> Some user) users", "List.map Option.some users");
+      ("operator as a function", "List.map (fun x -> x * 2) xs", "List.map (( * ) 2) xs");
+      ("pipeline", "to_string (to_json (of_json (of_string text)))", "text |> of_string |> of_json |> to_json |> to_string");
+      ("guard", "| Some user -> if user.role = role then handler user else forbidden",
+       "| Some user when user.role = role -> handler user | Some _ -> forbidden");
+      ("quoted string, in a JSON argument", "\\\"{\\\\\\\"id\\\\\\\":1}\\\"", "{|{\\\"id\\\":1}|}") ]
 
 (* What a shorthand could save in the sources of a project: the module
    prefixes they write, with what opening each module would save, and the

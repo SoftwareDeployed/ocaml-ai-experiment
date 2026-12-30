@@ -260,7 +260,7 @@ The [Android cross-compiler](https://github.com/ocaml-cross/opam-cross-android/t
 
 Four runs on Resync had made lookups faster and the sessions barely shorter. [A session's time is what the model writes](output-tokens/README.md): a median 32 s per 1,000 output tokens. Counting where those tokens go showed that code is a third of them, that 31% is the packaging of tool calls, with a further tenth not accounted for, and that 11% is documentation the request already contained.
 
-**Change:** `./ocai tokens` counts what text costs a model to write. It is byte-pair encoding in OCaml over a published vocabulary and agrees with the reference tokenizer on every file and sample it was tried on. `--session` says where the output tokens of a recorded session went, `--commands` what its shell commands were for, and `--dictionary` which operators are one token and what a dozen OCaml forms cost. A symbol is not cheaper than a word, and Reason converted to OCaml by the tools is 5% longer: what pays is idiom, derivers and writing without layout.
+**Change:** `./ocai tokens` counts what text costs a model to write. It is byte-pair encoding in OCaml over a published vocabulary and agrees with the reference tokenizer on every file and sample it was tried on. `--session` says where the output tokens of a recorded session went, `--commands` what its shell commands were for, and `--dictionary` which operators are one token and what some twenty OCaml forms cost. A symbol is not cheaper than a word, and Reason converted to OCaml by the tools is 5% longer: what pays is idiom, derivers and writing without layout.
 
 **Change:** `./ocai sync --less` adds a section to the generated block of `AGENTS.md` that asks for less, in the project's terms: dense code, no layout where the project has a formatter, few calls, and one test that prints what it observes and lets `dune promote` record it.
 
@@ -305,7 +305,15 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 - Generating the section for this task showed a second defect. It asked for a test executable of the agent's own where the task names the file its tests go into. Its first sentence was made to give way to such a task before the run, and none of the 16 attempts with the section stepped outside the three files. A review then found that its last sentence, against assertions, still stood, where 15 of the 16 rightly added assertions. The whole rule now gives way.
 - The same review found the grade of that run too loose in three places. It is stricter now, and all 24 attempts pass it with the same lines.
 
-Still open are a second large task in another project and a test kit in Resync.
+**Change:** an arm of the trial starts with a test kit in the tree, a client for a Dream handler in a library of its own, with its interface in the request. It is what every agent had written anew in its own test: a request with the right headers, the cookie kept between calls, a line printed for each answer.
+
+**Result:** the planned check was six blocks with and without the kit, reported whatever the outcome. In the [seventh run](output-tokens/README.md#seventh-measured-run-a-test-kit) all 12 attempts passed the hidden suites.
+
+- The agents sent 158 tokens fewer of test code, a fifth (8 to 308), and a session wrote 372 fewer, 8% (47 to 697). Both are established, the first by little.
+- Every agent used the kit and none wrote a client beside it. The tests check no less: all 12 check the codecs, both guards, sign-out and the cross-site refusal.
+- The kit is the trial's. Whether Resync gets such a module is for its owner.
+
+Still open is a second large task in another project.
 
 ## Limits of the experiment
 
