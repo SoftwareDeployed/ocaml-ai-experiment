@@ -10,9 +10,12 @@
 #   The grade is the one of that pilot: only the three files changed, the
 #   public signatures kept, the build and the tests of the project, the
 #   operator's assertions (../acceptance.ml), and tests that fail on the
-#   implementation the task started from. The signatures are compared by the
-#   type checker: each interface has to include the other. The tests have to
-#   build on that implementation and fail when they run.
+#   implementation the task started from. The signatures are compared as the
+#   compiler parses the interface, without its documentation, so that only
+#   comments may change. The tests have to build on that implementation, and
+#   the test program has to end with an error of its own when it runs. The two
+#   tests of the starting file that the change does not concern have to stand
+#   word for word and still run.
 # TRIAL_CHECK tests the harness without calling a model:
 #   patch:FILE   apply a saved submission instead
 #   nothing      change nothing
@@ -136,16 +139,28 @@ rm -f "$run/diff.out"
   [ "$session" != no ] || status=fail
   outside=$(printf '%s\n' "$changed" | grep -v -x -F -e '' $(for f in $permitted; do printf -- '-e %s ' "$f"; done) || true)
   if [ -z "$outside" ]; then echo "scope: only the three files"; else echo "scope: CHANGED $(printf '%s' "$outside" | tr '\n' ' ')"; status=fail; fi
-  # The signatures, compared by the type checker: each interface has to
-  # include the other, so that comments and the order of the declarations may
-  # differ and nothing else.
-  sig="$run/signature"; rm -rf "$sig"; mkdir -p "$sig"
-  cp "$cli/example/lib/user.mli" "$sig/user.mli"
-  cp "$cli/example/lib/user_service.mli" "$sig/original.mli"
-  cp "$project/example/lib/user_service.mli" "$sig/attempt.mli"
-  printf '%s\n' 'module Forth (X : module type of Original) : module type of Attempt = X' \
-                'module Back (X : module type of Attempt) : module type of Original = X' > "$sig/check.ml"
-  if ( cd "$sig" && toolchain ocamlc -c user.mli original.mli attempt.mli check.ml ) > "$run/signature.log" 2>&1; then echo "signatures: unchanged"; else echo "signatures: CHANGED"; status=fail; fi
+  # The signatures: the interface as the compiler parses it, without its
+  # documentation, has to be the one the task started from. So comments may
+  # change and nothing else, not even the order of the declarations.
+  parsed() {
+    toolchain ocamlc -stop-after parsing -dsource "$1" 2>&1 \
+      | perl -0pe 's/\[\@{2,3}ocaml\.(?:doc|text)\s+"(?:[^"\\]|\\.)*"\s*\]//gs; s/\s+//g'
+  }
+  theirs=$(parsed "$project/example/lib/user_service.mli")
+  if [ -n "$theirs" ] && [ "$theirs" = "$(parsed "$cli/example/lib/user_service.mli")" ]; then echo "signatures: unchanged"; else echo "signatures: CHANGED"; status=fail; fi
+  # The checks the change does not concern: the two tests of the starting file
+  # that are about other things have to stand word for word, and each has to
+  # be named once more in the code, where it is run.
+  kept=yes
+  theirs=$(tr -d '[:space:]' < "$project/example/test/test_user_service.ml")
+  code=$(toolchain ocamlc -stop-after parsing -dsource "$project/example/test/test_user_service.ml" 2>&1)
+  for name in test_invalid_emails duplicate_preserves_user; do
+    given=$(perl -0ne "print \$1 if /^(let $name\b.*?)(?=^let |\z)/ms" "$cli/example/test/test_user_service.ml" | tr -d '[:space:]')
+    [ -n "$given" ] || { echo "the starting tests have no $name" >&2; exit 1; }
+    case $theirs in *"$given"*) ;; *) kept=no ;; esac
+    [ "$(printf '%s' "$code" | grep -o "\b$name\b" | wc -l)" -ge 2 ] || kept=no
+  done
+  if [ "$kept" = yes ]; then echo "unrelated checks: kept"; else echo "unrelated checks: CHANGED"; status=fail; fi
   # Built and tested in a fresh copy of the fixture with the three files of the attempt.
   rm -rf "$run/build" "$run/original"
   fixture "$run/build"
@@ -153,12 +168,20 @@ rm -f "$run/diff.out"
   if ( cd "$run/build" && toolchain dune build --root . @all && toolchain dune runtest --root . ) > "$run/build.log" 2>&1; then echo "build and tests: ok"; else echo "build and tests: FAILED"; status=fail; fi
   if report=$( toolchain sh "$cli/experiments/grade.sh" "$run/build" 2>&1 ); then echo "acceptance: ok"; else echo "acceptance: FAILED $(printf '%s' "$report" | tail -n 1 | cut -c1-120)"; status=fail; fi
   # The tests of the attempt on the implementation the task started from:
-  # they have to build there, and then fail when they run.
+  # they have to build there, and the test program itself has to end with an
+  # error when it runs. A program that cannot run is the harness's failure.
   fixture "$run/original"
   cp "$project/example/test/test_user_service.ml" "$run/original/example/test/test_user_service.ml"
+  program="$run/original/_build/default/example/test/test_user_service.exe"
   if ! ( cd "$run/original" && toolchain dune build --root . @all ) > "$run/original.log" 2>&1; then echo "its tests on the original: DO NOT BUILD"; status=fail
-  elif ( cd "$run/original" && toolchain dune runtest --root . ) >> "$run/original.log" 2>&1; then echo "its tests on the original: PASS, so they do not test the change"; status=fail
-  else echo "its tests on the original: fail, as they should"; fi
+  else
+    [ -x "$program" ] || { echo "the build left no test program in $run/original" >&2; exit 1; }
+    code=0
+    ( cd "$(dirname "$program")" && ./test_user_service.exe ) >> "$run/original.log" 2>&1 || code=$?
+    if [ "$code" -eq 0 ]; then echo "its tests on the original: PASS, so they do not test the change"; status=fail
+    elif [ "$code" -ge 126 ]; then echo "the test program of $run/original could not run or was killed: exit $code" >&2; exit 1
+    else echo "its tests on the original: fail, as they should"; fi
+  fi
   echo "RESULT $status"
 } > "$run/grade.txt"
 wall=$(echo "$(cat "$run/end") - $(cat "$run/start")" | bc)

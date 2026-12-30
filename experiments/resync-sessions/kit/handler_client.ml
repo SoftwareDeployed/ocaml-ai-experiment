@@ -1,3 +1,6 @@
+(* A kit for tests prints what it sees: that is its work. *)
+[@@@ocai.edge]
+
 type t = { handler : Dream.handler; host : string; mutable cookie : string }
 
 let make ?(host = "example.org") handler = { handler; host; cookie = "" }

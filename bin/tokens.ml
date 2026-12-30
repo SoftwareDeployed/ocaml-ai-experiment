@@ -885,7 +885,8 @@ let dictionary ranks =
       ("application", "f(x, y)", "f x y");
       ("nested application", "f(g(x), h(y))", "f (g x) (h y)");
       ("inference", "let add (x : int) (y : int) : int = x + y", "let add x y = x + y");
-      ("include", "let create = Hashtbl.create\nlet find = Hashtbl.find_opt\nlet add = Hashtbl.replace", "include Hashtbl");
+      ("include, which passes on the rest of the module too",
+       "let create = Hashtbl.create\nlet find_opt = Hashtbl.find_opt\nlet replace = Hashtbl.replace", "include Hashtbl");
       ("polymorphic variant",
        "type status = Active | Suspended\nlet show = function Active -> \"active\" | Suspended -> \"suspended\"",
        "let show = function `Active -> \"active\" | `Suspended -> \"suspended\"");
@@ -905,7 +906,9 @@ let dictionary ranks =
 
 (* The text with the inside of comments and strings made blank, so that only
    code is counted: OCaml comments, or Reason ones in a Reason source,
-   strings, and quoted strings with their tags, as in {sql|...|sql}. *)
+   strings, and quoted strings with their tags, as in {sql|...|sql}. Comments
+   nest in both, and in an OCaml comment a string is a string, so that the
+   end of a comment inside it does not end the comment. *)
 let code_only ~reason text =
   let n = String.length text in
   let out = Bytes.of_string text in
@@ -923,7 +926,7 @@ let code_only ~reason text =
   let rec code i =
     if i < n then
       if (not reason) && starts i "(*" && not (starts i "(*)") then (blank i; blank (i + 1); comment 1 (i + 2))
-      else if reason && starts i "/*" then (blank i; blank (i + 1); block (i + 2))
+      else if reason && starts i "/*" then (blank i; blank (i + 1); block 1 (i + 2))
       else if reason && starts i "//" then line i
       else if text.[i] = '"' then string (i + 1)
       else
@@ -940,10 +943,31 @@ let code_only ~reason text =
         blank i;
         blank (i + 1);
         if depth = 1 then code (i + 2) else comment (depth - 1) (i + 2))
-      else (blank i; comment depth (i + 1))
-  and block i =
+      else if text.[i] = '"' then (blank i; comment depth (within (i + 1) "\""))
+      else
+        match tag i with
+        | Some id ->
+            let close = "|" ^ id ^ "}" in
+            for k = i to i + String.length id + 1 do blank k done;
+            comment depth (within (i + String.length id + 2) close)
+        | None -> blank i; comment depth (i + 1)
+  (* Blank a string or a quoted string inside a comment, up to and with what
+     closes it, and say where the comment goes on. *)
+  and within i close =
+    if i >= n then n
+    else if close = "\"" && text.[i] = '\\' && i + 1 < n then (blank i; blank (i + 1); within (i + 2) close)
+    else if starts i close then (
+      for k = i to i + String.length close - 1 do blank k done;
+      i + String.length close)
+    else (blank i; within (i + 1) close)
+  and block depth i =
     if i < n then
-      if starts i "*/" then (blank i; blank (i + 1); code (i + 2)) else (blank i; block (i + 1))
+      if starts i "/*" then (blank i; blank (i + 1); block (depth + 1) (i + 2))
+      else if starts i "*/" then (
+        blank i;
+        blank (i + 1);
+        if depth = 1 then code (i + 2) else block (depth - 1) (i + 2))
+      else (blank i; block depth (i + 1))
   and line i = if i < n && text.[i] <> '\n' then (blank i; line (i + 1)) else code i
   and string i =
     if i < n then
@@ -990,9 +1014,19 @@ let mine ranks ~top dirs =
          for the whole path of modules before it. *)
       let here = Hashtbl.create 16 in
       let word_end i = let rec go k = if k < n && inside text.[k] then go (k + 1) else k in go i in
+      (* The dot before [i] follows a value and not a module, as in
+         user.Auth.role: the word before it begins with a small letter, or a
+         bracket closes there. *)
+      let after_value i =
+        i >= 2
+        &&
+        let rec start k = if k >= 0 && inside text.[k] then start (k - 1) else k + 1 in
+        let k = start (i - 2) in
+        if k <= i - 2 then lower text.[k] else text.[i - 2] = ')' || text.[i - 2] = ']' || text.[i - 2] = '}'
+      in
       let rec scan i previous =
         if i < n then
-          if upper text.[i] && (i = 0 || not (inside text.[i - 1] || text.[i - 1] = '.')) then (
+          if upper text.[i] && (i = 0 || not (inside text.[i - 1]) && (text.[i - 1] <> '.' || after_value i)) then (
             (* A path of module names, then a value, a type or a constructor. *)
             let rec path stop parts =
               if stop + 1 < n && text.[stop] = '.' && (upper text.[stop + 1] || lower text.[stop + 1]) then
@@ -1051,7 +1085,8 @@ let mine ranks ~top dirs =
   let first k rows = List.filteri (fun i _ -> i < k) rows in
   Printf.printf "%d sources, %d tokens of code.\n\n" (List.length files) !total;
   print_endline "Module prefixes, by what opening the module would save in the sources where that pays.";
-  print_endline "Each source is counted again with the prefix left out; what an open would shadow is not checked.";
+  print_endline "An estimate for each prefix on its own: the source is counted again with that prefix left";
+  print_endline "out, and what an open would shadow is not checked.";
   Printf.printf "%7s %6s %7s %7s  %s\n" "uses" "files" "tokens" "saved" "prefix";
   Hashtbl.fold (fun prefix row rows -> (prefix, row) :: rows) prefixes []
   |> List.sort (fun (p, (_, c, _, s, _)) (q, (_, d, _, t, _)) -> compare (t, d, p) (s, c, q))
@@ -1089,8 +1124,9 @@ program each one runs: looking at files, ./ocai, dune, formatters, git.
 shorthand could save there: the module prefixes they write, with the tokens
 that opening each module would save, and the lines with a name in them that
 they write most often. Comments and the text of strings are left out. The
-saving is counted on each source with the prefix left out; what an open would
-shadow is not checked. --top sets how many (12).
+saving is an estimate for each prefix on its own: the source is counted again
+with that prefix left out, and what an open would shadow is not checked.
+--top sets how many (12).
 --fetch downloads the vocabulary (o200k_base) to the cache; OCAI_VOCABULARY
 names another file in the same format.|}
 

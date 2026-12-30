@@ -296,21 +296,21 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 
 **Change:** `./ocai tokens --mine DIR` prints what a shorthand could save in the sources of a project: the module prefixes they write, with what opening each module would save where that pays, and the lines they write most often. Comments and the text of strings are left out. `tokens.t` covers it.
 
-**Result:** no run, since it finds next to nothing to try. In the 16 modules of the second run no qualified name is written more than three times in a module, and opening the three modules they call would save 27 tokens in a module of 670. In Resync's own packages, outside generated code, opening every module where that pays would save 5% of 215,649 tokens. These are savings of a rewrite by text, which does not check what an open would shadow. The long forms that a lint for tokens would name are rare in the files the agents created: a search by regular expressions finds six in the 56 attempts of the first model, and 24 in the eight of the second, 21 of them `Lwt.bind` or `Lwt.map` written out. So no prelude of operators was built, and no such lint.
+**Result:** no run, since it finds next to nothing to try. In the 16 modules of the second run no qualified name is written more than three times in a module, and opening the three modules they call would save an estimated 27 tokens in a module of 670. In Resync's own packages, outside generated code, opening every module where that pays would save an estimated 5% of 215,649 tokens. The estimates are made for each prefix on its own, by text, and do not check what an open would shadow. Five long forms that a lint for tokens would name are rare in the files the agents created: [`long-forms.sh`](output-tokens/long-forms.sh) finds five matches in the 56 attempts of the first model, and 24 in the eight of the second, 21 of them `Lwt.bind` or `Lwt.map` written out. So no prelude of operators was built, and no such lint.
 
 **Result:** on a third task, a change to existing code with its tests in this repository's own fixture, the planned check was eight blocks of three arms, reported whatever the outcome. In the [sixth run](output-tokens/README.md#sixth-measured-run-a-third-task) all 24 attempts passed every gate.
 
 - The section saved 65 output tokens a session, 9% (22 to 108), which is established.
 - `put` on top of it saved calls, a median two where there were five, and a saving of tokens is not established: 21 fewer (−48 to 89). Its agents replaced whole definitions by their names where the others sent only the lines they changed.
 - Generating the section for this task showed a second defect. It asked for a test executable of the agent's own where the task names the file its tests go into. Its first sentence was made to give way to such a task before the run, and none of the 16 attempts with the section stepped outside the three files. A review then found that its last sentence, against assertions, still stood, where 15 of the 16 rightly added assertions. The whole rule now gives way.
-- The same review found the grade of that run too loose in three places. It is stricter now, and all 24 attempts pass it with the same lines.
+- That review and the next found the grade of that run too loose in four places. It is stricter now, and all 24 attempts pass it.
 
 **Change:** an arm of the trial starts with a test kit in the tree, a client for a Dream handler in a library of its own, with its interface in the request. It is what every agent had written anew in its own test: a request with the right headers, the cookie kept between calls, a line printed for each answer.
 
 **Result:** the planned check was six blocks with and without the kit, reported whatever the outcome. In the [seventh run](output-tokens/README.md#seventh-measured-run-a-test-kit) all 12 attempts passed the hidden suites.
 
 - The agents sent 158 tokens fewer of test code, a fifth (8 to 308), and a session wrote 372 fewer, 8% (47 to 697). Both are established, the first by little.
-- Every agent used the kit and none wrote a client beside it. The tests check no less: all 12 check the codecs, both guards, sign-out and the cross-site refusal.
+- Every agent used the kit and none wrote a client beside it. The tests cover the same five behaviours: all 12 check the codecs, both guards, sign-out and the cross-site refusal.
 - The kit is the trial's. Whether Resync gets such a module is for its owner.
 
 Still open is a second large task in another project.

@@ -138,11 +138,13 @@ the module prefixes they write, with what opening each module would save where
 that pays, and the lines with a name in them that they write most often. Each
 source is counted again with the prefix left out. Comments and the text of
 strings do not count, with a tag or without, and neither does the module that
-an `open` or an `open!` names.
+an `open` or an `open!` names. A prefix after a value counts, as in
+`user.Auth.role`.
 
   $ mkdir src
   $ cat > src/a.ml <<'END'
   > (* Dream.get in a comment, (* and Dream.get in one inside it *) *)
+  > (* A string in a comment, "*)", does not end it: Dream.get *)
   > open Lwt.Syntax
   > open! Lwt.Infix
   > let a = Dream.get "/a" handler
@@ -150,22 +152,24 @@ an `open` or an `open!` names.
   > let c = Dream.post {|Dream.get|} handler
   > let d = Dream.post {sql|Dream.get |} Dream.get|sql} handler
   > let e = Auth.Anonymous
+  > let f user = user.Auth.role
   > END
   $ cat > src/b.re <<'END'
-  > /* Dream.get in a comment */
+  > /* Dream.get in a comment, /* and in one inside it */ Dream.get */
   > // Dream.get in another
   > let a = Dream.get("/a", handler);
   > let a = Dream.get("/b", handler);
   > let a = Dream.get("/c", handler);
   > END
   $ ../../bin/tokens.exe --mine --top 3 src | sed 's/^$/~/'
-  2 sources, 425 tokens of code.
+  2 sources, 550 tokens of code.
   ~
   Module prefixes, by what opening the module would save in the sources where that pays.
-  Each source is counted again with the prefix left out; what an open would shadow is not checked.
+  An estimate for each prefix on its own: the source is counted again with that prefix left
+  out, and what an open would shadow is not checked.
      uses  files  tokens   saved  prefix
         7      2      42      19  Dream
-        1      1       5       0  Auth (pays in 0)
+        2      1      10       0  Auth (pays in 0)
   ~
   Lines with a name in them that are written three times or more, by what they cost in all:
     times  tokens   total  line

@@ -30,6 +30,7 @@ for block in "$run"/block*; do
       --arg result "$(tail -n 1 "$d/grade.txt" | cut -d' ' -f2)" \
       --arg scope "$(line scope "$d")" --arg signatures "$(line signatures "$d")" --arg tests "$(line 'build and tests' "$d")" \
       --arg acceptance "$(line acceptance "$d")" --arg original "$(line 'its tests on the original' "$d")" \
+      --arg unrelated "$(line 'unrelated checks' "$d")" \
       --arg test_lines "$(added 'example/test/test_user_service[.]ml$' "$d/agent.patch" | grep -c . || true)" \
       --arg code_lines "$(added 'example/lib/user_service[.]ml$' "$d/agent.patch" | grep -c . || true)" \
       --argjson budget "$budget" \
@@ -43,7 +44,8 @@ for block in "$run"/block*; do
          calls_failed: ([ $outcomes[] | select(.failed) ] | length),
          passed: ($result == "pass"),
          gates: { scope: ($scope == "only the three files"), signatures: ($signatures == "unchanged"), tests: ($tests == "ok"),
-                  acceptance: ($acceptance == "ok"), fails_on_the_original: ($original | startswith("fail")) },
+                  acceptance: ($acceptance == "ok"), fails_on_the_original: ($original | startswith("fail")),
+                  unrelated_checks_kept: ($unrelated == "kept") },
          lines_added: { implementation: ($code_lines | tonumber), tests: ($test_lines | tonumber) },
          where_the_tokens_went: $budget }'
     [ -f "$d/sent.jsonl" ] || rm -f "$sent"
@@ -64,7 +66,7 @@ done | jq -L "$here" -s --args '
         ($arms | map(. as $arm | [ $blocks[].arms[$arm] | select(. != null) ] as $s
           | { key: $arm,
               value: { attempts: ($s | length), passed: ([ $s[] | select(.passed) ] | length),
-                       gates: ([ "scope", "signatures", "tests", "acceptance", "fails_on_the_original" ]
+                       gates: ([ "scope", "signatures", "tests", "acceptance", "fails_on_the_original", "unrelated_checks_kept" ]
                                | map(. as $g | { key: $g, value: ([ $s[] | select(.gates[$g]) ] | length) }) | from_entries),
                        output_tokens: ([ $s[].output_tokens ] | spread),
                        reasoning_tokens: ([ $s[].reasoning_tokens ] | spread),

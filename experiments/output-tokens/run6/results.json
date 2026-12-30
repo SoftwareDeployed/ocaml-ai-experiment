@@ -34,7 +34,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -80,7 +81,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 4,
@@ -126,7 +128,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 7,
@@ -182,7 +185,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -228,7 +232,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 5,
@@ -274,7 +279,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 4,
@@ -330,7 +336,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -376,7 +383,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 4,
@@ -422,7 +430,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -478,7 +487,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -524,7 +534,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 4,
@@ -570,7 +581,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 4,
@@ -626,7 +638,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -672,7 +685,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 4,
@@ -718,7 +732,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 7,
@@ -774,7 +789,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -820,7 +836,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -866,7 +883,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 5,
@@ -922,7 +940,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -968,7 +987,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 5,
@@ -1014,7 +1034,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -1070,7 +1091,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -1116,7 +1138,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -1162,7 +1185,8 @@
             "signatures": true,
             "tests": true,
             "acceptance": true,
-            "fails_on_the_original": true
+            "fails_on_the_original": true,
+            "unrelated_checks_kept": true
           },
           "lines_added": {
             "implementation": 8,
@@ -1199,7 +1223,8 @@
         "signatures": 8,
         "tests": 8,
         "acceptance": 8,
-        "fails_on_the_original": 8
+        "fails_on_the_original": 8,
+        "unrelated_checks_kept": 8
       },
       "output_tokens": {
         "mean": 705.6,
@@ -1269,7 +1294,8 @@
         "signatures": 8,
         "tests": 8,
         "acceptance": 8,
-        "fails_on_the_original": 8
+        "fails_on_the_original": 8,
+        "unrelated_checks_kept": 8
       },
       "output_tokens": {
         "mean": 640.5,
@@ -1339,7 +1365,8 @@
         "signatures": 8,
         "tests": 8,
         "acceptance": 8,
-        "fails_on_the_original": 8
+        "fails_on_the_original": 8,
+        "unrelated_checks_kept": 8
       },
       "output_tokens": {
         "mean": 620,

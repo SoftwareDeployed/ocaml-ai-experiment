@@ -1,5 +1,8 @@
-(** A client for a Dream handler in a test. It keeps the cookie between calls,
-    as a browser does, and prints one line for each answer. *)
+(** A client for a Dream handler in a test. It keeps the cookie between calls
+    and prints one line for each answer. It is not a browser: it holds one
+    cookie, the first pair of the latest [Set-Cookie] header, and knows nothing
+    of expiry, deletion, paths or a second cookie. That is enough for a server
+    with one session cookie. *)
 
 type t
 (** A handler and the cookie the client holds for it. *)
