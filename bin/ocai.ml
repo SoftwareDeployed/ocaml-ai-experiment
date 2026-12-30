@@ -761,7 +761,8 @@ let end_mark = "<!-- END ocai sync -->"
 (* What an agent writes costs more time than what it looks up: a session's
    time is its output tokens, and code is a third of them. This section of
    the generated summary asks for less, in the project's own terms: the
-   formatters it can use and a long directory of its own. It is opt-in. *)
+   formatters it can use, a long directory of its own, and a test only where
+   the project has tests. It is opt-in. *)
 let less_heading = "## Writing less"
 
 let put_marker = "./ocai put <<"
@@ -773,6 +774,16 @@ let writing_less ~put () =
   let formatters =
     (if reason then [ "`refmt --in-place FILES` for Reason" ] else [])
     @ if ocaml && Sys.file_exists ".ocamlformat" then [ "`ocamlformat --inplace FILES` for OCaml" ] else []
+  in
+  (* A project that has no test is not asked to write one: a Dune file with
+     a test stanza or the runtest alias, or a cram test. *)
+  let tests =
+    files (fun entry -> entry = "dune" || Filename.check_suffix entry ".t") "."
+    |> List.exists (fun (path, _) ->
+           Filename.check_suffix path ".t"
+           ||
+           let text = In_channel.with_open_bin path In_channel.input_all in
+           find_sub "(test" text <> None || find_sub "runtest" text <> None)
   in
   (* The longest directory that holds sources, as the example of a path
      worth naming once. *)
@@ -838,12 +849,14 @@ let writing_less ~put () =
          [ Printf.sprintf
              "**Short paths.** Begin a shell command by naming each long directory \
               once, as in `a=%s`, and write `$a` after that." longest ])
-    @ [ "**One test.** Write one test executable of your own, no more and no fewer, \
-         with one observation for each behaviour the task lists. Let it print what it \
-         observes, one line each, and declare it with `(test (name NAME) ...)` beside \
-         an empty `NAME.expected` file. Run `dune test DIR` once, then `dune promote` \
-         records the output; read it and check each line against the task. Do not \
-         write assertions." ]
+    @ (if not tests then []
+       else
+         [ "**One test.** Write one test executable of your own, no more and no fewer, \
+            with one observation for each behaviour the task lists. Let it print what it \
+            observes, one line each, and declare it with `(test (name NAME) ...)` beside \
+            an empty `NAME.expected` file. Run `dune test DIR` once, then `dune promote` \
+            records the output; read it and check each line against the task. Do not \
+            write assertions." ])
   in
   String.concat "\n"
     ([ less_heading; "";

@@ -49,7 +49,15 @@ let main () =
   | [ "replay"; folder ] -> Replay.replay folder
   | [ "grade"; ("-h" | "--help") ] -> print_endline "Usage: ./ocai benchmark grade EXE"
   | [ "grade"; exe ] -> print_endline (Run.grade_exe ~deadline:(Process.now () +. 60.) exe)
-  | _ -> raise (Arg.Bad "expected run ARGS, replay [DIR] or grade EXE")
+  (* For a harness that runs its own sessions on this task: the request the
+     runner sends to an arm, and the program in what an agent answered. *)
+  | "request" :: arm :: rest when List.mem arm arms && List.length rest <= 1 ->
+      let instructions = match rest with [ file ] -> read file | _ -> "" in
+      print_string (request_for ~instructions (prompt ()) arm)
+  | [ "answer" ] -> print_string (Run.answer (In_channel.input_all stdin))
+  | _ ->
+      raise (Arg.Bad "expected run ARGS, replay [DIR], grade EXE, \
+                      request plain|ocai [INSTRUCTIONS] or answer")
 
 let () =
   let error code message = prerr_endline ("ocai: " ^ message); exit code in

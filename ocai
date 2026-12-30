@@ -44,7 +44,7 @@ case ${1:-help} in
     benchmark)
         shift
         case ${1:-help} in
-            run|replay|grade) target=benchmark ;;
+            run|replay|grade|request|answer) target=benchmark ;;
             test) shift; target=test_benchmark ;;
             help|-h|--help) usage; exit 0 ;;
             *) usage >&2; exit 2 ;;

@@ -13,8 +13,17 @@ is written in the project's terms, so it names only what the project has.
   ~
   1. **Dense code.** Open the modules you call instead of qualifying each name
   2. **Few calls.** Create a file with one `write` call. Put all changes to an
-  3. **One test.** Write one test executable of your own, no more and no fewer
   <!-- END ocai sync -->
+
+A project that has tests is asked for one test of the agent's own, and a
+project that has none is not.
+
+  $ mkdir test && echo '(test (name counter_test))' > test/dune && echo 'let () = ()' > test/counter_test.ml
+  $ ../../bin/ocai.exe sync
+  $ sed -n '/^## Writing less/,/^<!-- END/p' AGENTS.md | grep -o '^[0-9]\. \*\*[A-Za-z ]*\.\*\*'
+  1. **Dense code.**
+  2. **Few calls.**
+  3. **One test.**
 
 Without a formatter it does not ask for code without layout. With one it names
 the command, and for Reason sources the Reason forms.

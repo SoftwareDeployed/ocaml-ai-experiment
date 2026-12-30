@@ -504,6 +504,23 @@ The plan, written before the run: six blocks of the two arms, the order alternat
 - **With it**: the tokens of the finished module, the output tokens the API reports, the seconds, and the calls that end in an error, since a syntax the model writes less surely would cost there.
 - **The gates** of the earlier runs. One attempt of the new arm is run first and not counted, to see that the request can be followed.
 
+## Fifth measured run: a second task
+
+Everything above is one task. The second is the [invoice task](../reconcile/README.md) of this repository: one OCaml file against two supplied modules, returned as text and graded by 48 hidden reports. It is another kind of work. There is no test to write and no call that changes a file, and the code is OCaml throughout. Nothing for writing less was designed from its sessions.
+
+| Arm | What the agent starts with |
+| --- | --- |
+| `ocai` | the CLI and the summary that `./ocai sync` generates: the enhanced arm of that benchmark with today's CLI, whose summary has one sentence more than in its latest run |
+| `less` | the same, with the section that `./ocai sync --less` generates for that project |
+
+Generating the section for a second project showed a defect before any session ran. It asked for one test in a project that has none, for a task that allows no change to the project. The section is meant to name only what a project has, so it now asks for a test only where the project has tests (`less.t`). For this project it has two rules, dense code and few calls.
+
+The plan, written before the run: eight blocks of the two arms, the order alternating, from the commit that holds this plan, reported whatever the outcome. The request is the one the benchmark's runner sends to its enhanced arm, which `./ocai benchmark request` prints, and the agent has that runner's tools ([`invoice.sh`](invoice.sh)).
+
+- **The measure** is the output tokens the API reports, `ocai` minus `less` within blocks, as a mean with its 95% interval. In the latest run of the benchmark the sessions of this arm wrote 689 to 757.
+- **With it**: the tokens of the program each attempt returns, which were 632 to 667 in that run, the reasoning tokens and the seconds.
+- **The gates**: the answer is one program, the project is unchanged, the program builds and all 48 reports pass.
+
 ## Risks
 
 - **Quality traded for tokens.** It happened three times. In the pilot the first brief made agents drop documentation and both briefs came with tests that check less, and in the first run "at most one test" became no test in two attempts. No suite noticed any of it. Hence the gates, and the reading of what the tests record.

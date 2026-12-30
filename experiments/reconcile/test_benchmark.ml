@@ -10,8 +10,8 @@ let rejects ?(reason="") f =
   | exception Failure msg when contains msg reason -> ()
   | _ -> fail "expected failure containing %S" reason
 
-let cli ?(status=0) args =
-  let result = Process.execute ~cwd:"." ~deadline:(Process.now () +. 120.) ("./ocai" :: args) in
+let cli ?(status=0) ?input args =
+  let result = Process.execute ?input ~cwd:"." ~deadline:(Process.now () +. 120.) ("./ocai" :: args) in
   if result.status <> status then
     fail "ocai %s: exit %d, expected %d: %s" (String.concat " " args)
       result.status status result.err;
@@ -256,6 +256,18 @@ let conditions () =
   check (Json.equal (get "starter" sheet) (snapshot documented));
   check (string "instructions_sha256" sheet = digest (read (here / "sheet/instructions.md")))
 
+(* A harness outside the runner asks for the request and for the program in
+   an answer. Both are what the runner itself uses: with the instructions of
+   an archived run the request is the one that run recorded. *)
+let request_and_answer () =
+  let sent = string "request_sha256" (get "ocai" (first (archived "sheet"))) in
+  let printed = cli ["benchmark"; "request"; "ocai"; here / "sheet/instructions.md"] in
+  check (digest (String.trim printed) = sent);
+  check (cli ["benchmark"; "request"; "plain"] = request_for (prompt ()) "plain");
+  ignore (cli ~status:2 ["benchmark"; "request"; "other"]);
+  check (cli ~input:"```ocaml\nlet () = ()\n```\n" ["benchmark"; "answer"] = "let () = ()\n");
+  ignore (cli ~status:1 ~input:"no program, only ``` a fence" ["benchmark"; "answer"])
+
 let bad_evidence () = with_temp (fun dir ->
     let audited = archived "audited" in
     let ocai = get "ocai" (first audited) in
@@ -347,7 +359,7 @@ let () =
                "paired statistics", statistics; "original corpus and oracle", frozen_corpus;
                "sample is not acceptance", sample_only; "new run and replay", new_run;
                "changed starters", rejected_edits; "identical conditions", conditions;
-               "bad evidence", bad_evidence;
+               "bad evidence", bad_evidence; "request and answer", request_and_answer;
                "invoice demo", invoice_demo; "six archived comparisons", replays] in
   Printexc.record_backtrace true;
   with_temp (fun dir ->
