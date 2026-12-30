@@ -10,12 +10,16 @@
 #   The grade is the one of that pilot: only the three files changed, the
 #   public signatures kept, the build and the tests of the project, the
 #   operator's assertions (../acceptance.ml), and tests that fail on the
-#   implementation the task started from.
+#   implementation the task started from. The signatures are compared by the
+#   type checker: each interface has to include the other. The tests have to
+#   build on that implementation and fail when they run.
 # TRIAL_CHECK tests the harness without calling a model:
 #   patch:FILE   apply a saved submission instead
 #   nothing      change nothing
 #   finish       summarize and grade an attempt in OUT/ARM whose session ran
 #                and whose grading did not; nothing of the session is redone
+#   regrade      grade such an attempt once more; its first grade is kept as
+#                grade.txt.first
 # Environment: OCAI_SWITCH_BIN (bin directory of the OCaml 5.3 switch that
 #   builds this repository), TRIAL_MODEL.
 # Needs jq, bc and perl.
@@ -39,9 +43,14 @@ esac
 mkdir -p "$out"
 run=$(cd "$out" && pwd)/$arm
 project="$run/project"
-if [ "$check" = finish ]; then
+if [ "$check" = finish ] || [ "$check" = regrade ]; then
   [ -s "$run/events.jsonl" ] && [ -d "$project" ] && [ -d "$run/before" ] || { echo "$run has no session to finish" >&2; exit 2; }
-  ! grep -q '^RESULT' "$run/grade.txt" 2>/dev/null || { echo "$run is graded" >&2; exit 2; }
+  if [ "$check" = finish ]; then
+    ! grep -q '^RESULT' "$run/grade.txt" 2>/dev/null || { echo "$run is graded" >&2; exit 2; }
+  else
+    grep -q '^RESULT' "$run/grade.txt" 2>/dev/null || { echo "$run is not graded" >&2; exit 2; }
+    [ -f "$run/grade.txt.first" ] || cp "$run/grade.txt" "$run/grade.txt.first"
+  fi
 else
   [ ! -e "$run" ] || { echo "$run exists" >&2; exit 2; }
   mkdir -p "$run"
@@ -51,7 +60,7 @@ toolchain() { ( export PATH="$OCAI_SWITCH_BIN:$PATH" CAML_LD_LIBRARY_PATH="${OCA
 # A copy of the fixture as the task starts from it, without history or build output.
 fixture() { mkdir -p "$1"; ( cd "$cli" && cp -R .gitignore dune-project example "$1/" ); }
 
-if [ "$check" != finish ]; then
+if [ "$check" != finish ] && [ "$check" != regrade ]; then
   # Untimed setup: the fixture, the CLI installed in it, and the summary,
   # written by the installed CLI, so that every arm starts with it built.
   fixture "$project"
@@ -105,9 +114,21 @@ if [ -s "$run/events.jsonl" ]; then
        "$run/events.jsonl" > /dev/null; then session=yes; fi
 fi
 
-# What the agent changed: the files that differ from what it started from, build output left out.
-( cd "$run" && diff -ruN -x _build before project | sed -e '/^\(---\|+++\) /s/\t.*$//' -e 's#^--- before/#--- a/#' -e 's#^+++ project/#+++ b/#' -e 's#^diff -ruN -x _build before/\(.*\) project/.*#diff --git a/\1 b/\1#' ) > "$run/agent.patch" || true
-changed=$(cd "$run" && diff -rq -x _build before project | sed -e 's#^Files before/\(.*\) and project/.* differ$#\1#' -e 's#^Only in project/\(.*\): \(.*\)$#\1/\2#' -e 's#^Only in project: \(.*\)$#\1#' -e 's#^Only in before/\(.*\): \(.*\)$#\1/\2 (removed)#' -e 's#^Only in before: \(.*\)$#\1 (removed)#' || true)
+# What the agent changed: the files that differ from what it started from,
+# build output left out. diff ends with 1 when files differ and with more when
+# it could not compare them.
+differences() {
+  local status=0
+  ( cd "$run" && diff "$@" -x _build before project ) > "$run/diff.out" || status=$?
+  [ "$status" -le 1 ] || { echo "diff could not compare what $run started from with what it left" >&2; exit 1; }
+}
+differences -ruN
+sed -e '/^\(---\|+++\) /s/\t.*$//' -e 's#^--- before/#--- a/#' -e 's#^+++ project/#+++ b/#' \
+    -e 's#^diff -ruN -x _build before/\(.*\) project/.*#diff --git a/\1 b/\1#' "$run/diff.out" > "$run/agent.patch"
+differences -rq
+changed=$(sed -e 's#^Files before/\(.*\) and project/.* differ$#\1#' -e 's#^Only in project/\(.*\): \(.*\)$#\1/\2#' -e 's#^Only in project: \(.*\)$#\1#' \
+              -e 's#^Only in before/\(.*\): \(.*\)$#\1/\2 (removed)#' -e 's#^Only in before: \(.*\)$#\1 (removed)#' "$run/diff.out")
+rm -f "$run/diff.out"
 
 {
   status=pass
@@ -115,19 +136,29 @@ changed=$(cd "$run" && diff -rq -x _build before project | sed -e 's#^Files befo
   [ "$session" != no ] || status=fail
   outside=$(printf '%s\n' "$changed" | grep -v -x -F -e '' $(for f in $permitted; do printf -- '-e %s ' "$f"; done) || true)
   if [ -z "$outside" ]; then echo "scope: only the three files"; else echo "scope: CHANGED $(printf '%s' "$outside" | tr '\n' ' ')"; status=fail; fi
-  # The signatures as they stand without comments and white space.
-  bare() { perl -0pe 's/\(\*.*?\*\)//gs' "$1" | tr -d '[:space:]'; }
-  if [ "$(bare "$project/example/lib/user_service.mli")" = "$(bare "$cli/example/lib/user_service.mli")" ]; then echo "signatures: unchanged"; else echo "signatures: CHANGED"; status=fail; fi
+  # The signatures, compared by the type checker: each interface has to
+  # include the other, so that comments and the order of the declarations may
+  # differ and nothing else.
+  sig="$run/signature"; rm -rf "$sig"; mkdir -p "$sig"
+  cp "$cli/example/lib/user.mli" "$sig/user.mli"
+  cp "$cli/example/lib/user_service.mli" "$sig/original.mli"
+  cp "$project/example/lib/user_service.mli" "$sig/attempt.mli"
+  printf '%s\n' 'module Forth (X : module type of Original) : module type of Attempt = X' \
+                'module Back (X : module type of Attempt) : module type of Original = X' > "$sig/check.ml"
+  if ( cd "$sig" && toolchain ocamlc -c user.mli original.mli attempt.mli check.ml ) > "$run/signature.log" 2>&1; then echo "signatures: unchanged"; else echo "signatures: CHANGED"; status=fail; fi
   # Built and tested in a fresh copy of the fixture with the three files of the attempt.
   rm -rf "$run/build" "$run/original"
   fixture "$run/build"
   for f in $permitted; do cp "$project/$f" "$run/build/$f"; done
   if ( cd "$run/build" && toolchain dune build --root . @all && toolchain dune runtest --root . ) > "$run/build.log" 2>&1; then echo "build and tests: ok"; else echo "build and tests: FAILED"; status=fail; fi
   if report=$( toolchain sh "$cli/experiments/grade.sh" "$run/build" 2>&1 ); then echo "acceptance: ok"; else echo "acceptance: FAILED $(printf '%s' "$report" | tail -n 1 | cut -c1-120)"; status=fail; fi
-  # The tests of the attempt on the implementation the task started from: they have to fail.
+  # The tests of the attempt on the implementation the task started from:
+  # they have to build there, and then fail when they run.
   fixture "$run/original"
   cp "$project/example/test/test_user_service.ml" "$run/original/example/test/test_user_service.ml"
-  if ( cd "$run/original" && toolchain dune runtest --root . ) > "$run/original.log" 2>&1; then echo "its tests on the original: PASS, so they do not test the change"; status=fail; else echo "its tests on the original: fail, as they should"; fi
+  if ! ( cd "$run/original" && toolchain dune build --root . @all ) > "$run/original.log" 2>&1; then echo "its tests on the original: DO NOT BUILD"; status=fail
+  elif ( cd "$run/original" && toolchain dune runtest --root . ) >> "$run/original.log" 2>&1; then echo "its tests on the original: PASS, so they do not test the change"; status=fail
+  else echo "its tests on the original: fail, as they should"; fi
   echo "RESULT $status"
 } > "$run/grade.txt"
 wall=$(echo "$(cat "$run/end") - $(cat "$run/start")" | bc)

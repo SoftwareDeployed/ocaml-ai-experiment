@@ -891,22 +891,35 @@ let dictionary ranks =
    something is written many times, and this says where that is. *)
 
 (* The text with the inside of comments and strings made blank, so that only
-   code is counted. OCaml and Reason comments, strings and quoted strings. *)
-let code_only text =
+   code is counted: OCaml comments, or Reason ones in a Reason source,
+   strings, and quoted strings with their tags, as in {sql|...|sql}. *)
+let code_only ~reason text =
   let n = String.length text in
   let out = Bytes.of_string text in
   let blank i = if Bytes.get out i <> '\n' then Bytes.set out i ' ' in
   let starts i sub = i + String.length sub <= n && String.sub text i (String.length sub) = sub in
+  (* The tag of a quoted string that begins at [i]: the letters between its
+     brace and its bar. *)
+  let tag i =
+    if text.[i] <> '{' then None
+    else
+      let rec stop k = if k < n && ((text.[k] >= 'a' && text.[k] <= 'z') || text.[k] = '_') then stop (k + 1) else k in
+      let k = stop (i + 1) in
+      if k < n && text.[k] = '|' then Some (String.sub text (i + 1) (k - i - 1)) else None
+  in
   let rec code i =
     if i < n then
-      if starts i "(*" && not (starts i "(*)") then (blank i; blank (i + 1); comment 1 (i + 2))
-      else if starts i "/*" then (blank i; blank (i + 1); block (i + 2))
-      else if starts i "//" then line i
+      if (not reason) && starts i "(*" && not (starts i "(*)") then (blank i; blank (i + 1); comment 1 (i + 2))
+      else if reason && starts i "/*" then (blank i; blank (i + 1); block (i + 2))
+      else if reason && starts i "//" then line i
       else if text.[i] = '"' then string (i + 1)
-      else if starts i "{|" then quoted (i + 2)
-      else if text.[i] = '\'' && i + 2 < n && text.[i + 2] = '\'' then code (i + 3)
-      else if text.[i] = '\'' && i + 3 < n && text.[i + 1] = '\\' && text.[i + 3] = '\'' then code (i + 4)
-      else code (i + 1)
+      else
+        match tag i with
+        | Some id -> quoted ("|" ^ id ^ "}") (i + String.length id + 2)
+        | None ->
+            if text.[i] = '\'' && i + 2 < n && text.[i + 2] = '\'' then code (i + 3)
+            else if text.[i] = '\'' && i + 3 < n && text.[i + 1] = '\\' && text.[i + 3] = '\'' then code (i + 4)
+            else code (i + 1)
   and comment depth i =
     if i < n then
       if starts i "(*" then (blank i; blank (i + 1); comment (depth + 1) (i + 2))
@@ -924,8 +937,9 @@ let code_only text =
       if text.[i] = '\\' && i + 1 < n then (blank i; blank (i + 1); string (i + 2))
       else if text.[i] = '"' then code (i + 1)
       else (blank i; string (i + 1))
-  and quoted i =
-    if i < n then if starts i "|}" then code (i + 2) else (blank i; quoted (i + 1))
+  and quoted close i =
+    if i < n then
+      if starts i close then code (i + String.length close) else (blank i; quoted close (i + 1))
   in
   code 0;
   Bytes.to_string out
@@ -950,23 +964,17 @@ let mine ranks ~top dirs =
   if files = [] then fail "no OCaml or Reason sources under %s" (String.concat " " dirs);
   let upper c = c >= 'A' && c <= 'Z' and lower c = (c >= 'a' && c <= 'z') || c = '_' in
   let inside c = upper c || lower c || (c >= '0' && c <= '9') || c = '\'' in
-  (* What a prefix costs on one name: the tokens of the name with it, less those without. *)
-  let extras = Hashtbl.create 256 in
-  let extra prefix name =
-    match Hashtbl.find_opt extras (prefix, name) with
-    | Some n -> n
-    | None ->
-        let n = max 0 (tokens (" " ^ prefix ^ "." ^ name) - tokens (" " ^ name)) in
-        Hashtbl.add extras (prefix, name) n;
-        n
-  in
   let prefixes = Hashtbl.create 64 (* prefix -> uses, tokens, files, saved, files where opening pays *)
   and lines = Hashtbl.create 1024 in
   let total = ref 0 in
   List.iter (fun file ->
-      let text = code_only (In_channel.with_open_bin file In_channel.input_all) in
-      total := !total + tokens text;
+      let reason = ends file [ ".re"; ".rei" ] in
+      let text = code_only ~reason (In_channel.with_open_bin file In_channel.input_all) in
+      let whole = tokens text in
+      total := !total + whole;
       let n = String.length text in
+      (* Where each prefix is written in this source: a qualified name counts
+         for the whole path of modules before it. *)
       let here = Hashtbl.create 16 in
       let word_end i = let rec go k = if k < n && inside text.[k] then go (k + 1) else k in go i in
       let rec scan i previous =
@@ -983,23 +991,42 @@ let mine ranks ~top dirs =
             let first = word_end i in
             let stop, parts = path first [ String.sub text i (first - i) ] in
             (match parts with
-             | name :: (_ :: _ as modules) when previous <> "open" && previous <> "include" && previous <> "module" ->
+             | _ :: (_ :: _ as modules) when previous <> "open" && previous <> "include" && previous <> "module" ->
                  let prefix = String.concat "." (List.rev modules) in
-                 let uses, cost = Option.value ~default:(0, 0) (Hashtbl.find_opt here prefix) in
-                 Hashtbl.replace here prefix (uses + 1, cost + extra prefix name)
+                 Hashtbl.replace here prefix (i :: Option.value ~default:[] (Hashtbl.find_opt here prefix))
              | _ -> ());
             scan stop "")
           else if lower text.[i] && (i = 0 || not (inside text.[i - 1])) then
             let stop = word_end i in
             scan stop (String.sub text i (stop - i))
-          else scan (i + 1) (if text.[i] = ' ' || text.[i] = '\n' || text.[i] = '\t' then previous else "")
+          else
+            (* White space keeps the word before it, and so does the ! of open! and include!. *)
+            let keeps =
+              text.[i] = ' ' || text.[i] = '\n' || text.[i] = '\t'
+              || (text.[i] = '!' && (previous = "open" || previous = "include"))
+            in
+            scan (i + 1) (if keeps then previous else "")
       in
       scan 0 "";
-      Hashtbl.iter (fun prefix (uses, cost) ->
+      Hashtbl.iter (fun prefix places ->
+          (* The source counted again with the module opened at its top and
+             the prefix left out. What the open would shadow is not checked. *)
+          let opening = "open " ^ prefix ^ if reason then ";\n" else "\n" in
+          let cut = String.length prefix + 1 in
+          let buffer = Buffer.create (n + 64) in
+          Buffer.add_string buffer opening;
+          let rest =
+            List.fold_left (fun from place ->
+                Buffer.add_substring buffer text from (place - from);
+                place + cut)
+              0 (List.rev places)
+          in
+          Buffer.add_substring buffer text rest (n - rest);
+          let gain = whole - tokens (Buffer.contents buffer) in
           let u, c, f, saved, paying = Option.value ~default:(0, 0, 0, 0, 0) (Hashtbl.find_opt prefixes prefix) in
-          let gain = cost - tokens ("open " ^ prefix ^ "\n") in
           Hashtbl.replace prefixes prefix
-            (u + uses, c + cost, f + 1, (saved + if gain > 0 then gain else 0), (paying + if gain > 0 then 1 else 0)))
+            ( u + List.length places, c + gain + tokens opening, f + 1,
+              (saved + if gain > 0 then gain else 0), (paying + if gain > 0 then 1 else 0) ))
         here;
       String.split_on_char '\n' text
       |> List.iter (fun line ->
@@ -1010,7 +1037,8 @@ let mine ranks ~top dirs =
     files;
   let first k rows = List.filteri (fun i _ -> i < k) rows in
   Printf.printf "%d sources, %d tokens of code.\n\n" (List.length files) !total;
-  print_endline "Module prefixes, by what opening the module would save where that pays:";
+  print_endline "Module prefixes, by what opening the module would save in the sources where that pays.";
+  print_endline "Each source is counted again with the prefix left out; what an open would shadow is not checked.";
   Printf.printf "%7s %6s %7s %7s  %s\n" "uses" "files" "tokens" "saved" "prefix";
   Hashtbl.fold (fun prefix row rows -> (prefix, row) :: rows) prefixes []
   |> List.sort (fun (p, (_, c, _, s, _)) (q, (_, d, _, t, _)) -> compare (t, d, p) (s, c, q))
@@ -1019,7 +1047,7 @@ let mine ranks ~top dirs =
          Printf.printf "%7d %6d %7d %7d  %s%s\n" uses files cost saved prefix
            (if paying = files then "" else Printf.sprintf " (pays in %d)" paying));
   print_newline ();
-  print_endline "Lines written three times or more, by what they cost in all:";
+  print_endline "Lines with a name in them that are written three times or more, by what they cost in all:";
   Printf.printf "%7s %7s %7s  %s\n" "times" "tokens" "total" "line";
   Hashtbl.fold (fun line times rows -> if times >= 3 then (line, times, tokens line) :: rows else rows) lines []
   |> List.filter (fun (_, _, each) -> each >= 3)
@@ -1046,8 +1074,10 @@ program each one runs: looking at files, ./ocai, dune, formatters, git.
 --dictionary prints which operators are one token and what OCaml forms cost.
 --mine reads the OCaml and Reason sources under DIR and prints what a
 shorthand could save there: the module prefixes they write, with the tokens
-that opening each module would save, and the lines they write most often.
-Comments and the text of strings are left out. --top sets how many (12).
+that opening each module would save, and the lines with a name in them that
+they write most often. Comments and the text of strings are left out. The
+saving is counted on each source with the prefix left out; what an open would
+shadow is not checked. --top sets how many (12).
 --fetch downloads the vocabulary (o200k_base) to the cache; OCAI_VOCABULARY
 names another file in the same format.|}
 

@@ -135,33 +135,39 @@ program each one runs. The text given to `./ocai put` is not a command.
 
 `--mine` says what a shorthand could save in the sources under a directory:
 the module prefixes they write, with what opening each module would save where
-that pays, and the lines they write most often. Comments and the text of
-strings do not count, and neither does the module that an `open` names.
+that pays, and the lines with a name in them that they write most often. Each
+source is counted again with the prefix left out. Comments and the text of
+strings do not count, with a tag or without, and neither does the module that
+an `open` or an `open!` names.
 
   $ mkdir src
   $ cat > src/a.ml <<'END'
-  > (* Dream.get in a comment *)
+  > (* Dream.get in a comment, (* and Dream.get in one inside it *) *)
   > open Lwt.Syntax
+  > open! Lwt.Infix
   > let a = Dream.get "/a" handler
   > let b = Dream.get "Dream.post" handler
-  > let c = Dream.post "/c" handler
-  > let d = Auth.Anonymous
+  > let c = Dream.post {|Dream.get|} handler
+  > let d = Dream.post {sql|Dream.get |} Dream.get|sql} handler
+  > let e = Auth.Anonymous
   > END
   $ cat > src/b.re <<'END'
   > /* Dream.get in a comment */
+  > // Dream.get in another
   > let a = Dream.get("/a", handler);
   > let a = Dream.get("/b", handler);
   > let a = Dream.get("/c", handler);
   > END
   $ ../../bin/tokens.exe --mine --top 3 src | sed 's/^$/~/'
-  2 sources, 281 tokens of code.
+  2 sources, 425 tokens of code.
   ~
-  Module prefixes, by what opening the module would save where that pays:
+  Module prefixes, by what opening the module would save in the sources where that pays.
+  Each source is counted again with the prefix left out; what an open would shadow is not checked.
      uses  files  tokens   saved  prefix
-        6      2      36      14  Dream
+        7      2      42      19  Dream
         1      1       5       0  Auth (pays in 0)
   ~
-  Lines written three times or more, by what they cost in all:
+  Lines with a name in them that are written three times or more, by what they cost in all:
     times  tokens   total  line
         3      29      87  let a = Dream.get(" ", handler);
   $ ../../bin/tokens.exe --mine nowhere 2>&1

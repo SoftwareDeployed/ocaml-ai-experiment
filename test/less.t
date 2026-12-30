@@ -25,10 +25,11 @@ project that has none is not.
   2. **Few calls.**
   3. **One test.**
 
-The rule about the test gives way to a task that says where its tests go.
+The whole rule about the test gives way to a task that says where its tests go
+or how they are written.
 
-  $ grep -o '\*\*One test.\*\* [^,]*,' AGENTS.md
-  **One test.** Where the task does not say where its tests go,
+  $ grep -o '\*\*One test.\*\* .*nothing of this rule holds\.' AGENTS.md
+  **One test.** This rule is for a task that leaves its tests to you. Where the task says which file its tests go into or how they are written, do as it says, and nothing of this rule holds.
 
 Without a formatter it does not ask for code without layout. With one it names
 the command, and for Reason sources the Reason forms.

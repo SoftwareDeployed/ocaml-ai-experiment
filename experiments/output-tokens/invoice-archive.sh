@@ -5,7 +5,8 @@
 #   Writes NAME/results.json, NAME/request-ARM.md and, for each attempt, the
 #   grade, phase summary, call list, versions, what the model sent and which
 #   calls failed; for the invoice task the program it returned and the listing
-#   of the project before and after, for the registration task its patch.
+#   of the project before and after, for the registration task its patch and
+#   what its tests print on the implementation the task started from.
 #   Absolute paths of the machine are replaced by $PROJECT, $SWITCH, $WORK
 #   and $HOME.
 # Environment: RESULTS, the script that summarizes the run (default:
@@ -43,6 +44,8 @@ for d in "$run"/block*/*/; do
   jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$out/outcomes.jsonl"
   [ ! -f "$d/main.ml" ] || cp "$d/main.ml" "$out/main.ml"
   [ ! -f "$d/agent.patch" ] || clean < "$d/agent.patch" > "$out/agent.patch"
+  # What the tests of the attempt print on the implementation the task started from.
+  [ ! -f "$d/original.log" ] || clean < "$d/original.log" > "$out/original.log"
   # The files of the project with their hashes, before and after the session.
   [ ! -f "$d/before.sha256" ] || cp "$d/before.sha256" "$d/after.sha256" "$out/"
 done

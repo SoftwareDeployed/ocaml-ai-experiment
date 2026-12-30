@@ -296,13 +296,14 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 
 **Change:** `./ocai tokens --mine DIR` prints what a shorthand could save in the sources of a project: the module prefixes they write, with what opening each module would save where that pays, and the lines they write most often. Comments and the text of strings are left out. `tokens.t` covers it.
 
-**Result:** no run, since it finds nothing to try. In the 16 modules of the second run no name is written more than three times in a module, and opening the three modules they call would save 26 tokens in a module of 670. In Resync's own packages, outside generated code, opening every module where that pays would save 5% of 215,673 tokens. The long forms that a lint for tokens would name do not occur in what the agents write. So no prelude of operators was built, and no such lint.
+**Result:** no run, since it finds next to nothing to try. In the 16 modules of the second run no qualified name is written more than three times in a module, and opening the three modules they call would save 27 tokens in a module of 670. In Resync's own packages, outside generated code, opening every module where that pays would save 5% of 215,649 tokens. These are savings of a rewrite by text, which does not check what an open would shadow. The long forms that a lint for tokens would name are rare in the files the agents created: a search by regular expressions finds six in the 56 attempts of the first model, and 24 in the eight of the second, 21 of them `Lwt.bind` or `Lwt.map` written out. So no prelude of operators was built, and no such lint.
 
 **Result:** on a third task, a change to existing code with its tests in this repository's own fixture, the planned check was eight blocks of three arms, reported whatever the outcome. In the [sixth run](output-tokens/README.md#sixth-measured-run-a-third-task) all 24 attempts passed every gate.
 
 - The section saved 65 output tokens a session, 9% (22 to 108), which is established.
-- `put` on top of it saved the calls, two where there were five, and not the tokens: 21 fewer (−48 to 89). Its agents replaced whole definitions by their names where the others changed three lines of them.
-- Generating the section for this task showed a second defect. It asked for a test executable of the agent's own where the task names the file its tests go into. It now gives way to such a task, and none of the 16 attempts with the section stepped outside the three files.
+- `put` on top of it saved calls, a median two where there were five, and a saving of tokens is not established: 21 fewer (−48 to 89). Its agents replaced whole definitions by their names where the others sent only the lines they changed.
+- Generating the section for this task showed a second defect. It asked for a test executable of the agent's own where the task names the file its tests go into. Its first sentence was made to give way to such a task before the run, and none of the 16 attempts with the section stepped outside the three files. A review then found that its last sentence, against assertions, still stood, where 15 of the 16 rightly added assertions. The whole rule now gives way.
+- The same review found the grade of that run too loose in three places. It is stricter now, and all 24 attempts pass it with the same lines.
 
 Still open are a second large task in another project and a test kit in Resync.
 
