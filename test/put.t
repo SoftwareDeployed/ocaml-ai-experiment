@@ -165,10 +165,10 @@ lines with their line breaks. Windows line breaks in the input are not written.
   notes/list.md: text replaced
   notes/list.md: text replaced
   notes/crlf.md: created
-  $ cat -A notes/list.md notes/crlf.md
-  keep$
-  last$
-  line$
+  $ cat notes/list.md notes/crlf.md | tr '\r' '!'
+  keep
+  last
+  line
 
 After writing it builds the directories it changed and prints the first
 error, so the step needs no second call.

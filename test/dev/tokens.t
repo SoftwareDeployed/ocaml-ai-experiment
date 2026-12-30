@@ -70,7 +70,7 @@ with the punctuation before it, and numbers of any script go by threes.
 
   $ printf 'مرحبا،العالم' | ../../bin/tokens.exe --pieces | wc -l
   2
-  $ printf '!!\xcc\x81a' | ../../bin/tokens.exe --pieces
+  $ printf '!!\314\201a' | ../../bin/tokens.exe --pieces
   "!!\204\129"
   "a"
   $ printf '١٢٣٤' | ../../bin/tokens.exe --pieces | wc -l
@@ -81,7 +81,7 @@ counted and do no harm.
 
   $ printf '%5000s' '' | tr ' ' 'x' | ../../bin/tokens.exe
   5000
-  $ printf 'let\xff\xfe let\xc3' | ../../bin/tokens.exe
+  $ printf 'let\377\376 let\303' | ../../bin/tokens.exe
   6
 
 The text given to `./ocai put` in a shell call is counted as what it is: the
