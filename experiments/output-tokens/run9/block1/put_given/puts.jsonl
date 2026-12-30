@@ -1,0 +1,3 @@
+{"call":5,"how":"shell","put":"formatter","call_failed":true}
+{"call":6,"how":"shell","put":"done","call_failed":false}
+{"call":8,"how":"shell","put":"build","call_failed":true}

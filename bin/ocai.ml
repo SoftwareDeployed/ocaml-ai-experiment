@@ -874,9 +874,9 @@ let writing_less ~put () =
               once, as in `a=%s`, and write `$a` after that." longest ])
     @ (if not tests then []
        else
-         (* The rule comes first and its one exception last. When the exception
-            came first, agents that test with a program and then remove it took
-            it for leave: five of twelve left no test. *)
+         (* The rule comes first and its one exception last. In the one run in
+            which the exception came first, five attempts of twelve ran a test
+            of their own and removed it. *)
          [ "**One test.** Write one test executable of your own, no more and no fewer, \
             and leave it in the tree: a test that is run and then removed is not one. \
             Give it one observation for each behaviour the task lists. Let it print what it \
@@ -925,13 +925,20 @@ let sync ~check ?less ?put file =
   let current =
     if Sys.file_exists file then In_channel.with_open_bin file In_channel.input_all else ""
   in
-  let had_less = find_sub ("\n" ^ less_heading ^ "\n") current <> None in
+  (* What the block holds is read in the block, not in the rest of the file:
+     an example that someone wrote there by hand is not the rule. *)
+  let generated =
+    match (find_sub begin_mark current, find_sub end_mark current) with
+    | Some start, Some stop when start < stop -> String.sub current start (stop - start)
+    | _ -> ""
+  in
+  let had_less = find_sub ("\n" ^ less_heading ^ "\n") generated <> None in
   let put =
     match put with
     | Some put -> put
     | None ->
-        if had_less && find_sub put_marker current <> None then `Shell
-        else if had_less && find_sub put_tool_marker current <> None then `Tool
+        if had_less && find_sub put_marker generated <> None then `Shell
+        else if had_less && find_sub put_tool_marker generated <> None then `Tool
         else `No
   in
   let less = match less with Some less -> less | None -> had_less || put <> `No in
@@ -1465,14 +1472,20 @@ let after_writing ~format ~build ~text changed =
         match run command (arguments @ files) with
         | 0, _ -> Printf.printf "formatted with %s: %d\n" command (List.length files)
         | 127, _ -> Printf.printf "%s is not on PATH: %d not formatted\n" command (List.length files)
-        | _, output ->
+        | _ ->
             (* A formatter stops at the first file it cannot read and leaves
                those after it as they were. So each file is formatted on its
                own, and only those that fail are reported. *)
-            let failed = List.filter (fun file -> fst (run command (arguments @ [ file ])) <> 0) files in
+            let failed =
+              List.filter_map (fun file ->
+                  match run command (arguments @ [ file ]) with 0, _ -> None | _, said -> Some (file, said))
+                files
+            in
             let formatted = List.length files - List.length failed in
             if formatted > 0 then Printf.printf "formatted with %s: %d\n" command formatted;
-            if failed <> [] then Printf.printf "%s could not format:\n%s\n" command (first_lines 6 output);
+            (* Each file that fails, with what the formatter said of it. *)
+            List.iter (fun (_, said) -> Printf.printf "%s could not format:\n%s\n" command (first_lines 6 said)) failed;
+            let failed = List.map fst failed in
             (* A brace and a bar after a closing parenthesis or a name open a
                block and its first case: a string cannot stand there. *)
             let trap text =
@@ -1510,6 +1523,10 @@ let after_writing ~format ~build ~text changed =
 (* The same for files that something else has just written, such as a tool of
    the harness: put --after PATH... *)
 let put_after ~format ~build paths =
+  (* A link may lead out of this directory, which the spelling of a path does
+     not show. So the place a path leads to is looked at too. *)
+  let root = Unix.realpath "." in
+  let inside = if String.ends_with ~suffix:"/" root then root else root ^ "/" in
   let changed =
     List.map (fun raw ->
         if not (Filename.is_relative raw) then fail "put --after: give %s relative to this directory" raw;
@@ -1517,6 +1534,8 @@ let put_after ~format ~build paths =
         if parts = [] || List.mem ".." parts then fail "put --after: %s is not a file in this directory" raw;
         let path = String.concat "/" parts in
         if not (Sys.file_exists path) || Sys.is_directory path then fail "put --after: %s is not a file" path;
+        if not (String.starts_with ~prefix:inside (Unix.realpath path)) then
+          fail "put --after: %s leads out of this directory" path;
         path)
       paths
     |> List.sort_uniq compare

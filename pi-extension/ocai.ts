@@ -8,7 +8,8 @@
  *            format it and build its directory, and add the first error to
  *            the result, so that no call is needed to see it.
  *   protect  refuse a `write`, an `edit` or a `put` that would change a file
- *            listed in `.ocai-protected`. The shell can still change it.
+ *            listed in `.ocai-protected`, under whatever name: links are
+ *            followed. The shell can still change it.
  *
  * OCAI_PI selects them, as in OCAI_PI=put or OCAI_PI=check,protect. Without it
  * all three are on. The project needs `./ocai`, which `ocai bootstrap` puts
@@ -18,12 +19,19 @@
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateHead } from "@earendil-works/pi-coding-agent";
+import {
+	DEFAULT_MAX_BYTES,
+	DEFAULT_MAX_LINES,
+	formatSize,
+	truncateHead,
+	withFileMutationQueue,
+} from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 const features = new Set(
@@ -52,11 +60,57 @@ function ocai(cwd: string, args: string[], input: string, signal?: AbortSignal):
 	});
 }
 
-/** A path as the project names it, or nothing when it lies outside the project. */
+/**
+ * One formatter and one build at a time in a project. Results of the calls of
+ * one message may come in any order, Dune holds a lock on its build directory,
+ * and a file is not to change under a formatter.
+ */
+const turns = new Map<string, Promise<unknown>>();
+function inTurn<T>(cwd: string, work: () => Promise<T>): Promise<T> {
+	const mine = (turns.get(cwd) ?? Promise.resolve()).then(work, work);
+	turns.set(
+		cwd,
+		mine.catch(() => undefined),
+	);
+	return mine;
+}
+
+/** Where a path leads, links followed as far as it exists: a file that is yet to be written has a place too. */
+function real(path: string): string {
+	const rest: string[] = [];
+	let current = path;
+	for (;;) {
+		try {
+			return join(realpathSync(current), ...rest);
+		} catch {
+			const parent = dirname(current);
+			if (parent === current) return path;
+			rest.unshift(basename(current));
+			current = parent;
+		}
+	}
+}
+
+/**
+ * A path as the project names it, or nothing when it leads out of the project.
+ * It is read as pi's own tools read it: `~` is the home directory and a
+ * file:// address is a path. Links are followed, so that another name for a
+ * file is that file.
+ */
 function inProject(cwd: string, raw: unknown): string | undefined {
 	if (typeof raw !== "string" || raw.trim() === "") return undefined;
-	const path = relative(cwd, resolve(cwd, raw.trim()));
-	return path === "" || path.startsWith("..") || isAbsolute(path) ? undefined : path;
+	let given = raw.trim();
+	if (given === "~") given = homedir();
+	else if (given.startsWith("~/")) given = join(homedir(), given.slice(2));
+	if (/^file:\/\//.test(given)) {
+		try {
+			given = fileURLToPath(given);
+		} catch {
+			return undefined;
+		}
+	}
+	const path = relative(real(cwd), real(resolve(cwd, given)));
+	return path === "" || path === ".." || path.startsWith("../") || isAbsolute(path) ? undefined : path;
 }
 
 /** The files the project lists as given: one path on a line, `#` for a comment. */
@@ -137,7 +191,7 @@ export default function (pi: ExtensionAPI) {
 						throw new Error(`Nothing was written: ${given.join(", ")} is listed in ${PROTECTED} and is not to be changed.`);
 					}
 				}
-				const { code, output } = await ocai(ctx.cwd, ["put"], params.changes, signal);
+				const { code, output } = await inTurn(ctx.cwd, () => ocai(ctx.cwd, ["put"], params.changes, signal));
 				const text = await cut(output.trim() === "" ? "Nothing to report." : output.trimEnd());
 				// A failed call keeps its text: it says what was not written, or what does not build.
 				return { content: [{ type: "text", text }], details: { code }, isError: code !== 0 };
@@ -151,10 +205,13 @@ export default function (pi: ExtensionAPI) {
 			const path = inProject(ctx.cwd, (event.input as { path?: unknown }).path);
 			if (path === undefined || !existsSync(join(ctx.cwd, "ocai"))) return undefined;
 			if (!/\.(ml|mli|re|rei)$/.test(path) && !DUNE_FILES.includes(basename(path))) return undefined;
-			const { output } = await ocai(ctx.cwd, ["put", "--after", path], "", ctx.signal);
+			// In the file's own queue, so that no other write or edit of it runs while it is formatted.
+			const { output } = await inTurn(ctx.cwd, () =>
+				withFileMutationQueue(join(real(ctx.cwd), path), () => ocai(ctx.cwd, ["put", "--after", path], "", ctx.signal)),
+			);
 			if (output.trim() === "") return undefined;
 			// The write itself worked: its result stays, with what the formatter and the build said after it.
-			return { content: [...event.content, { type: "text", text: await cut(output.trimEnd()) }] };
+			return { content: [...(event.content ?? []), { type: "text", text: await cut(output.trimEnd()) }] };
 		});
 	}
 

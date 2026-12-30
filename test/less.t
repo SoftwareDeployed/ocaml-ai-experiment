@@ -27,7 +27,8 @@ project that has none is not.
 
 The rule about the test asks for a test that stays in the tree, and gives way
 only to a task that names the file its tests go into. The exception stands
-last: when it stood first, agents took it for leave to write no test.
+last. In the one run in which it stood first, five attempts of twelve ran a
+test of their own and removed it.
 
   $ grep -o '\*\*One test.\*\* [^:]*:' AGENTS.md
   **One test.** Write one test executable of your own, no more and no fewer, and leave it in the tree:
@@ -153,3 +154,12 @@ A plain `sync` keeps the form the block has, the check agrees with it, and
   $ ../../bin/ocai.exe sync --put-tool && ../../bin/ocai.exe sync --less && grep -c 'The `put` tool\|ocai put' AGENTS.md
   0
   [1]
+
+The form of the rule is read in the generated block. An example that someone
+wrote by hand elsewhere in the file does not change it.
+
+  $ ../../bin/ocai.exe sync --put-tool
+  $ printf '%s\n' '' '## Notes' '' "An older way: ./ocai put <<'EOF'" >> AGENTS.md
+  $ ../../bin/ocai.exe sync && grep -c 'The `put` tool takes' AGENTS.md
+  1
+  $ ../../bin/ocai.exe sync --check

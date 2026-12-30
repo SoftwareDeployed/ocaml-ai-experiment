@@ -71,7 +71,7 @@ For pi, the coding agent harness, there is an extension, [`pi-extension/ocai.ts`
 
 - **`put` as a tool.** The agent calls a tool `put` with the text of the changes as its one argument, and the extension gives it to `./ocai put`. There is no here-document to quote and no shell variable to set. `./ocai sync --put-tool` writes the rule for it.
 - **A check after each write.** After a `write` or an `edit` of an OCaml, Reason or Dune file it runs `./ocai put --after PATH`, which formats the file and builds its directory, and adds the first error to the result of the call.
-- **Given files stay as they are.** A `write`, an `edit` or a `put` that would change a file listed in `.ocai-protected`, one path on a line, is refused. The shell can still change such a file.
+- **Given files stay as they are.** A `write`, an `edit` or a `put` that would change a file listed in `.ocai-protected`, one path on a line, is refused, under whatever name the call gives it: links are followed. The shell can still change such a file.
 
 Load it with `pi -e pi-extension/ocai.ts`, or copy it to `.pi/extensions/` in a project. `OCAI_PI` selects the three, as in `OCAI_PI=put`; without it all are on. The project needs `./ocai`. The extension is TypeScript, the one part of the tooling that is not OCaml, and it only calls the CLI. Of the three only `put` as a tool has been measured, with one model: it was used and [saved no tokens](experiments/output-tokens/README.md#ninth-measured-run-put-as-a-tool-of-the-harness) that six blocks can see.
 

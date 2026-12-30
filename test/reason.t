@@ -223,3 +223,26 @@ leave the others without their layout.
   $ cat web/First.re web/Third.re
   let a = 1;
   let c = 3;
+
+Each file that the formatter cannot read is named with what is wrong in it.
+
+  $ ../bin/ocai.exe put --no-build <<'END'
+  > == web/One.re
+  > let a = (;
+  > == web/Two.re
+  > let  b=2;
+  > == web/Three.re
+  > let c = [;
+  > END
+  web/One.re: created
+  web/Two.re: created
+  web/Three.re: created
+  formatted with refmt: 1
+  refmt could not format:
+  File "web/One.re", line 1, characters 9-10:
+  Error: Unclosed "(" (opened line 1, column 8)
+  refmt could not format:
+  File "web/Three.re", line 1, characters 9-10:
+  Error: Unclosed "[" (opened line 1, column 8)
+  $ cat web/Two.re
+  let b = 2;

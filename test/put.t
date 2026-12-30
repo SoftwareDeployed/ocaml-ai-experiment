@@ -215,3 +215,12 @@ takes relative paths of files in this directory.
   [1]
   $ ../bin/ocai.exe put --after 2>&1 | head -n 1
   Usage: ocai brief [DIR]
+
+A link that leads out of the directory is not followed.
+
+  $ outside=$(mktemp -d) && printf '%s\n' 'let  x=1' > "$outside/x.ml" && ln -s "$outside" lib/link
+  $ ../bin/ocai.exe put --no-build --after lib/link/x.ml
+  ocai: put --after: lib/link/x.ml leads out of this directory
+  [1]
+  $ cat "$outside/x.ml" && rm -r "$outside" lib/link
+  let  x=1

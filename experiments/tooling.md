@@ -325,12 +325,14 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 **Result:** the planned check was six blocks with the second model, `put` from the shell against `put` as a tool, reported whatever the outcome. In the [ninth run](output-tokens/README.md#ninth-measured-run-put-as-a-tool-of-the-harness) all 12 attempts passed the hidden suites.
 
 - The agents called the tool, 11 calls in six sessions, and wrote no fewer tokens that six blocks can see: 1,260 more, from 1,928 fewer to 4,448 more.
-- The two errors of the shell did not come back in either arm, with the warnings the rule has since the eighth run. The tool went wrong in its own way: a path with a name that no line defined, after which 13 sections were sent again.
+- The two errors of the shell did not come back. The tool went wrong in its own way: a path with a name that no line defined, after which 13 sections were sent again. By what `put` itself said, three of the 11 calls of the tool went wrong and five of the 12 shell commands, two of which did not show in the status of their command.
 - Five attempts of twelve left no test. The rule about the test had been reworded to give way to a task that names where its tests go, and had come to begin with that exception.
 
 **Change:** the rule about the test states itself first, says that a test which is run and then removed is not one, and names its one exception last. In a [check](output-tokens/README.md#a-check-on-the-rule-about-the-test) of four attempts each, every attempt at the Resync task with the second model left one test, and every attempt at the maintenance task with the first passed every gate. `less.t` covers the wording.
 
-**Change:** `put` formats the files of a call one by one when the formatter fails on one of them. The formatter stops at the first file it cannot read, so the files after it had been left without their layout: in the ninth run the new module itself, once. `reason.t` covers it.
+**Change:** `put` formats the files of a call one by one when the formatter fails on one of them, and names each file that fails with what is wrong in it. The formatter stops at the first file it cannot read, so the files after it had been left without their layout: in the ninth run the new module itself, once. `reason.t` covers it.
+
+**Change:** after a review of the extension. It reads a path as pi's own tools do and follows links, so that a given file is protected under any name, and it runs one formatter and one build at a time in a project. `./ocai put --after` refuses a path that a link leads out of the directory (`put.t`). `sync` reads the form of the rule in its own block only (`less.t`). [`puts.jq`](output-tokens/puts.jq) says how each call of `put` ended by what `put` printed, since the status of a shell command is that of its last part.
 
 Still open is a second large task in another project.
 

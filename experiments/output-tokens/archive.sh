@@ -3,8 +3,8 @@
 # project copies and raw event streams. Usage: archive.sh RUN_DIR NAME ARM...
 #   Writes NAME/results.json, NAME/request-ARM.md and, for each attempt, the
 #   grade, phase summary, call list, versions, patch, what the model sent,
-#   which calls failed and the two files the task gives as the attempt left
-#   them.
+#   which calls failed, how each call of put ended (puts.jsonl, where there
+#   was one) and the two files the task gives as the attempt left them.
 #   Absolute paths of the machine are replaced by $PROJECT, $SWITCH, $WORK
 #   and $HOME.
 set -euo pipefail
@@ -43,6 +43,10 @@ for d in "$run"/block*/*/; do
   jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$out/outcomes.first"
   jq -c -n --slurpfile sent "$out/sent.jsonl" --slurpfile outcomes "$out/outcomes.first" -f "$here/put-calls.jq" > "$out/outcomes.jsonl"
   rm -f "$out/outcomes.first"
+  # How each call of put ended, by what put itself said: the status of a
+  # shell command is that of its last part, which is often not put.
+  jq -c -s -f "$here/puts.jq" "$d/events.jsonl" > "$out/puts.jsonl"
+  [ -s "$out/puts.jsonl" ] || rm -f "$out/puts.jsonl"
   for file in "$auth/dream/AuthSession.rei" "$auth/dream/AuthSession.mli" "$middleware/src/server_builder.mli"; do
     [ ! -f "$d/project/$file" ] || cp "$d/project/$file" "$out/final/$(basename "$file")"
   done
