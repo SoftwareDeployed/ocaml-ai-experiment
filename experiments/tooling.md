@@ -284,14 +284,14 @@ Two things in that run cost the agents turns, and both went into the section bef
 
 A second model, in a [third run](output-tokens/README.md#third-measured-run-another-model) of four blocks, wrote 20% fewer tokens with the section and the interfaces (87 to 7,305). It writes its files from the shell and never calls `write` or `edit`, so `put` has yet to be tried with it.
 
-**Change:** an arm of the trial asks for the new module in OCaml syntax, with the interface the task gives put through `refmt`, its comments word for word. In the [fourth run](output-tokens/README.md#fourth-measured-run-the-syntax-itself) of six blocks the module was 40 tokens smaller as the agents sent it (2 to 78) and 70 smaller on disk (21 to 118): application without parentheses, blocks without braces. A session was no shorter, since the module is an eighth of what a session sends.
+**Change:** an arm of the trial asks for the new module in OCaml syntax, with the interface the task gives put through `refmt`, its comments word for word. In the [fourth run](output-tokens/README.md#fourth-measured-run-the-syntax-itself) of six blocks the agents sent 32 tokens fewer of implementation code in OCaml (−2 to 65), which is not established, and the finished module was 70 tokens smaller (21 to 118): application without parentheses, blocks without braces. No saving was seen in a session, of which the module is an eighth.
 
 **Change:** the section asks for a test only where the project has tests. Generating it for a second project, the starter of the invoice task, showed that it asked for one in a project that has none, for a task that allows no change to the project. `less.t` covers it.
 
 **Result:** the planned check was eight blocks on the invoice task with and without the section, reported whatever the outcome. In the [fifth run](output-tokens/README.md#fifth-measured-run-a-second-task) all 16 programs passed all 48 reports.
 
 - The section saved 113 output tokens a session, 15% (70 to 156), and 4.4 s, 23% (1.1 to 7.8). Both are established.
-- The programs are 82 tokens smaller (49 to 116). Each opens the module it calls, which no program without the section does. One of the eight dropped an index, which the reports do not miss.
+- The programs are 82 tokens smaller (49 to 116). Each opens the module it calls, which no program without the section does. One of the eight dropped one of its two indexes, which the reports do not miss.
 - The harness of that run stopped on a session that made no tool call, after its events were saved. Thirteen sessions were graded afterwards from those events with the corrected script, and every program was graded once more from the archive.
 
 Still open are a second large task in another project and a test kit in Resync.

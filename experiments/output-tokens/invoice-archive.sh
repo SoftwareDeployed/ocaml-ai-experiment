@@ -3,8 +3,8 @@
 # without the project copies and raw event streams.
 # Usage: invoice-archive.sh RUN_DIR NAME ARM...
 #   Writes NAME/results.json, NAME/request-ARM.md and, for each attempt, the
-#   grade, phase summary, call list, versions, the program it returned and
-#   what the model sent.
+#   grade, phase summary, call list, versions, the program it returned, what
+#   the model sent and the listing of the project before and after.
 #   Absolute paths of the machine are replaced by $PROJECT, $SWITCH, $WORK
 #   and $HOME.
 set -euo pipefail
@@ -37,6 +37,8 @@ for d in "$run"/block*/*/; do
   jq -r -s -f "$resync/calls.jq" "$d/summary.jsonl" | clean > "$out/calls.tsv"
   jq -c -f "$resync/sent.jq" "$d/events.jsonl" | clean > "$out/sent.jsonl"
   [ ! -f "$d/main.ml" ] || cp "$d/main.ml" "$out/main.ml"
+  # The files of the project with their hashes, before and after the session.
+  cp "$d/before.sha256" "$d/after.sha256" "$out/"
 done
 if grep -rIl -e "$HOME" -e "$(dirname "$run")" "$dest" | head -n 5 | grep .; then
   echo 'absolute paths left in the files above' >&2; exit 1

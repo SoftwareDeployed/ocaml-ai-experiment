@@ -1,0 +1,16 @@
+578bcb50c8a87c045fcbcc48f64a69da9a0d422b94b0054a62efcf1960c778ac  ./AGENTS.md
+4b2c2a82265631db340973ea62df45b5abfe8e39955d01b7b5ec85e9ae6d7ea5  ./.agents/skills/ocai/bin/dune
+273059880c9d37100be1a82cb2fd04760e9df10f9364f374ee0f554814bc6201  ./.agents/skills/ocai/bin/merlin_query.ml
+d66a0cd9a61f8516d54d2dd70dfb2c7ebdec5aa90f457ec6405f4a95e998610e  ./.agents/skills/ocai/bin/ocai.ml
+41c84bc68174531bcd63e251358baa4d9e09a478ae978b3e70931f135f77f8b9  ./.agents/skills/ocai/dune-project
+d4deaa6c81fc9f3f907a5aa6d4e3cadd3f6c5994849c7c60040b669a23183df3  ./.agents/skills/ocai/.gitignore
+a0babbd7edc523a458afb66c900816cd1a80ab7ef7aef604ea98e1cd63c04870  ./.agents/skills/ocai/.installed
+85e94361a4b6c62e905334fd62a41add59a23991a67364292f8c997faf496847  ./.agents/skills/ocai/SKILL.md
+bfa17387f4ebbf9d0a4567357156e58d5193e8acc95d95ee67435b334d04c6aa  ./dune
+de242dbcd103d90ac2ff70780b82ee32eb6c913c972228c1ac46968ed7fd70ab  ./dune-project
+92aeaf571f55463526a400b28815ae334b37ffeadda0ea5e3be7d5f7b6551d38  ./feed.ml
+aba40ec1dd1de19d2af9dd9a14f58d5fc368697e4596dbac18df4ecdde55d9db  ./feed.mli
+aa931351dd58e3fe62f5aec544181e99cefdfb1707e9bc8f97934a93389bf023  ./main.ml
+78163fe68614eb631095a62e87bb123bcdc174837876b203ec3b3e742ee42968  ./money.ml
+5f31a30980d0521c20677c8eb0b37ebbcfa79b5af99375b904f76c1e30e0f722  ./money.mli
+b09ee7cd4cde379eedce1cefefed976ede75e9653ea5119a5146e35970c34d78  ./ocai
