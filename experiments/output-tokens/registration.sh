@@ -18,6 +18,7 @@
 #                and whose grading did not; nothing of the session is redone
 # Environment: OCAI_SWITCH_BIN (bin directory of the OCaml 5.3 switch that
 #   builds this repository), TRIAL_MODEL.
+# Needs jq, bc and perl.
 set -euo pipefail
 snap=$(cd "$1" && pwd); out=$2; arm=$3; limit=${4:-240}
 OCAI_SWITCH_BIN=${OCAI_SWITCH_BIN:-$HOME/.cache/ocaml-ai-experiment/opam/ocai/bin}
