@@ -8,7 +8,9 @@
 #     put     as less, with the rule that asks for ./ocai put (./ocai sync --put)
 #   and may end in _given (plain_given, ocai_given, less_given, put_given): the attempt
 #   then starts with the interfaces the task gives already in the tree, and
-#   the request says so.
+#   the request says so. After _given, _ml (less_given_ml) asks for the new
+#   module in OCaml syntax: the interface in the tree and in the request is
+#   then given-ml/AuthSession.mli, the given one put through refmt.
 #   Nothing is written to the Resync clone or to SNAP.
 # TRIAL_CHECK tests the grader without calling a model:
 #   reference        apply the reference feature
@@ -41,10 +43,16 @@ git -C "$RESYNC" archive "$base" | tar -x -C "$project"
 ( cd "$project" && git init -q )
 commit 'Starting point'
 
-tools=${arm%_given}
-given=0; [ "$tools" = "$arm" ] || given=1
+syntax=reason; base_arm=$arm
+case $arm in *_ml) syntax=ocaml; base_arm=${arm%_ml} ;; esac
+tools=${base_arm%_given}
+given=0; [ "$tools" = "$base_arm" ] || given=1
+[ "$syntax" = reason ] || [ "$given" -eq 1 ] || { echo "$arm: _ml comes after _given, since the task spells its interface in Reason" >&2; exit 2; }
 # The two interfaces the task spells out, as the reference has them.
 given_files=(--include='*dream/AuthSession.rei' --include='*src/server_builder.mli')
+interface=AuthSession.rei
+ocaml_interface="$snap/cli/experiments/resync-sessions/given-ml/AuthSession.mli"
+[ "$syntax" = reason ] || { interface=AuthSession.mli; test -f "$ocaml_interface"; }
 case $tools in
   plain)
     access='Use only ordinary file, shell, OCaml and Dune tools. No skills.' ;;
@@ -61,9 +69,31 @@ toolchain dune build "$auth/js" "$auth/test/auth_test.exe" \
   "$middleware/test/dream_middleware_test.exe" > "$run/prebuild.log" 2>&1
 
 if [ "$given" -eq 1 ]; then
-  git -C "$project" apply "${given_files[@]}" "$snap/reference.patch"
+  if [ "$syntax" = ocaml ]; then
+    git -C "$project" apply --include='*src/server_builder.mli' "$snap/reference.patch"
+    mkdir -p "$project/$auth/dream"
+    cp "$ocaml_interface" "$project/$auth/dream/$interface"
+  else git -C "$project" apply "${given_files[@]}" "$snap/reference.patch"; fi
   commit 'Interfaces given by the task'
-  access="$access The interface of \`AuthSession\` is already in the tree as \`$auth/dream/AuthSession.rei\`, and the two new declarations of \`Server_builder\` are already in \`server_builder.mli\`. Leave both files as they are."
+  access="$access The interface of \`AuthSession\` is already in the tree as \`$auth/dream/$interface\`, and the two new declarations of \`Server_builder\` are already in \`server_builder.mli\`. Leave both files as they are."
+fi
+# The task as the request has it. In OCaml syntax it names the file and shows
+# the interface in that syntax; nothing else in it changes.
+task="$snap/task.md"
+if [ "$syntax" = ocaml ]; then
+  task="$run/task.md"
+  awk -v mli="$ocaml_interface" '
+    /with one module `AuthSession` written in Reason\. Its interface is exactly:/ {
+      sub(/written in Reason\./, "written in OCaml syntax, in `AuthSession.ml`."); print; armed = 1; next }
+    armed && /^   ```reason$/ {
+      print "   ```ocaml"
+      while ((getline line < mli) > 0) print (line == "" ? "" : "   " line)
+      armed = 0; skipping = 1; next }
+    skipping && /^   ```$/ { skipping = 0; print; next }
+    skipping { next }
+    { print }' "$snap/task.md" > "$task"
+  grep -q 'written in OCaml syntax, in `AuthSession.ml`' "$task" && grep -q '^   val with_sessions :' "$task" \
+    && ! grep -q '^   let with_sessions' "$task" || { echo 'the task could not be put in OCaml syntax' >&2; exit 1; }
 fi
 # The summary is generated last, so that it describes the tree the agent gets.
 case $tools in
@@ -73,7 +103,7 @@ case $tools in
 esac
 
 { printf 'Project instructions (AGENTS.md, loaded automatically):\n\n'; cat "$project/AGENTS.md"
-  printf '\n\nTask:\n\n'; cat "$snap/task.md"; printf '\n%s\n' "$access"; } > "$run/request"
+  printf '\n\nTask:\n\n'; cat "$task"; printf '\n%s\n' "$access"; } > "$run/request"
 { echo "commit $(cat "$snap/commit")"; echo "base $base"
   echo "inputs $(sha256sum < "$snap/inputs.sha256" | cut -d' ' -f1)"
   echo "request $(sha256sum < "$run/request" | cut -d' ' -f1)"; echo "model $model"; echo "limit $limit"; } > "$run/versions.txt"
@@ -90,6 +120,8 @@ setup=$(git -C "$project" rev-parse HEAD)
 date +%s.%N > "$run/start"
 case $check in
   reference)
+    # With the OCaml interface in the tree the reference module, which is
+    # in Reason, is checked against it.
     if [ "$given" -eq 1 ]; then
       git -C "$project" apply --exclude='*dream/AuthSession.rei' --exclude='*src/server_builder.mli' "$snap/reference.patch"
     else git -C "$project" apply "$snap/reference.patch"; fi ;;
@@ -148,17 +180,20 @@ grade() {   # LABEL BUILD_TARGET [COMMAND...]
   # Layout does not count: a formatter may move every line break, and the two
   # declarations need not stay next to each other. Each paragraph of what the
   # reference adds has to be in the file once all white space is taken out.
-  given_text() { awk -v file="$1" '/^diff --git /{on = ($0 ~ file)} on && /^\+/ && !/^\+\+\+/ {print substr($0, 2)}' "$snap/reference.patch" | awk 'BEGIN { RS = "" } { gsub(/[[:space:]]/, ""); print }'; }
-  as_given() { # FILE PATTERN
+  paragraphs() { awk 'BEGIN { RS = "" } { gsub(/[[:space:]]/, ""); print }'; }
+  added_by_reference() { awk -v file="$1" '/^diff --git /{on = ($0 ~ file)} on && /^\+/ && !/^\+\+\+/ {print substr($0, 2)}' "$snap/reference.patch"; }
+  as_given() { # FILE, with the given text on standard input
     [ -f "$project/$1" ] || { echo no; return; }
     local have paragraph result=yes
     have=$(tr -d '[:space:]' < "$project/$1")
     while IFS= read -r paragraph; do
       case $have in *"$paragraph"*) ;; *) result=no ;; esac
-    done < <(given_text "$2")
+    done < <(paragraphs)
     echo "$result"
   }
-  echo "as the task gives them: AuthSession.rei $(as_given "$auth/dream/AuthSession.rei" 'dream/AuthSession[.]rei$'), server_builder.mli $(as_given "$middleware/src/server_builder.mli" 'src/server_builder[.]mli$')"
+  if [ "$syntax" = ocaml ]; then given_interface() { cat "$ocaml_interface"; }
+  else given_interface() { added_by_reference 'dream/AuthSession[.]rei$'; }; fi
+  echo "as the task gives them: $interface $(given_interface | as_given "$auth/dream/$interface"), server_builder.mli $(added_by_reference 'src/server_builder[.]mli$' | as_given "$middleware/src/server_builder.mli")"
   formatted() { # NAME, text on standard input: is it as the project's formatter writes it?
     local text; text=$(cat)
     case $1 in

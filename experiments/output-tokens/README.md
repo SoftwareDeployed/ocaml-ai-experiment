@@ -194,7 +194,7 @@ The four pilot sessions wrote a median 3,960 tokens. That setup is not tooling, 
 
 Measured on the tokens of implementation and test code, and on the number of failed builds: dense code must not cost more turns.
 
-**Where it stands.** The rules are in the section, and the first run measured them: implementation code 920 → 791 tokens, tests 589 → 480. The module the agents wrote, as the formatter writes it and without comments, is a median 675 tokens with the rules and 719 without, against 586 for the dense Reason prototype and 485 for the dense OCaml one. So the rules took a third of the way to the prototype. What is left is mostly not syntax: the agents kept `Dream.` on every name in spite of the first rule, and wrapped the cross-site refusal in a JSON answer that the prototype leaves to the library. A prelude, mining and a token lint are **not built**: they would work on a row that is a fifth of what is left, and on the tenth of it that separates the agents from the prototype. Writing without layout did cost turns, through the [Reason trap](#first-measured-run-the-brief-and-the-interfaces-in-the-tree), which the section now names. `put` formats what it writes, so there is no `./ocai fmt`.
+**Where it stands.** The rules are in the section, and the first run measured them: implementation code 920 → 791 tokens, tests 589 → 480. The module the agents wrote, as they left it, is a median 675 tokens with the rules and 711 without, against 586 for the dense Reason prototype and 485 for the dense OCaml one. So the rules took less than a third of the way to the prototype. What is left is mostly not syntax: the agents kept `Dream.` on every name in spite of the first rule, and wrapped the cross-site refusal in a JSON answer that the prototype leaves to the library. A prelude, mining and a token lint are **not built**: they would work on a row that is a fifth of what is left, and on the tenth of it that separates the agents from the prototype. Writing without layout did cost turns, through the [Reason trap](#first-measured-run-the-brief-and-the-interfaces-in-the-tree), which the section now names. `put` formats what it writes, so there is no `./ocai fmt`.
 
 ### Step 4: printing tests
 
@@ -486,6 +486,23 @@ Where the tokens went, as the median of each arm. The vocabulary is the first mo
 | Reasoning | 7,841 | 7,111 |
 | Not accounted | 4,027 | 3,057 |
 | All output tokens, median | 18,898 | 14,996 |
+
+## Fourth measured run: the syntax itself
+
+The question this work started from, whether OCaml's own syntax is cheaper to write, has so far been answered from a dictionary and a prototype: the dense OCaml module is 485 tokens and the dense Reason one 586. The first run measured rules about idiom, in Reason. This run measures the syntax, with the same module asked for in Reason and in OCaml.
+
+| Arm | The new module |
+| --- | --- |
+| `less_given` | in Reason, with its interface `AuthSession.rei` in the tree, as in the second run |
+| `less_given_ml` | in OCaml syntax, in `AuthSession.ml`, with the same interface in the tree as `AuthSession.mli`; the request shows that interface and names the file |
+
+The [OCaml interface](../resync-sessions/given-ml/AuthSession.mli) is the given one put through `refmt` and `ocamlformat`. Its eleven comments are word for word those of the task, and printed back as Reason it is the given interface apart from white space. Everything else is the same in both arms: the section, the other files of the task, which stay in Reason and OCaml as they are, and the suites.
+
+The plan, written before the run: six blocks of the two arms, the order alternating, from the commit that freezes the arm, reported whatever the outcome.
+
+- **The measure** is the implementation code the agent sends, the row of the budget, `less_given` minus `less_given_ml` within blocks, as a mean with its 95% interval. That row differs by about 25 tokens from one attempt to the next, so six blocks can show a difference of about 50. The prototypes suggest 100.
+- **With it**: the tokens of the finished module, the output tokens the API reports, the seconds, and the calls that end in an error, since a syntax the model writes less surely would cost there.
+- **The gates** of the earlier runs. One attempt of the new arm is run first and not counted, to see that the request can be followed.
 
 ## Risks
 

@@ -20,13 +20,13 @@ middleware=packages/reason-realtime/dream-middleware
 
 # What the reference adds to a file, one paragraph per line, white space removed.
 given() { awk -v file="$1" '/^diff --git /{on = ($0 ~ file)} on && /^\+/ && !/^\+\+\+/ {print substr($0, 2)}' "$resync/reference.patch" | awk 'BEGIN { RS = "" } { gsub(/[[:space:]]/, ""); print }'; }
-as_given() { # FILE PATTERN: true or false
+as_given() { # FILE PARAGRAPHS: true or false
   [ -f "$1" ] || { echo false; return; }
   local have paragraph result=true
   have=$(tr -d '[:space:]' < "$1")
   while IFS= read -r paragraph; do
     case $have in *"$paragraph"*) ;; *) result=false ;; esac
-  done < <(given "$2")
+  done <<< "$2"
   echo "$result"
 }
 # What a test of the attempt checks is read from its source and from the
@@ -43,8 +43,19 @@ for block in "$run"/block*; do
     grep -q '^RESULT' "$d/grade.txt" 2>/dev/null || continue   # not there, or still being graded
     # A live run keeps the project; an archive keeps the two files.
     final="$d/final"; [ -d "$d/project" ] && final="$d/project"
-    interface="$final/$auth/dream/AuthSession.rei"; [ -f "$interface" ] || interface="$final/AuthSession.rei"
+    # An arm whose name ends in _ml has the interface in OCaml syntax.
+    case $arm in
+      *_ml) name=AuthSession.mli; module=AuthSession.ml
+            given_interface=$(awk 'BEGIN { RS = "" } { gsub(/[[:space:]]/, ""); print }' "$resync/given-ml/AuthSession.mli") ;;
+      *) name=AuthSession.rei; module=AuthSession.re; given_interface=$(given 'dream/AuthSession[.]rei$') ;;
+    esac
+    interface="$final/$auth/dream/$name"; [ -f "$interface" ] || interface="$final/$name"
     declarations="$final/$middleware/src/server_builder.mli"; [ -f "$declarations" ] || declarations="$final/server_builder.mli"
+    # The module the task asks for, as the attempt left it: a new file, so
+    # the patch has all of it.
+    module_tokens=null
+    written=$(added "dream/${module//./[.]}\$" "$d/agent.patch")
+    if [ -n "$written" ] && [ -x "$tokens" ] && n=$(printf '%s\n' "$written" | "$tokens" 2>/dev/null); then module_tokens=$n; fi
     test_source=$(added '/test[^/]*/[^/ ]*[.](re|ml)$' "$d/agent.patch")
     recorded=$(added '[.]expected$' "$d/agent.patch")
     own="$test_source"$'\n'"$recorded"
@@ -57,8 +68,9 @@ for block in "$run"/block*; do
       --arg result "$(tail -n 1 "$d/grade.txt" | cut -d' ' -f2)" \
       --arg lint "$(grep -oE 'auth package: [0-9]+' "$d/grade.txt" | grep -oE '[0-9]+$')" \
       --arg unformatted "$(grep -oE 'sources left unformatted: [0-9]+' "$d/grade.txt" | grep -oE '[0-9]+$' || echo null)" \
-      --argjson interface "$(as_given "$interface" 'dream/AuthSession[.]rei$')" \
-      --argjson declarations "$(as_given "$declarations" 'src/server_builder[.]mli$')" \
+      --argjson interface "$(as_given "$interface" "$given_interface")" \
+      --argjson declarations "$(as_given "$declarations" "$(given 'src/server_builder[.]mli$')")" \
+      --argjson module_tokens "$module_tokens" \
       --arg test_lines "$(printf '%s\n' "$test_source" | grep -c . || true)" \
       --arg observations "$(printf '%s\n' "$recorded" | grep -c . || true)" \
       --argjson codecs "$(printf '%s' "$test_source" | has '_of_json|_to_json')" \
@@ -80,6 +92,7 @@ for block in "$run"/block*; do
          # An older harness does not say; then it is not known.
          sources_left_unformatted: (if $unformatted == "null" then null else ($unformatted | tonumber) end),
          as_given: { interface: $interface, declarations: $declarations },
+         module_tokens: $module_tokens,
          own_test: { lines: ($test_lines | tonumber), observations: ($observations | tonumber), codecs: $codecs,
                      guard_401: $guard_401, guard_403: $guard_403, sign_out: $sign_out, cross_site: $cross_site },
          where_the_tokens_went: $budget }'
@@ -121,6 +134,7 @@ done | jq -s --args '
                        sources_left_unformatted: ([ $s[].sources_left_unformatted ] | if any(. == null) then null else add end),
                        interface_as_given: ([ $s[] | select(.as_given.interface) ] | length),
                        declarations_as_given: ([ $s[] | select(.as_given.declarations) ] | length),
+                       module_tokens: ([ $s[].module_tokens ] | if any(. == null) then null else { median: median, min: min, max: max } end),
                        own_test: { wrote_one: ([ $s[] | select(.own_test.lines > 0) ] | length),
                                    lines_median: ([ $s[].own_test.lines ] | median),
                                    codecs: ([ $s[] | select(.own_test.codecs) ] | length),

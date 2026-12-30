@@ -34,6 +34,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 673,
           "own_test": {
             "lines": 139,
             "observations": 23,
@@ -85,6 +86,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 673,
           "own_test": {
             "lines": 123,
             "observations": 21,
@@ -145,6 +147,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 669,
           "own_test": {
             "lines": 136,
             "observations": 19,
@@ -196,6 +199,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 667,
           "own_test": {
             "lines": 127,
             "observations": 20,
@@ -256,6 +260,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 678,
           "own_test": {
             "lines": 156,
             "observations": 22,
@@ -307,6 +312,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 662,
           "own_test": {
             "lines": 131,
             "observations": 22,
@@ -367,6 +373,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 678,
           "own_test": {
             "lines": 115,
             "observations": 21,
@@ -418,6 +425,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 677,
           "own_test": {
             "lines": 133,
             "observations": 20,
@@ -478,6 +486,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 672,
           "own_test": {
             "lines": 109,
             "observations": 20,
@@ -529,6 +538,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 706,
           "own_test": {
             "lines": 139,
             "observations": 20,
@@ -589,6 +599,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 663,
           "own_test": {
             "lines": 153,
             "observations": 21,
@@ -640,6 +651,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 671,
           "own_test": {
             "lines": 158,
             "observations": 22,
@@ -700,6 +712,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 709,
           "own_test": {
             "lines": 139,
             "observations": 21,
@@ -751,6 +764,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 672,
           "own_test": {
             "lines": 135,
             "observations": 23,
@@ -811,6 +825,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 669,
           "own_test": {
             "lines": 141,
             "observations": 19,
@@ -862,6 +877,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 682,
           "own_test": {
             "lines": 127,
             "observations": 25,
@@ -942,6 +958,11 @@
       "sources_left_unformatted": 0,
       "interface_as_given": 8,
       "declarations_as_given": 8,
+      "module_tokens": {
+        "median": 672.5,
+        "min": 663,
+        "max": 709
+      },
       "own_test": {
         "wrote_one": 8,
         "lines_median": 139,
@@ -1018,6 +1039,11 @@
       "sources_left_unformatted": 0,
       "interface_as_given": 8,
       "declarations_as_given": 8,
+      "module_tokens": {
+        "median": 672.5,
+        "min": 662,
+        "max": 706
+      },
       "own_test": {
         "wrote_one": 8,
         "lines_median": 132,

@@ -34,6 +34,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 915,
           "own_test": {
             "lines": 0,
             "observations": 0,
@@ -85,6 +86,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 835,
           "own_test": {
             "lines": 204,
             "observations": 65,
@@ -145,6 +147,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 798,
           "own_test": {
             "lines": 0,
             "observations": 0,
@@ -196,6 +199,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 658,
           "own_test": {
             "lines": 148,
             "observations": 48,
@@ -256,6 +260,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 859,
           "own_test": {
             "lines": 0,
             "observations": 0,
@@ -307,6 +312,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 651,
           "own_test": {
             "lines": 129,
             "observations": 39,
@@ -367,6 +373,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 991,
           "own_test": {
             "lines": 0,
             "observations": 0,
@@ -418,6 +425,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 741,
           "own_test": {
             "lines": 88,
             "observations": 64,
@@ -490,6 +498,11 @@
       "sources_left_unformatted": 4,
       "interface_as_given": 4,
       "declarations_as_given": 4,
+      "module_tokens": {
+        "median": 887,
+        "min": 798,
+        "max": 991
+      },
       "own_test": {
         "wrote_one": 0,
         "lines_median": 0,
@@ -558,6 +571,11 @@
       "sources_left_unformatted": 1,
       "interface_as_given": 4,
       "declarations_as_given": 4,
+      "module_tokens": {
+        "median": 699.5,
+        "min": 651,
+        "max": 835
+      },
       "own_test": {
         "wrote_one": 4,
         "lines_median": 138.5,

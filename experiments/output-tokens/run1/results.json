@@ -36,6 +36,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 714,
           "own_test": {
             "lines": 114,
             "observations": 0,
@@ -87,6 +88,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 679,
           "own_test": {
             "lines": 66,
             "observations": 20,
@@ -138,6 +140,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 708,
           "own_test": {
             "lines": 63,
             "observations": 15,
@@ -199,6 +202,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 720,
           "own_test": {
             "lines": 53,
             "observations": 0,
@@ -250,6 +254,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 702,
           "own_test": {
             "lines": 78,
             "observations": 13,
@@ -301,6 +306,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 716,
           "own_test": {
             "lines": 0,
             "observations": 0,
@@ -362,6 +368,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 710,
           "own_test": {
             "lines": 42,
             "observations": 0,
@@ -413,6 +420,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 671,
           "own_test": {
             "lines": 79,
             "observations": 14,
@@ -464,6 +472,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 679,
           "own_test": {
             "lines": 0,
             "observations": 0,
@@ -525,6 +534,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 707,
           "own_test": {
             "lines": 36,
             "observations": 0,
@@ -576,6 +586,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 702,
           "own_test": {
             "lines": 68,
             "observations": 10,
@@ -627,6 +638,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 671,
           "own_test": {
             "lines": 41,
             "observations": 8,
@@ -688,6 +700,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 711,
           "own_test": {
             "lines": 42,
             "observations": 0,
@@ -739,6 +752,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 671,
           "own_test": {
             "lines": 75,
             "observations": 15,
@@ -790,6 +804,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 660,
           "own_test": {
             "lines": 98,
             "observations": 16,
@@ -851,6 +866,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 672,
           "own_test": {
             "lines": 52,
             "observations": 0,
@@ -902,6 +918,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 668,
           "own_test": {
             "lines": 73,
             "observations": 13,
@@ -953,6 +970,7 @@
             "interface": true,
             "declarations": true
           },
+          "module_tokens": 717,
           "own_test": {
             "lines": 79,
             "observations": 12,
@@ -1029,6 +1047,11 @@
       "sources_left_unformatted": 18,
       "interface_as_given": 6,
       "declarations_as_given": 6,
+      "module_tokens": {
+        "median": 710.5,
+        "min": 672,
+        "max": 720
+      },
       "own_test": {
         "wrote_one": 6,
         "lines_median": 47,
@@ -1101,6 +1124,11 @@
       "sources_left_unformatted": 1,
       "interface_as_given": 6,
       "declarations_as_given": 6,
+      "module_tokens": {
+        "median": 675,
+        "min": 668,
+        "max": 702
+      },
       "own_test": {
         "wrote_one": 6,
         "lines_median": 74,
@@ -1173,6 +1201,11 @@
       "sources_left_unformatted": 0,
       "interface_as_given": 6,
       "declarations_as_given": 6,
+      "module_tokens": {
+        "median": 693.5,
+        "min": 660,
+        "max": 717
+      },
       "own_test": {
         "wrote_one": 4,
         "lines_median": 52,
