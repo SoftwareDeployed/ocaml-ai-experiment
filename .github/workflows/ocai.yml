@@ -20,6 +20,15 @@ jobs:
           echo "$RUNNER_TEMP/binaryen-version_134.a/bin" >> "$GITHUB_PATH"
       - name: Install the development workflow
         run: opam install -y dune.3.25.0 qcheck.0.91 yojson.3.0.0 digestif.1.4.2 mtime.2.2.0 reason.3.18.0 merlin.5.6-503 ocaml-index.5.6-503 wasm_of_ocaml-compiler.6.5.0 --assume-depexts
+      # The test of the pi extension runs pi itself, with a model that follows
+      # a script. Without pi on PATH the test is left out.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - name: Install pi for the test of the extension
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pi" --ignore-scripts --no-audit --no-fund @earendil-works/pi-coding-agent@1.11.0
+          echo "$RUNNER_TEMP/pi/node_modules/.bin" >> "$GITHUB_PATH"
       - run: opam exec -- ./ocai verify
       - run: opam exec -- ./ocai selftest
       - name: Exercise the paired benchmark without calling a model

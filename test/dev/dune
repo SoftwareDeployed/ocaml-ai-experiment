@@ -1,3 +1,10 @@
 ; Tools of this repository that ./ocai bootstrap does not install.
 (cram
  (deps ../../bin/tokens.exe))
+
+; The extension runs in pi itself, with a model that follows a script.
+(cram
+ (applies_to extension)
+ (enabled_if
+  (and %{bin-available:pi} %{bin-available:refmt}))
+ (deps ../../bin/ocai.exe ../../pi-extension/ocai.ts))

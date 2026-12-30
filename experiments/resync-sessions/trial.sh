@@ -9,6 +9,10 @@
 #     puttool as put, with that rule about the tool `put` (./ocai sync
 #             --put-tool) and the session given that tool by the pi
 #             extension, pi-extension/ocai.ts. Nothing else differs from put.
+#     onwrite as less, with the section saying that files are formatted and
+#             built after the write and edit calls of a message (./ocai sync
+#             --on-write), which the same extension then does. Nothing else
+#             differs from less.
 #   and may end in _given (plain_given, ocai_given, less_given, put_given): the attempt
 #   then starts with the interfaces the task gives already in the tree, and
 #   the request says so. After _given, _ml (less_given_ml) asks for the new
@@ -64,7 +68,7 @@ ocaml_interface="$snap/cli/experiments/resync-sessions/given-ml/AuthSession.mli"
 case $tools in
   plain)
     access='Use only ordinary file, shell, OCaml and Dune tools. No skills.' ;;
-  ocai|less|put|puttool)
+  ocai|less|put|puttool|onwrite)
     ( export PATH="$OCAI_SWITCH_BIN:$PATH" CAML_LD_LIBRARY_PATH="${OCAI_SWITCH_BIN%/bin}/lib/stublibs" DUNE_CACHE=disabled
       cd "$snap/cli" && ./ocai bootstrap "$project" )
     commit 'Install ocai'
@@ -122,14 +126,18 @@ case $tools in
   less) toolchain ./ocai sync --less; commit 'Project summary with the section on writing less' ;;
   put) toolchain ./ocai sync --put; commit 'Project summary with the section on writing less and ./ocai put' ;;
   puttool) toolchain ./ocai sync --put-tool; commit 'Project summary with the section on writing less and the tool put' ;;
+  onwrite) toolchain ./ocai sync --on-write; commit 'Project summary with the section on writing less and the check after writes' ;;
 esac
-# The tools of the session. The arm with the tool `put` loads the extension
-# that registers it, and of that extension only the tool.
+# The tools of the session. The arms that need the extension load it, each with
+# the one feature it is about.
 session_tools=read,bash,ls,edit,write; extension_flags=(); extension_env=()
-if [ "$tools" = puttool ]; then
+case $tools in
+  puttool) session_tools=$session_tools,put; extension_env=(OCAI_PI=put) ;;
+  onwrite) extension_env=(OCAI_PI=check) ;;
+esac
+if [ "${#extension_env[@]}" -gt 0 ]; then
   test -f "$snap/cli/pi-extension/ocai.ts"
-  session_tools=$session_tools,put
-  extension_flags=(-e "$snap/cli/pi-extension/ocai.ts"); extension_env=(OCAI_PI=put)
+  extension_flags=(-e "$snap/cli/pi-extension/ocai.ts")
 fi
 
 { printf 'Project instructions (AGENTS.md, loaded automatically):\n\n'; cat "$project/AGENTS.md"

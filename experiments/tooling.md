@@ -334,6 +334,10 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 
 **Change:** after a review of the extension. It reads a path as pi's own tools do and follows links, so that a given file is protected under any name, and it runs one formatter and one build at a time in a project. `./ocai put --after` refuses a path that a link leads out of the directory (`put.t`). `sync` reads the form of the rule in its own block only (`less.t`). [`puts.jq`](output-tokens/puts.jq) says how each call of `put` ended by what `put` printed, since the status of a shell command is that of its last part.
 
+**Change:** the check of the extension runs once for a message, after its last call, and no longer after each `write` and `edit`. The first model sends up to eight changes in one message, and a build between two of them can report a module that is only not written yet. `./ocai sync --on-write` writes the rules for a session with the check, and the trial has an arm for it, `onwrite`.
+
+**Change:** the extension has a test, `test/dev/extension.t`. It runs pi itself, with a model that follows a script, and prints what the model was given as the results of its calls: the check, `put` as a tool, a given file refused under five names, and a project without `./ocai`. The workflow installs a pinned pi for it. It fails on the extension as it was before this change.
+
 Still open is a second large task in another project.
 
 ## Limits of the experiment

@@ -8,7 +8,7 @@ let usage = {|Usage: ocai brief [DIR]
        ocai put [--no-format] [--no-build] < CHANGES
        ocai put [--no-format] [--no-build] --after PATH...
        ocai lint [DIR]
-       ocai sync [--check] [--less|--put|--put-tool] [FILE]
+       ocai sync [--check] [--less|--put|--put-tool|--on-write] [FILE]
 
 OCaml (.ml, .mli) and Reason (.re, .rei) sources are read alike. map, show and
 lint need refmt on PATH for Reason files.
@@ -52,8 +52,9 @@ sync writes the brief for the current directory into a generated block in FILE
 --less adds a section that asks agents to write fewer output tokens, in the
 project's terms; --put adds it with a rule that asks for ./ocai put in place of
 separate write and edit calls; --put-tool adds it with that rule about the put
-tool of the pi extension; --no-less removes it; without any of them the block
-keeps what it has.
+tool of the pi extension; --on-write adds it for a session in which that
+extension formats and builds after write and edit calls; --no-less removes it;
+without any of them the block keeps what it has.
 Module names come from filenames. map and lint do not expand includes.|}
 
 let fail fmt =
@@ -775,6 +776,10 @@ let put_marker = "./ocai put <<"
    harness, which the pi extension registers. *)
 let put_tool_marker = "The `put` tool takes every change of a step"
 
+(* The rule for a session in which that extension formats and builds after the
+   write and edit calls of a message. *)
+let on_write_marker = "After the `write` and `edit` calls of a message"
+
 let writing_less ~put () =
   let sources = files (fun entry -> is_interface entry || is_implementation entry) "." in
   let reason = List.exists (fun (path, _) -> is_reason path) sources in
@@ -817,13 +822,16 @@ let writing_less ~put () =
        | _ when put <> `No ->
            [ "**No layout.** Write each source file with as few line breaks and as little \
               indentation as the syntax allows. "
-             ^ (if put = `Tool then "The `put` tool" else "`./ocai put`")
-             ^ " formats what it writes." ^ trap ]
+             ^ (match put with
+                | `Tool -> "The `put` tool formats what it writes."
+                | `On_write -> "It is formatted after you write it, and then has the formatter's layout."
+                | _ -> "`./ocai put` formats what it writes.")
+             ^ trap ]
        | _ ->
            [ "**No layout.** Write each source file with as few line breaks and as little \
               indentation as the syntax allows. Format once at the end: "
              ^ String.concat ", " formatters ^ "." ^ trap ])
-    @ (if put <> `No then
+    @ (if put = `Shell || put = `Tool then
          let dir = if String.length longest < 16 then "some/long/directory" else longest in
          let shell = put = `Shell in
          [ String.concat "\n"
@@ -865,8 +873,14 @@ let writing_less ~put () =
        else
          [ "**Few calls.** Create a file with one `write` call. Put all changes to an \
             existing file in one `edit` call, and make each text to find the shortest \
-            line that is unique. Look at several files in one shell call, not one `read` \
-            call each." ])
+            line that is unique. "
+           ^ (if put = `On_write then
+                on_write_marker
+                ^ " the files they changed are formatted and their directories built, and the \
+                   last result shows the first error. Do not run a formatter or `dune build` \
+                   for that. "
+              else "")
+           ^ "Look at several files in one shell call, not one `read` call each." ])
     @ (if String.length longest < 16 then []
        else
          [ Printf.sprintf
@@ -895,7 +909,9 @@ let writing_less ~put () =
 
 (* [less] is [Some true] to add the section on writing less, [Some false] to
    leave it out, and [None] to keep what the file has. [put] is the same for
-   the rule of that section that asks for ./ocai put. *)
+   how that section has changes made: with ./ocai put from the shell, with the
+   tool [put], with the write and edit calls that the pi extension follows with
+   a formatter and a build, or with none of these. *)
 let sync ~check ?less ?put file =
   let status =
     match List.length (lint_findings ".") with
@@ -939,6 +955,7 @@ let sync ~check ?less ?put file =
     | None ->
         if had_less && find_sub put_marker generated <> None then `Shell
         else if had_less && find_sub put_tool_marker generated <> None then `Tool
+        else if had_less && find_sub on_write_marker generated <> None then `On_write
         else `No
   in
   let less = match less with Some less -> less | None -> had_less || put <> `No in
@@ -2074,12 +2091,13 @@ let () =
     | _ :: "sync" :: rest ->
         let flag name = List.mem name rest in
         let less =
-          if flag "--less" || flag "--put" || flag "--put-tool" then Some true
+          if flag "--less" || flag "--put" || flag "--put-tool" || flag "--on-write" then Some true
           else if flag "--no-less" then Some false
           else None
         in
         let put =
-          if flag "--put-tool" then Some `Tool
+          if flag "--on-write" then Some `On_write
+          else if flag "--put-tool" then Some `Tool
           else if flag "--put" then Some `Shell
           else if flag "--less" || flag "--no-less" then Some `No
           else None
@@ -2087,7 +2105,7 @@ let () =
         (match List.filter (fun arg -> not (String.starts_with ~prefix:"--" arg)) rest with
          | _ when List.exists (fun arg ->
                       String.starts_with ~prefix:"--" arg
-                      && not (List.mem arg [ "--check"; "--less"; "--put"; "--put-tool"; "--no-less" ])) rest ->
+                      && not (List.mem arg [ "--check"; "--less"; "--put"; "--put-tool"; "--on-write"; "--no-less" ])) rest ->
              prerr_endline usage; exit 2
          | [] -> sync ~check:(flag "--check") ?less ?put "AGENTS.md"
          | [ file ] -> sync ~check:(flag "--check") ?less ?put file

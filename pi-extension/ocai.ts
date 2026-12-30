@@ -4,9 +4,10 @@
  *   put      a tool that takes every change of a step as one text and gives it
  *            to `./ocai put`, which writes, formats and builds. As a tool it
  *            has no here-document to quote and no shell variable to set.
- *   check    after a `write` or an `edit` of an OCaml, Reason or Dune file,
- *            format it and build its directory, and add the first error to
- *            the result, so that no call is needed to see it.
+ *   check    after the `write` and `edit` calls of a message, format the
+ *            OCaml, Reason and Dune files they changed, build their
+ *            directories, and add the first error to the message's last
+ *            result, so that no call is needed to see it.
  *   protect  refuse a `write`, an `edit` or a `put` that would change a file
  *            listed in `.ocai-protected`, under whatever name: links are
  *            followed. The shell can still change it.
@@ -25,13 +26,7 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import {
-	DEFAULT_MAX_BYTES,
-	DEFAULT_MAX_LINES,
-	formatSize,
-	truncateHead,
-	withFileMutationQueue,
-} from "@earendil-works/pi-coding-agent";
+import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateHead } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 const features = new Set(
@@ -61,9 +56,9 @@ function ocai(cwd: string, args: string[], input: string, signal?: AbortSignal):
 }
 
 /**
- * One formatter and one build at a time in a project. Results of the calls of
- * one message may come in any order, Dune holds a lock on its build directory,
- * and a file is not to change under a formatter.
+ * One `./ocai put` at a time in a project: a script of another tool may call
+ * `put` several times at once, Dune holds a lock on its build directory, and a
+ * file is not to change under a formatter.
  */
 const turns = new Map<string, Promise<unknown>>();
 function inTurn<T>(cwd: string, work: () => Promise<T>): Promise<T> {
@@ -200,18 +195,41 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	if (features.has("check")) {
+		// The calls of one message are one step: a library and the module it
+		// names, an interface and its implementation. A build between two of them
+		// reports as an error what is only not written yet. So the check runs once,
+		// at the result of the message's last call. By then every call has ended:
+		// pi hands on the results in the order of the calls, after all of them, or
+		// one by one where the calls themselves run one by one.
+		let lastCall: string | undefined;
+		const written = new Set<string>();
+
+		// Calls made by a script of another tool come through here too.
 		pi.on("tool_result", async (event, ctx) => {
 			if (event.isError || (event.toolName !== "write" && event.toolName !== "edit")) return undefined;
 			const path = inProject(ctx.cwd, (event.input as { path?: unknown }).path);
-			if (path === undefined || !existsSync(join(ctx.cwd, "ocai"))) return undefined;
-			if (!/\.(ml|mli|re|rei)$/.test(path) && !DUNE_FILES.includes(basename(path))) return undefined;
-			// In the file's own queue, so that no other write or edit of it runs while it is formatted.
-			const { output } = await inTurn(ctx.cwd, () =>
-				withFileMutationQueue(join(real(ctx.cwd), path), () => ocai(ctx.cwd, ["put", "--after", path], "", ctx.signal)),
-			);
+			if (path !== undefined && (/\.(ml|mli|re|rei)$/.test(path) || DUNE_FILES.includes(basename(path)))) written.add(path);
+			return undefined;
+		});
+
+		pi.on("message_end", async (event, ctx) => {
+			const message = event.message;
+			if (message.role === "assistant") {
+				lastCall = message.content.filter((part) => part.type === "toolCall").at(-1)?.id;
+				written.clear();
+				return undefined;
+			}
+			if (message.role !== "toolResult" || message.toolCallId !== lastCall) return undefined;
+			// A later call of the same message may have moved or removed a file.
+			const paths = [...written].filter((path) => existsSync(join(ctx.cwd, path))).sort();
+			written.clear();
+			if (paths.length === 0 || ctx.signal?.aborted || !existsSync(join(ctx.cwd, "ocai"))) return undefined;
+			const { output } = await inTurn(ctx.cwd, () => ocai(ctx.cwd, ["put", "--after", ...paths], "", ctx.signal));
 			if (output.trim() === "") return undefined;
-			// The write itself worked: its result stays, with what the formatter and the build said after it.
-			return { content: [...(event.content ?? []), { type: "text", text: await cut(output.trimEnd()) }] };
+			// The calls themselves worked: their results stay, and what the formatter
+			// and the build said comes after the last, which may be of another tool.
+			const text = `After the changes of this message:\n${await cut(output.trimEnd())}`;
+			return { message: { ...message, content: [...message.content, { type: "text" as const, text }] } };
 		});
 	}
 

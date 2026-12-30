@@ -4,7 +4,8 @@
 #   Writes NAME/results.json, NAME/request-ARM.md and, for each attempt, the
 #   grade, phase summary, call list, versions, patch, what the model sent,
 #   which calls failed, how each call of put ended (puts.jsonl, where there
-#   was one) and the two files the task gives as the attempt left them.
+#   was one), what each check by the pi extension said (checks.jsonl, where
+#   there was one) and the two files the task gives as the attempt left them.
 #   Absolute paths of the machine are replaced by $PROJECT, $SWITCH, $WORK
 #   and $HOME.
 set -euo pipefail
@@ -47,6 +48,9 @@ for d in "$run"/block*/*/; do
   # shell command is that of its last part, which is often not put.
   jq -c -s -f "$here/puts.jq" "$d/events.jsonl" > "$out/puts.jsonl"
   [ -s "$out/puts.jsonl" ] || rm -f "$out/puts.jsonl"
+  # And what each check by the extension said, where the session had one.
+  jq -c -s -f "$here/checks.jq" "$d/events.jsonl" | clean > "$out/checks.jsonl"
+  [ -s "$out/checks.jsonl" ] || rm -f "$out/checks.jsonl"
   for file in "$auth/dream/AuthSession.rei" "$auth/dream/AuthSession.mli" "$middleware/src/server_builder.mli"; do
     [ ! -f "$d/project/$file" ] || cp "$d/project/$file" "$out/final/$(basename "$file")"
   done
