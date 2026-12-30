@@ -840,7 +840,9 @@ let writing_less ~put () =
                "   EOF";
                "   ```";
                "";
-               "   Look at several files in one shell call, not one `read` call each." ] ]
+               "   Keep the quotes of `'EOF'`: without them the shell reads the `$` and the \
+                backquotes of your code. Name a directory in the text, as above, and not in the \
+                shell before it. Look at several files in one shell call, not one `read` call each." ] ]
        else
          [ "**Few calls.** Create a file with one `write` call. Put all changes to an \
             existing file in one `edit` call, and make each text to find the shortest \

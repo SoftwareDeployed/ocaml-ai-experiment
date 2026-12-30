@@ -1,0 +1,9 @@
+browser-library: builds
+acceptance-native: pass (11 tests run)
+acceptance-node: pass (ℹ pass 5)
+existing-auth-tests: pass (6 tests run)
+existing-middleware-tests: pass (39 tests run)
+lint findings in the auth package: 21 (16 at the start)
+as the task gives them: AuthSession.rei yes, server_builder.mli yes
+sources left unformatted: 0 of 7 (3 more were not formatted to begin with)
+RESULT pass

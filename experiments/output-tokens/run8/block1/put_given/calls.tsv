@@ -1,0 +1,9 @@
+1.92	0.129	bash ./ocai help; a=packages/universal-reason-react/auth; ./ocai brief $a; ./ocai brief packages/reason-realtime/dream-middleware; find $a -type f -not -path '*/_bui
+5.907	0.033	bash a=packages/universal-reason-react/auth; s=packages/reason-realtime/dream-middleware/src; cat $a/js/Auth.re $a/native/Auth.ml $a/package.json $a/dream/AuthSessio
+5.907	0.193	bash d=$(ocamlfind query dream); ./ocai source memory_sessions,cookie_sessions,sql_sessions,invalidate_session,set_session_field,session_field,set_secret,origin_refe
+31.457	0.044	bash d=$(ocamlfind query dream); cat $d/server/session.ml; cat $d/sql/session.ml; sed -n '/let scope\\|let rec router\\|let router\\|compose_middleware\\|let pipeline/,+
+83.011	0.069	bash [ -s _build/.lock ] || rm -f _build/.lock a=packages/universal-reason-react/auth; s=packages/reason-realtime/dream-middleware/src ./ocai put <<'EOF' == $a/dune 
+107.852	2.257	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth s=packages/reason-realtime/dream-middleware/src == $a/dune (dirs js native dream test) == $a/js/dune (
+112.356	0.186	bash t=packages/universal-reason-react/auth/dream/test; dune test $t 2>&1; dune promote 2>&1; git status --short; git diff --stat
+123.08	2.624	bash cat > /tmp/fmt.py <<'EOF' import subprocess def edit(f, pairs):     s = subprocess.check_output(['git','show','HEAD:'+f]).decode()     for a,b in pairs:        
+129.443	0.539	bash a=packages/universal-reason-react/auth mkdir $a/zz_check && printf '(library\\n (name zz_check)\\n (modes melange)\\n (libraries universal_reason_react_auth_js mel

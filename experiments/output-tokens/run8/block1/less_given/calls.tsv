@@ -1,0 +1,8 @@
+2.329	0.145	bash ./ocai help; a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; ./ocai brief $a; ./ocai brief $d; find $a $d -type f -not -pat
+6.354	0.012	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware/src; cat $a/js/Auth.re $a/js/dune $a/native/Auth.ml $a/native/dune $a/dream/
+6.354	0.146	bash D=$(ocamlfind query dream); ./ocai source memory_sessions,cookie_sessions,sql_sessions,invalidate_session,session_field,set_session_field,drop_session_field,ori
+10.61	0.04	bash D=$(ocamlfind query dream); sed -n 1,420p $D/server/session.ml; cat $D/sql/session.ml; L=$(ocamlfind query melange-json-native); ls $L $L/../melange-json; cat $
+14.718	0.021	bash L=$(ocamlfind query melange-json-native)/..; sed -n 1,220p $L/melange-json-native/ppx/ppx_deriving_json_native.ml; echo =====JS; cat $L/melange-json/ppx/ppx_der
+85.412	1.862	bash a=packages/universal-reason-react/auth; python3 - <<'E' a='packages/universal-reason-react/auth/' def sub(f,o,n):     s=open(f).read(); assert o in s,(f,o); ope
+89.923	1.298	bash t=packages/universal-reason-react/auth/test; sed -i 's/get = call name app and post = call ~method_:`POST name app in/get target = call name app target\\n  and p
+96.266	0.381	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware/test; dune promote; dune test $a/test >/dev/null 2>&1; echo $?; dune build $

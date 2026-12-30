@@ -1,0 +1,9 @@
+2.087	0.134	bash ./ocai help; a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; git status --short; ./ocai brief $a; ./ocai brief $d; find $a 
+4.928	0.132	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware/src; cat $d/server_builder.ml $a/dream/AuthSession.rei $a/package.json dune-
+7.959	0.099	bash O=$(ocamlfind query dream); cat $O/server/session.ml $O/sql/session.ml; grep -n "session\\|CREATE" $O/sql/dream.sql 2>/dev/null | head; grep -n -B3 -A12 "secret\\
+60.958	1.802	bash a=packages/universal-reason-react/auth; sed -n 30,60p packages/universal-reason-react/store/js/dune; ocamlfind list 2>/dev/null | grep -i "caqti-driver\\|sqlite\\
+64.589	189.954	bash a=packages/universal-reason-react/auth; git diff --stat; ./ocai expand $a/native/Auth.ml; ./ocai expand $a/js/Auth.re; find / -name "*.cmxa" -path "*caqti*sqlit
+262.859	0.31	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware/src python3 - <<'EOF' import subprocess def redo(f, pairs):     s = subproce
+279.829	0.963	bash which pg_ctl postgres initdb; ls /usr/lib/postgresql 2>/dev/null a=packages/universal-reason-react/auth ./ocai put <<'EOF' t=packages/universal-reason-react/aut
+282.08	0.84	bash t=packages/universal-reason-react/auth/test; sed -i 's/Dream.request(~method, /Dream.request(~method_=method, /' $t/session_test.re; dune test $t 2>&1 | head -1
+289.832	66.712	bash t=packages/universal-reason-react/auth/test ./ocai put <<'EOF' t=packages/universal-reason-react/auth/test == $t/session_test.re ~   print_endline("-- missing m

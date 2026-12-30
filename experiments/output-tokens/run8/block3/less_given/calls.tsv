@@ -1,0 +1,11 @@
+2.381	0.123	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $d; find $a -type f; git status 
+5.208	0.024	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware/src; cat $a/js/Auth.re $a/native/Auth.ml $a/dream/AuthSession.rei $a/package
+9.064	0.417	bash s=packages/universal-reason-react/store; cat $s/js/dune $s/native/dune; grep -rn "melange\\|server-reason" packages/universal-reason-react/indexeddb/*/dune; grep
+9.065	0.036	bash l=$(ocamlfind query melange-json-native); ls $l $(ocamlfind query melange-json); find $l $(ocamlfind query melange-json) -name '*.ml' | head; cat $l/*of_json*.m
+13.507	0.021	bash l=$(ocamlfind query melange-json-native); cat $l/melange_json.ml; grep -n "extra_fields\\|allow_any\\|drop_default\\|\\`String\\|\\`List" $l/ppx/ppx_deriving_json_nat
+17.577	0.018	bash l=$(ocamlfind query melange-json-native)/ppx; sed -n 20,200p $l/ppx_deriving_json_native.ml; echo ==== JS; cat $(ocamlfind query melange-json)/ppx/ppx_deriving_
+30.82	0.014	bash d=$(ocamlfind query dream); cat $d/server/session.ml; cat $d/sql/session.ml; grep -n "let router\\|path\\|let scope" $d/server/router.ml | head -60; grep -n "set_
+66.839	0.012	bash d=$(ocamlfind query dream); sed -n 60,182p $d/server/router.ml; sed -n 283,345p $d/server/router.ml
+93.651	4.619	bash a=packages/universal-reason-react/auth; python3 - <<'E' a='packages/universal-reason-react/auth' def sub(f,o,n):     s=open(f).read(); assert o in s,(f,o); open
+120.38	1.036	bash a=packages/universal-reason-react/auth; cat > $a/dream/test/session_test.ml <<'E' open Lwt.Syntax type record = { user : Auth.user; state : Auth.auth_state } [@
+127.315	62.785	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; refmt --in-place $a/js/Auth.re $a/js/Auth.rei; ocamlformat --enable-outside

@@ -1,0 +1,16 @@
+1.967	0.061	bash cd packages; ./../ocai help; ../ocai brief universal-reason-react/auth; ../ocai brief reason-realtime/dream-middleware; git status --short
+3.927	0.117	bash ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware; git status --short
+7.795	0.027	bash d=packages/reason-realtime/dream-middleware/src; a=packages/universal-reason-react/auth; cat $d/server_builder.ml; cat $a/js/Auth.re $a/native/Auth.ml $a/dream/
+7.795	0.106	bash ml=$(ocamlfind query dream); echo $ml; ./ocai show Dream $ml > /tmp/dream.mli; grep -n -A12 "val memory_sessions\\|val cookie_sessions\\|val sql_sessions\\|val inv
+25.321	0.021	bash ml=$(ocamlfind query dream); ls $ml $ml/server; cat $ml/server/session.ml; grep -n -B3 -A25 "scope\\b\\|let apply\\|middleware" $ml/server/router.ml | head -150; c
+37.639	0.036	bash ml=$(ocamlfind query dream); cat $ml/sql/session.ml; grep -n "sessions\\|session_field\\|invalidate\\|set_secret\\|sql_pool" $ml/dream.ml; mj=$(ocamlfind query mela
+96.113	1.846	bash ocamlfind list 2>/dev/null | grep -i "caqti-driver\\|lwt_ppx"; grep -rn "auth/\\(js\\|native\\)\\|Auth\\.\\(re\\|ml\\)\\b\\|universal_reason_react_auth" --include=dune . 2
+100.613	1.212	bash a=packages/universal-reason-react/auth ./ocai put <<EOF == $a/test/dune ~  (modules session_test) ==>  (modules session_test)  (preprocess   (pps melange-json-n
+108.56	0.313	bash a=packages/universal-reason-react/auth; dune promote 2>&1; dune test $a >/dev/null 2>&1; echo $?; which node; mkdir -p $a/tmpjs; cat > $a/tmpjs/dune <<'EOF' (me
+110.603	0.171	bash a=packages/universal-reason-react/auth; mv $a/tmpjs ./tmpjs_check; dune build @tmpjs_check/tmpjs $a/js 2>&1 | head -30; f=$(find _build/default/tmpjs_check/out 
+112.117	0.009	bash cat dune; ls
+113.426	1.678	bash mv tmpjs_check packages/zz_tmpjs; dune build @packages/zz_tmpjs/tmpjs packages/universal-reason-react/auth/js 2>&1 | head -30; f=$(find _build/default/packages/
+117.023	0.279	bash sed -i 1d packages/zz_tmpjs/t.ml; dune build @packages/zz_tmpjs/tmpjs packages/universal-reason-react/auth/js 2>&1 | head -30; f=$(find _build/default/packages/
+119.531	0.061	bash o=_build/default/packages/zz_tmpjs/out; mkdir -p $o/node_modules/tilia/dist; echo 'export const make=()=>{};export const connect=1,tilia=1,carve=1,source=1,stor
+123.267	1.324	bash rm -rf packages/zz_tmpjs _build/default/packages/zz_tmpjs dune build @dream-middleware-tests 2>&1 | head; ./_build/default/packages/reason-realtime/dream-middle
+133.172	1.649	bash python3 - <<'EOF' import subprocess def redo(p, pairs):     s = subprocess.check_output(['git','show','HEAD:'+p]).decode()     for a,b in pairs:         assert 

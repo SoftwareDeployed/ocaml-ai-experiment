@@ -313,6 +313,13 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 - Every agent used the kit and none wrote a client beside it. The tests cover the same five behaviours: all 12 check the codecs, both guards, sign-out and the cross-site refusal.
 - The kit is the trial's. Whether Resync gets such a module is for its owner.
 
+**Result:** `put` with the second model, which writes its files from the shell. The planned check was four blocks with and without the rule, from the commit of the second run, reported whatever the outcome. In the [eighth run](output-tokens/README.md#eighth-measured-run-one-call-for-the-changes-with-the-second-model) all eight attempts passed the hidden suites.
+
+- The agents followed the rule: ten `put` commands in four sessions. They wrote no fewer tokens for it: 2,023 more, from 4,426 fewer to 8,472 more.
+- Five of the ten commands ended in an error, and two of those were `put` used wrongly: a directory named in the shell before the text and not in it, and a here-document without quotes, in which the shell took the backquotes of Reason's variants for commands. The first cost a second sending of the whole batch.
+
+**Change:** the rule about `put` says to keep the quotes of the here-document and to name a directory in the text. `less.t` covers it.
+
 Still open is a second large task in another project.
 
 ## Limits of the experiment

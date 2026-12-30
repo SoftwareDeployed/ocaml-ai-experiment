@@ -1,0 +1,13 @@
+1.872	0.11	bash ./ocai help; a=packages/universal-reason-react/auth; ./ocai brief $a; ./ocai brief packages/reason-realtime/dream-middleware; git status --short
+5.943	0.022	bash d=packages/reason-realtime/dream-middleware/src; a=packages/universal-reason-react/auth; cat $d/server_builder.ml $a/js/Auth.re $a/native/Auth.ml $a/dream/AuthS
+5.943	0.109	bash D=$(ocamlfind query dream); cat $D/dream.mli | grep -n -B2 -A14 "val memory_sessions\\|val cookie_sessions\\|val sql_sessions\\|val invalidate_session\\|val set_ses
+7.776	0.018	bash D=$(ocamlfind query dream); sed -n 1,400p $D/server/session.ml; M=$(ocamlfind query melange-json-native); cat $M/melange_json.ml | head -80; cat $M/errors.ml; l
+11.81	0.018	bash M=$(ocamlfind query melange-json-native); N=$(ocamlfind query melange-json); echo $N; ls $N $N/ppx; cat $M/ppx/ppx_deriving_json_native.ml; grep -v '^ *$' $M/pp
+14.326	0.016	bash N=$(ocamlfind query melange-json); cat $N/ppx/ppx_deriving_json_js.ml; ls -R $N/melange; cat $N/melange/*.ml; grep -n "variant\\|fail\\|error" $N/ppx/ppx_deriving
+33.064	0.107	bash D=$(ocamlfind query dream); cat $D/server/router.ml; cat packages/reason-realtime/dream-middleware/src/edge_transport.re; grep -n "Dream.sql\\b\\|Dream.sql \\|sess
+48.465	0.017	bash D=$(ocamlfind query dream); cat $D/sql/session.ml; cat $D/server/cookie.ml | sed -n 60,260p; grep -n "set_secret" -B3 -A8 $D/cipher/cipher.ml; grep -rn "caqti-d
+90.23	1.712	bash a=packages/universal-reason-react/auth; s=packages/reason-realtime/dream-middleware/src/server_builder.ml; ./ocai put <<EOF == $a/dune ~ (dirs js native test) =
+95.208	0.015	bash git diff packages/reason-realtime/dream-middleware/src/server_builder.ml; cat packages/universal-reason-react/auth/test/auth_session_test.ml
+102.298	0.379	bash a=packages/universal-reason-react/auth; s=packages/reason-realtime/dream-middleware/src/server_builder.ml; t=$a/test/auth_session_test.ml; python3 - <<'EOF' s='
+105.778	1.372	bash a=packages/universal-reason-react/auth; ./ocai put <<EOF == $a/test/dune ~  (modules auth_session_test) ==>  (modules auth_session_test)  (preprocess   (pps mel
+111.888	66.991	bash a=packages/universal-reason-react/auth; rm -rf /tmp/nothing; dune build @$a/js/default $a/js $a/native $a/dream 2>&1 | head -20; ls _build/default/$a/js/.*objs/

@@ -1,0 +1,12 @@
+2.684	0.134	bash ./ocai help; a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; ./ocai brief $a; ./ocai brief $d/src; git status --short; find
+6.367	0.263	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; cat $a/js/Auth.re $a/native/Auth.ml $a/package.json $a/dream/AuthSession.re
+14.273	0.058	bash cat packages/universal-reason-react/store/{js,native}/dune; grep -rn "universal_reason_react_auth\\|Server_builder\\b" --include=dune --include=*.ml --include=*.r
+19.268	1.312	bash mkdir -p /tmp/x && cat packages/universal-reason-react/auth/js/dune >/dev/null; a=packages/universal-reason-react/auth cat > $a/js/dune <<'E' (library  (name un
+23.115	0.217	bash a=packages/universal-reason-react/auth; for f in js/Auth.re native/Auth.ml; do echo "== $f"; ./ocai expand $a/$f user; ./ocai expand $a/$f auth_state; done
+77.069	0.801	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src python3 - <<'E' a='packages/universal-reason-react/auth' def sub(p,o,n):
+82.035	0.105	bash a=packages/universal-reason-react/auth python3 - <<'E' import subprocess p='packages/universal-reason-react/auth/native/Auth.ml' s=subprocess.check_output(['git
+105.123	1.058	bash a=packages/universal-reason-react/auth cat >> $a/test/dune <<'E'  (test  (name auth_session_test)  (modules auth_session_test)  (libraries dream lwt.unix yojson
+109.196	0.213	bash a=packages/universal-reason-react/auth/test; sed -i '/sql constructs/d; /^show($/{N;/root path/d}' $a/auth_session_test.re; grep -n -B3 -A3 'root path\\|path /' 
+112.34	0.978	bash a=packages/universal-reason-react/auth/test; python3 - <<'E' p='packages/universal-reason-react/auth/test/auth_session_test.re' s=open(p).read() i=s.index('let 
+118.217	1.185	bash dune test packages/reason-realtime/dream-middleware 2>&1 | tail -20; dune build packages/universal-reason-react/auth packages/reason-realtime/dream-middleware 2
+122.141	0.223	bash dune test packages/reason-realtime/dream-middleware > /tmp/dm.log 2>&1; echo $?; grep -E "FAIL|Test Successful|tests run" /tmp/dm.log; dune test packages/univer

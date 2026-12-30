@@ -97,7 +97,7 @@ step goes through `./ocai put`, which also formats and builds.
      EOF
      ```
   ~
-     Look at several files in one shell call, not one `read` call each.
+     Keep the quotes of `'EOF'`: without them the shell reads the `$` an
   $ grep -o '`./ocai put` formats what it writes' AGENTS.md
   `./ocai put` formats what it writes
   $ ../../bin/ocai.exe sync --check

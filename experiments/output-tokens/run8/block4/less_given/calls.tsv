@@ -1,0 +1,16 @@
+2.194	0.113	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $r; git status --short
+5.419	0.036	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware/src; cat $r/server_builder.ml $a/js/Auth.re $a/native/Auth.ml $a/js/dune $a/
+13.031	0.223	bash D=$(ocamlfind query dream); ./ocai source session_field,set_session_field,invalidate_session,cookie_sessions,sql_sessions,memory_sessions,origin_referrer_check,
+22.61	0.029	bash D=$(ocamlfind query dream); cat $D/server/session.ml | sed -n 1,135p; sed -n 190,340p $D/server/session.ml; sed -n 100,215p $D/sql/session.ml; sed -n 100,140p $
+41.643	0.077	bash D=$(ocamlfind query dream); cat $D/server/router.ml; ./ocai show Melange_json "$(ocamlfind query melange-json-native)" | head -60; cat packages/reason-realtime/
+89.384	1.464	bash cd packages/universal-reason-react/auth && python3 - <<'E' import re def sub(f,a,b):     s=open(f).read(); assert a in s,(f,a); open(f,'w').write(s.replace(a,b,
+93.104	0.216	bash a=packages/universal-reason-react/auth; sed -i 's/Dream\\.request(~method,/Dream.request(~method_=method,/; s/Dream\\.method_to_string(method)/Dream.method_to_str
+95.516	0.876	bash a=packages/universal-reason-react/auth; sed -i 's/reason_realtime_dream_middleware))$/reason_realtime_dream_middleware)\\n (preprocess\\n  (pps melange-json-nativ
+100.321	0.773	bash a=packages/universal-reason-react/auth; dune promote $a/dream/test 2>&1; dune build $a/js $a/native $a/dream $a/auth_test.exe $a/test/auth_test.exe 2>&1 | head 
+103.081	0.019	bash find _build/default/packages/universal-reason-react/auth _build/default -name 'Auth.*js' 2>/dev/null | head; find _build/default -name 'Auth.pp.*' -path '*auth*
+108.87	1.737	bash which node; a=packages/universal-reason-react/auth; t=$a/tmpjs; mkdir $t; sed -i 's/test dream)/test dream tmpjs)/' $a/dune; cat > $t/dune <<'E' (melange.emit (
+112.035	0.36	bash a=packages/universal-reason-react/auth; t=$a/tmpjs; sed -i '1d' $t/check.re; dune build @$a/tmpjs/tmpjs 2>&1 | head -20; f=$(find _build/default/$t/out -name ch
+114.541	0.118	bash a=packages/universal-reason-react/auth; o=_build/default/$a/tmpjs/out; mkdir -p /tmp/stub$$/tilia/dist; echo 'const p=new Proxy({}, {get:()=>()=>({})}); module.
+117.759	0.092	bash a=packages/universal-reason-react/auth; o=_build/default/$a/tmpjs/out; grep -o 'Index\\$Tilia\\.[a-zA-Z_]*\\|Tilia[a-zA-Z_$]*\\.[a-zA-Z_]*' $o/node_modules/resync.u
+120.76	63.21	bash a=packages/universal-reason-react/auth; rm -rf $a/tmpjs _build/default/$a/tmpjs; sed -i 's/test dream tmpjs)/test dream)/' $a/dune; m=packages/reason-realtime/d
+186.846	0.248	bash dune build packages/universal-reason-react/auth/js packages/universal-reason-react/auth/native packages/universal-reason-react/auth/dream demos/todo-multiplayer
