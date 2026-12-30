@@ -13,7 +13,7 @@ is written in the project's terms, so it names only what the project has.
   ~
   1. **Dense code.** Open the modules you call instead of qualifying each name
   2. **Few calls.** Create a file with one `write` call. Put all changes to an
-  3. **One test.** Write at most one test executable of your own, with one obs
+  3. **One test.** Write one test executable of your own, no more and no fewer
   <!-- END ocai sync -->
 
 Without a formatter it does not ask for code without layout. With one it names
@@ -52,3 +52,36 @@ either form.
   $ ../../bin/ocai.exe sync --check
   $ ../../bin/ocai.exe sync --more 2>&1 | head -n 1
   Usage: ocai brief [DIR]
+
+`sync --put` adds the same section with one rule changed: every change of a
+step goes through `./ocai put`, which also formats and builds.
+
+  $ ../../bin/ocai.exe sync --put
+  $ grep -c '^## Writing less' AGENTS.md
+  1
+  $ sed -n '/One call for your changes/,/Look at several files/p' AGENTS.md | cut -c1-70 | sed 's/^$/~/'
+  3. **One call for your changes.** `./ocai put` takes every change of a
+  ~
+     ```
+     ./ocai put <<'EOF'
+     a=packages/counters/native
+     == $a/new_file.ml
+     the whole text of a new file
+     == $a/old_file.ml @ name
+     the new text of the definition of name
+     == $a/dune @ name
+     the new text of the stanza with (name name)
+     == $a/old_file.ml +
+     text to add at the end
+     EOF
+     ```
+  ~
+     Look at several files in one shell call, not one `read` call each.
+  $ grep -o '`./ocai put` formats what it writes' AGENTS.md
+  `./ocai put` formats what it writes
+  $ ../../bin/ocai.exe sync --check
+  $ ../../bin/ocai.exe sync && grep -c 'ocai put <<' AGENTS.md
+  1
+  $ ../../bin/ocai.exe sync --less && grep -c 'ocai put <<' AGENTS.md
+  0
+  [1]

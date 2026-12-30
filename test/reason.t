@@ -127,3 +127,23 @@ as in OCaml sources.
   and response = message(server)
   /* Wire.server: app/js/Wire.rei */
   and server;
+
+`put` replaces a definition of a Reason source by its name.
+
+  $ mkdir web && printf '%s\n' '[@deriving json]' 'type user = {id: string};' '' 'let name = user => user.id;' '' 'let other = 1;' > web/User.re
+  $ ../bin/ocai.exe put --no-format --no-build <<'END'
+  > == web/User.re @ name
+  > let name = user => "user " ++ user.id;
+  > == web/User.re @ user
+  > [@deriving json]
+  > type user = {id: string, role: string};
+  > END
+  web/User.re: name replaced
+  web/User.re: user replaced
+  $ sed 's/^$/~/' web/User.re
+  [@deriving json]
+  type user = {id: string, role: string};
+  ~
+  let name = user => "user " ++ user.id;
+  ~
+  let other = 1;

@@ -1,0 +1,54 @@
+#!/bin/bash
+# Copy what a run of blocks.sh produced into this directory, without the
+# project copies and raw event streams. Usage: archive.sh RUN_DIR NAME ARM...
+#   Writes NAME/results.json, NAME/request-ARM.md and, for each attempt, the
+#   grade, phase summary, call list, versions, patch, what the model sent and
+#   the two files the task gives as the attempt left them.
+#   Absolute paths of the machine are replaced by $PROJECT, $SWITCH, $WORK
+#   and $HOME.
+set -euo pipefail
+run=$(cd "$1" && pwd); name=$2; shift 2
+arms=("$@")
+here=$(cd "$(dirname "$0")" && pwd)
+resync="$here/../resync-sessions"
+dest="$here/$name"
+[ ! -e "$dest" ] || { echo "$dest exists" >&2; exit 2; }
+switch=${OPAM_SWITCH_PREFIX_OF_TRIAL:-$HOME/.local/share/resync/poker-5.5.2/opam/pi}
+auth=packages/universal-reason-react/auth
+middleware=packages/reason-realtime/dream-middleware
+clean() {
+  sed -e "s#$run/block[0-9]*/[a-z_]*/project#\$PROJECT#g" -e "s#$switch#\$SWITCH#g" \
+      -e "s#$(dirname "$run")#\$WORK#g" -e "s#$HOME#\$HOME#g"
+}
+mkdir -p "$dest"
+bash "$here/results.sh" "$run" "${arms[@]}" > "$dest/results.json"
+for arm in "${arms[@]}"; do
+  # Every block of a run sends the same request to an arm.
+  [ "$(cat "$run"/block*/"$arm"/request | sha256sum)" = "$(for d in "$run"/block*/"$arm"; do cat "$run/block1/$arm/request"; done | sha256sum)" ] \
+    || { echo "requests differ between blocks for $arm" >&2; exit 1; }
+  clean < "$run/block1/$arm/request" > "$dest/request-$arm.md"
+done
+for d in "$run"/block*/*/; do
+  arm=$(basename "$d"); block=$(basename "$(dirname "$d")")
+  out="$dest/$block/$arm"
+  mkdir -p "$out/final"
+  clean < "$d/grade.txt" > "$out/grade.txt"
+  clean < "$d/versions.txt" > "$out/versions.txt"
+  cp "$d/phases.json" "$out/phases.json"
+  cp "$d/start" "$out/start"
+  jq -r -s -f "$resync/calls.jq" "$d/summary.jsonl" | clean > "$out/calls.tsv"
+  clean < "$d/agent.patch" > "$out/agent.patch"
+  jq -c -f "$resync/sent.jq" "$d/events.jsonl" | clean > "$out/sent.jsonl"
+  for file in "$auth/dream/AuthSession.rei" "$middleware/src/server_builder.mli"; do
+    [ ! -f "$d/project/$file" ] || cp "$d/project/$file" "$out/final/$(basename "$file")"
+  done
+done
+if grep -rIl -e "$HOME" -e "$(dirname "$run")" "$dest" | head -n 5 | grep .; then
+  echo 'absolute paths left in the files above' >&2; exit 1
+fi
+# The archive gives the same summary as the run it was made from.
+bash "$here/results.sh" "$dest" "${arms[@]}" | jq -S 'del(.by_arm[].where_the_tokens_went, .blocks[].arms[].where_the_tokens_went)' > "$dest/.check.json"
+jq -S 'del(.by_arm[].where_the_tokens_went, .blocks[].arms[].where_the_tokens_went)' "$dest/results.json" | cmp -s - "$dest/.check.json" \
+  || { echo 'the archive does not reproduce results.json' >&2; exit 1; }
+rm -f "$dest/.check.json"
+du -sh "$dest" | cut -f1

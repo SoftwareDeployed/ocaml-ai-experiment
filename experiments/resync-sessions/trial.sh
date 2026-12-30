@@ -5,7 +5,8 @@
 #     plain   ordinary tools only
 #     ocai    plus the CLI and the summary that ./ocai sync generates
 #     less    as ocai, with the section on writing less (./ocai sync --less)
-#   and may end in _given (plain_given, ocai_given, less_given): the attempt
+#     put     as less, with the rule that asks for ./ocai put (./ocai sync --put)
+#   and may end in _given (plain_given, ocai_given, less_given, put_given): the attempt
 #   then starts with the interfaces the task gives already in the tree, and
 #   the request says so.
 #   Nothing is written to the Resync clone or to SNAP.
@@ -47,7 +48,7 @@ given_files=(--include='*dream/AuthSession.rei' --include='*src/server_builder.m
 case $tools in
   plain)
     access='Use only ordinary file, shell, OCaml and Dune tools. No skills.' ;;
-  ocai|less)
+  ocai|less|put)
     ( export PATH="$OCAI_SWITCH_BIN:$PATH" CAML_LD_LIBRARY_PATH="${OCAI_SWITCH_BIN%/bin}/lib/stublibs" DUNE_CACHE=disabled
       cd "$snap/cli" && ./ocai bootstrap "$project" )
     commit 'Install ocai'
@@ -68,6 +69,7 @@ fi
 case $tools in
   ocai) toolchain ./ocai sync; commit 'Project summary' ;;
   less) toolchain ./ocai sync --less; commit 'Project summary with the section on writing less' ;;
+  put) toolchain ./ocai sync --put; commit 'Project summary with the section on writing less and ./ocai put' ;;
 esac
 
 { printf 'Project instructions (AGENTS.md, loaded automatically):\n\n'; cat "$project/AGENTS.md"

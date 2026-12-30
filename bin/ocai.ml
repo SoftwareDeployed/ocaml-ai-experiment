@@ -5,8 +5,9 @@ let usage = {|Usage: ocai brief [DIR]
        ocai show QUERY[,QUERY...] [DIR]
        ocai source NAME[,NAME...] [DIR]
        ocai expand FILE [TYPE]
+       ocai put [--no-format] [--no-build] < CHANGES
        ocai lint [DIR]
-       ocai sync [--check] [--less] [FILE]
+       ocai sync [--check] [--less|--put] [FILE]
 
 OCaml (.ml, .mli) and Reason (.re, .rei) sources are read alike. map, show and
 lint need refmt on PATH for Reason files.
@@ -29,6 +30,14 @@ For an installed library it also looks in the directories next to DIR whose
 names begin alike.
 expand lists the values that derivers generated in a source file, by type, or
 prints the code generated for TYPE. It reads what the last build preprocessed.
+put applies every change of a step in one call. CHANGES may begin with lines
+NAME=DIRECTORY, used as $NAME in paths, and has one section for each change:
+== PATH with the whole text of a file, == PATH @ NAME with the new text of the
+definition NAME (in a Dune file, of the stanza with that name), == PATH + with
+text to add at the end, == PATH ~ with text to find, a line ==>, and its
+replacement. Nothing is written unless every section applies. It then formats
+the changed sources with refmt and, where there is an .ocamlformat, with
+ocamlformat, builds their directories and prints the first error.
 lint reports public values without documentation, values that can raise without
 saying so, undocumented types whose deriver adds public values, and modules
 behind an interface that use the file system, clock, randomness or standard
@@ -36,7 +45,9 @@ streams directly. It reads syntax, one module at a time.
 sync writes the brief for the current directory into a generated block in FILE
 (default: AGENTS.md) and keeps the rest of the file. --check fails if it is stale.
 --less adds a section that asks agents to write fewer output tokens, in the
-project's terms; --no-less removes it; without either the block keeps what it has.
+project's terms; --put adds it with a rule that asks for ./ocai put in place of
+separate write and edit calls; --no-less removes it; without any of them the
+block keeps what it has.
 Module names come from filenames. map and lint do not expand includes.|}
 
 let fail fmt =
@@ -751,7 +762,9 @@ let end_mark = "<!-- END ocai sync -->"
    formatters it can use and a long directory of its own. It is opt-in. *)
 let less_heading = "## Writing less"
 
-let writing_less () =
+let put_marker = "./ocai put <<"
+
+let writing_less ~put () =
   let sources = files (fun entry -> is_interface entry || is_implementation entry) "." in
   let reason = List.exists (fun (path, _) -> is_reason path) sources in
   let ocaml = List.exists (fun (path, _) -> not (is_reason path)) sources in
@@ -778,21 +791,48 @@ let writing_less () =
         (if reason then " (in Reason `fun | A => … | B => …`)" else "") ]
     @ (match formatters with
        | [] -> []
+       | _ when put ->
+           [ "**No layout.** Write each source file with as few line breaks and as little \
+              indentation as the syntax allows. `./ocai put` formats what it writes." ]
        | _ ->
            [ "**No layout.** Write each source file with as few line breaks and as little \
               indentation as the syntax allows. Format once at the end: "
              ^ String.concat ", " formatters ^ "." ])
-    @ [ "**Few calls.** Create a file with one `write` call. Put all changes to an \
-         existing file in one `edit` call, and make each text to find the shortest \
-         line that is unique. Look at several files in one shell call, not one `read` \
-         call each." ]
+    @ (if put then
+         let dir = if String.length longest < 16 then "some/long/directory" else longest in
+         [ String.concat "\n"
+             [ "**One call for your changes.** `./ocai put` takes every change of a step on \
+                standard input. It writes them, formats and builds what changed, and prints \
+                the first error. Use it in place of `write` and `edit` calls and of the build \
+                after them:";
+               "";
+               "   ```";
+               "   " ^ put_marker ^ "'EOF'";
+               "   a=" ^ dir;
+               "   == $a/new_file.ml";
+               "   the whole text of a new file";
+               "   == $a/old_file.ml @ name";
+               "   the new text of the definition of name";
+               "   == $a/dune @ name";
+               "   the new text of the stanza with (name name)";
+               "   == $a/old_file.ml +";
+               "   text to add at the end";
+               "   EOF";
+               "   ```";
+               "";
+               "   Look at several files in one shell call, not one `read` call each." ] ]
+       else
+         [ "**Few calls.** Create a file with one `write` call. Put all changes to an \
+            existing file in one `edit` call, and make each text to find the shortest \
+            line that is unique. Look at several files in one shell call, not one `read` \
+            call each." ])
     @ (if String.length longest < 16 then []
        else
          [ Printf.sprintf
              "**Short paths.** Begin a shell command by naming each long directory \
               once, as in `a=%s`, and write `$a` after that." longest ])
-    @ [ "**One test.** Write at most one test executable of your own, with one \
-         observation for each behaviour the task lists. Let it print what it \
+    @ [ "**One test.** Write one test executable of your own, no more and no fewer, \
+         with one observation for each behaviour the task lists. Let it print what it \
          observes, one line each, and declare it with `(test (name NAME) ...)` beside \
          an empty `NAME.expected` file. Run `dune test DIR` once, then `dune promote` \
          records the output; read it and check each line against the task. Do not \
@@ -805,8 +845,9 @@ let writing_less () =
     @ List.mapi (fun i rule -> Printf.sprintf "%d. %s" (i + 1) rule) rules)
 
 (* [less] is [Some true] to add the section on writing less, [Some false] to
-   leave it out, and [None] to keep what the file has. *)
-let sync ~check ?less file =
+   leave it out, and [None] to keep what the file has. [put] is the same for
+   the rule of that section that asks for ./ocai put. *)
+let sync ~check ?less ?put file =
   let status =
     match List.length (lint_findings ".") with
     | 0 -> "`./ocai lint` is clean: every public value is documented, including how it can fail."
@@ -835,15 +876,13 @@ let sync ~check ?less file =
   let current =
     if Sys.file_exists file then In_channel.with_open_bin file In_channel.input_all else ""
   in
-  let less =
-    match less with
-    | Some less -> less
-    | None -> find_sub ("\n" ^ less_heading ^ "\n") current <> None
-  in
+  let had_less = find_sub ("\n" ^ less_heading ^ "\n") current <> None in
+  let put = match put with Some put -> put | None -> had_less && find_sub put_marker current <> None in
+  let less = match less with Some less -> less | None -> had_less || put in
   let block =
     String.concat "\n"
       ([ begin_mark; "## Project summary"; ""; lead ^ status; ""; "````text"; summary ^ "````" ]
-      @ (if less then [ ""; writing_less () ] else [])
+      @ (if less then [ ""; writing_less ~put () ] else [])
       @ [ end_mark; "" ])
   in
   let updated =
@@ -1278,6 +1317,280 @@ let source queries dir =
     wanted;
   if missing <> [] then exit 1
 
+(* One call for all the changes of a step. Nearly 40% of what an agent writes
+   is the packaging of its tool calls: the path of every call, the JSON around
+   it, the text an edit has to find. `put` reads every change of a step from
+   standard input, with a path named once and a definition addressed by its
+   name, then formats and builds what changed and prints the first error.
+
+     a=some/long/directory
+     == $a/new.ml               the whole text of a file
+     == $a/old.ml @ name        the new text of the definition of name
+     == $a/dune @ name          the new text of the stanza with (name name)
+     == $a/old.ml +             text to add at the end
+     == $a/notes.md ~           text to find, a line ==>, and its replacement
+
+   Nothing is written unless every section applies. *)
+let put ~format ~build () =
+  let input = In_channel.input_all stdin in
+  let lines = String.split_on_char '\n' input in
+  let trim = String.trim in
+  (* Names for long directories, defined once before the first section. *)
+  let variables, rest =
+    let rec take variables = function
+      | line :: rest when not (String.starts_with ~prefix:"==" line) -> (
+          match String.index_opt line '=' with
+          | Some at when trim line <> "" ->
+              take ((trim (String.sub line 0 at), trim (String.sub line (at + 1) (String.length line - at - 1))) :: variables) rest
+          | _ when trim line = "" -> take variables rest
+          | _ -> fail "put: expected NAME=DIRECTORY or a section that starts with ==, got %S" line)
+      | rest -> (variables, rest)
+    in
+    take [] lines
+  in
+  let expand path =
+    List.fold_left (fun path (name, value) ->
+        let replace pattern path =
+          match find_sub pattern path with
+          | Some at ->
+              String.sub path 0 at ^ value
+              ^ String.sub path (at + String.length pattern) (String.length path - at - String.length pattern)
+          | None -> path
+        in
+        replace ("${" ^ name ^ "}") (replace ("$" ^ name) path))
+      path
+      (List.sort (fun (a, _) (b, _) -> compare (String.length b) (String.length a)) variables)
+  in
+  (* Sections: a header line and the text up to the next header. *)
+  let sections =
+    let close header body found =
+      match header with
+      | None -> found
+      | Some header ->
+          let rec strip = function "" :: rest -> strip rest | rest -> rest in
+          let body = List.rev (strip body) in
+          (header, String.concat "\n" body) :: found
+    in
+    let rec split header body found = function
+      | [] -> List.rev (close header body found)
+      | line :: rest when String.starts_with ~prefix:"== " line ->
+          split (Some (String.sub line 3 (String.length line - 3))) [] (close header body found) rest
+      | line :: rest -> split header (line :: body) found rest
+    in
+    split None [] [] rest
+  in
+  if sections = [] then fail "put: no section. A section starts with a line == PATH";
+  (* The text each file will have, so that two sections may change one file. *)
+  let planned = Hashtbl.create 8 and order = ref [] and problems = ref [] and notes = ref [] in
+  let current path =
+    match Hashtbl.find_opt planned path with
+    | Some text -> Some text
+    | None -> if Sys.file_exists path then Some (In_channel.with_open_bin path In_channel.input_all) else None
+  in
+  let set path text note =
+    if not (Hashtbl.mem planned path) then order := path :: !order;
+    Hashtbl.replace planned path (if text = "" || String.ends_with ~suffix:"\n" text then text else text ^ "\n");
+    notes := Printf.sprintf "%s: %s" path note :: !notes
+  in
+  let problem fmt = Printf.ksprintf (fun message -> problems := message :: !problems) fmt in
+  (* Where the definition of a name is in a source: byte offsets. *)
+  let definition path text name =
+    let parsed (type a) (kind : a Pparse.ast_kind) (parser : Lexing.lexbuf -> a) : (a, string) result =
+      if is_reason path then (
+        let copy = Filename.temp_file "ocai" (Filename.extension path) in
+        Out_channel.with_open_bin copy (fun out -> output_string out text);
+        let result = reason_tree kind copy in
+        (try Sys.remove copy with Sys_error _ -> ());
+        result)
+      else
+        let lexbuf = Lexing.from_string text in
+        Location.init lexbuf path;
+        try Ok (parser lexbuf)
+        with Syntaxerr.Error _ | Lexer.Error _ | Parsing.Parse_error -> Error "does not parse"
+    in
+    let span (loc : Location.t) = (loc.loc_start.Lexing.pos_cnum, loc.loc_end.Lexing.pos_cnum) in
+    let found =
+      if is_interface path then
+        Result.map (fun (items : signature) ->
+            List.concat_map (fun (item : signature_item) ->
+                let whole = span item.psig_loc in
+                match item.psig_desc with
+                | Psig_value v -> [ (v.pval_name.txt, whole) ]
+                | Psig_type (_, [ d ]) -> [ (d.ptype_name.txt, whole) ]
+                | Psig_type (_, ds) -> List.map (fun (d : type_declaration) -> (d.ptype_name.txt, span d.ptype_loc)) ds
+                | Psig_module { pmd_name = { txt = Some name; _ }; _ } -> [ (name, whole) ]
+                | Psig_exception e -> [ (e.ptyexn_constructor.pext_name.txt, whole) ]
+                | _ -> [])
+              items)
+          (parsed Pparse.Signature Parse.interface)
+      else
+        Result.map (fun (items : structure) ->
+            List.concat_map (fun (item : structure_item) ->
+                let whole = span item.pstr_loc in
+                match item.pstr_desc with
+                | Pstr_value (_, bindings) ->
+                    List.filter_map (fun (b : value_binding) ->
+                        let at = if List.length bindings = 1 then whole else span b.pvb_loc in
+                        match b.pvb_pat.ppat_desc with
+                        | Ppat_var v -> Some (v.txt, at)
+                        | Ppat_constraint ({ ppat_desc = Ppat_var v; _ }, _) -> Some (v.txt, at)
+                        | _ -> None)
+                      bindings
+                | Pstr_primitive v -> [ (v.pval_name.txt, whole) ]
+                | Pstr_type (_, [ d ]) -> [ (d.ptype_name.txt, whole) ]
+                | Pstr_type (_, ds) -> List.map (fun (d : type_declaration) -> (d.ptype_name.txt, span d.ptype_loc)) ds
+                | Pstr_module { pmb_name = { txt = Some name; _ }; _ } -> [ (name, whole) ]
+                | Pstr_exception e -> [ (e.ptyexn_constructor.pext_name.txt, whole) ]
+                | _ -> [])
+              items)
+          (parsed Pparse.Structure Parse.implementation)
+    in
+    match found with
+    | Error reason -> Error (Printf.sprintf "%s %s, so %s cannot be found in it" path reason name)
+    | Ok all -> (
+        match List.filter (fun (n, _) -> n = name) all with
+        | [ (_, at) ] -> Ok at
+        | [] ->
+            Error
+              (Printf.sprintf "no definition of %s in %s%s" name path
+                 (match close name (List.map fst all) with
+                  | [] -> ""
+                  | near -> ". Close names: " ^ String.concat ", " near))
+        | several -> Error (Printf.sprintf "%d definitions of %s in %s; replace the file" (List.length several) name path))
+  in
+  (* The stanza of a Dune file that has (name NAME): byte offsets. *)
+  let stanza path text name =
+    let n = String.length text in
+    let rec top i found =
+      if i >= n then List.rev found
+      else
+        match text.[i] with
+        | ';' ->
+            let stop = try String.index_from text i '\n' with Not_found -> n in
+            top stop found
+        | '(' ->
+            let rec close k depth =
+              if k >= n then n
+              else
+                match text.[k] with
+                | '"' ->
+                    let rec quoted q = if q >= n then n else if text.[q] = '\\' then quoted (q + 2) else if text.[q] = '"' then q + 1 else quoted (q + 1) in
+                    close (quoted (k + 1)) depth
+                | ';' -> close (try String.index_from text k '\n' with Not_found -> n) depth
+                | '(' -> close (k + 1) (depth + 1)
+                | ')' -> if depth = 1 then k + 1 else close (k + 1) (depth - 1)
+                | _ -> close (k + 1) depth
+            in
+            let stop = close i 0 in
+            top stop ((i, stop) :: found)
+        | _ -> top (i + 1) found
+    in
+    let named (start, stop) =
+      let words =
+        String.sub text start (stop - start)
+        |> String.map (fun c -> if c = '(' || c = ')' || c = '\n' || c = '\t' then ' ' else c)
+        |> String.split_on_char ' ' |> List.filter (( <> ) "")
+      in
+      let rec after = function "name" :: value :: _ -> Some value | _ :: rest -> after rest | [] -> None in
+      after words = Some name
+    in
+    match List.filter named (top 0 []) with
+    | [ at ] -> Ok at
+    | [] -> Error (Printf.sprintf "no stanza with (name %s) in %s" name path)
+    | _ -> Error (Printf.sprintf "several stanzas with (name %s) in %s; replace the file" name path)
+  in
+  List.iter (fun (header, body) ->
+      let words = List.filter (( <> ) "") (String.split_on_char ' ' header) in
+      match words with
+      | [ path ] -> set (expand path) body (if Sys.file_exists (expand path) then "replaced" else "created")
+      | [ path; "+" ] ->
+          let path = expand path in
+          let before = Option.value ~default:"" (current path) in
+          set path (before ^ (if before = "" || String.ends_with ~suffix:"\n" before then "" else "\n") ^ body) "added to"
+      | [ path; "@"; name ] -> (
+          let path = expand path in
+          match current path with
+          | None -> problem "%s does not exist, so %s cannot be replaced in it" path name
+          | Some text -> (
+              let at = if Filename.basename path = "dune" then stanza path text name else definition path text name in
+              match at with
+              | Error message -> problem "%s" message
+              | Ok (start, stop) ->
+                  (* In Reason the semicolon after an item is not part of it. *)
+                  let stop, body =
+                    if is_reason path && stop < String.length text && text.[stop] = ';' then
+                      (stop + 1, if String.ends_with ~suffix:";" (trim body) then body else trim body ^ ";")
+                    else (stop, body)
+                  in
+                  set path (String.sub text 0 start ^ body ^ String.sub text stop (String.length text - stop))
+                    (name ^ " replaced")))
+      | [ path; "~" ] -> (
+          let path = expand path in
+          let separator = "\n==>\n" in
+          match (current path, find_sub separator ("\n" ^ body ^ "\n")) with
+          | None, _ -> problem "%s does not exist" path
+          | _, None -> problem "%s ~: put a line ==> between the text to find and its replacement" path
+          | Some text, Some at ->
+              let whole = "\n" ^ body ^ "\n" in
+              let old = String.sub whole 1 (max 0 (at - 1)) in
+              let fresh = String.sub whole (at + String.length separator) (String.length whole - at - String.length separator - 1) in
+              (match find_sub old text with
+               | _ when old = "" -> problem "%s ~: no text to find before the line ==>" path
+               | None -> problem "%s: the text to find is not in it" path
+               | Some first when find_from text (first + 1) old <> None -> problem "%s: the text to find is in it more than once" path
+               | Some first ->
+                   set path
+                     (String.sub text 0 first ^ fresh
+                     ^ String.sub text (first + String.length old) (String.length text - first - String.length old))
+                     "text replaced"))
+      | _ -> problem "== %s: expected PATH, PATH @ NAME, PATH + or PATH ~" header)
+    sections;
+  if !problems <> [] then (
+    List.iter (fun message -> prerr_endline ("ocai: " ^ message)) (List.rev !problems);
+    prerr_endline "ocai: nothing was written";
+    exit 1);
+  let changed = List.rev !order in
+  List.iter (fun path ->
+      let rec make dir =
+        if dir <> "." && dir <> "/" && not (Sys.file_exists dir) then (
+          make (Filename.dirname dir);
+          Unix.mkdir dir 0o755)
+      in
+      make (Filename.dirname path);
+      Out_channel.with_open_bin path (fun out -> output_string out (Hashtbl.find planned path)))
+    changed;
+  List.iter print_endline (List.rev !notes);
+  (* Layout is the formatter's work, so that it need not be written. *)
+  let run command arguments =
+    let log = Filename.temp_file "ocai" ".log" in
+    let code = Sys.command (Filename.quote_command command ~stdout:log ~stderr:log arguments) in
+    let output = In_channel.with_open_bin log In_channel.input_all in
+    (try Sys.remove log with Sys_error _ -> ());
+    (code, output)
+  in
+  let first_lines n output =
+    String.split_on_char '\n' output |> List.filter (( <> ) "") |> List.filteri (fun i _ -> i < n) |> String.concat "\n"
+  in
+  if format then (
+    let reason = List.filter is_reason changed in
+    let ocaml = List.filter (fun p -> (is_interface p || is_implementation p) && not (is_reason p)) changed in
+    let formatter name command arguments files =
+      if files <> [] then
+        match run command (arguments @ files) with
+        | 0, _ -> Printf.printf "formatted with %s: %d\n" name (List.length files)
+        | 127, _ -> ()
+        | _, output -> Printf.printf "%s could not format:\n%s\n" name (first_lines 6 output)
+    in
+    formatter "refmt" "refmt" [ "--in-place" ] reason;
+    if Sys.file_exists ".ocamlformat" then formatter "ocamlformat" "ocamlformat" [ "--inplace" ] ocaml);
+  if build then (
+    let dirs = List.sort_uniq compare (List.map Filename.dirname changed) in
+    match run "dune" ("build" :: dirs) with
+    | 0, _ -> Printf.printf "built: %s\n" (String.concat " " dirs)
+    | _, output ->
+        Printf.printf "dune build %s failed:\n%s\n" (String.concat " " dirs) (first_lines 30 output);
+        exit 1)
+
 (* What the preprocessors made of a source file, and so what a deriver
    generated for a type. Dune keeps the tree it compiled beside each library's
    build, for native and Melange libraries alike, most often as a binary
@@ -1473,6 +1786,8 @@ let () =
   try
     match Array.to_list Sys.argv with
     | [ _; ("-h" | "--help" | "help") ] -> print_endline usage
+    | _ :: "put" :: flags when List.for_all (fun flag -> List.mem flag [ "--no-format"; "--no-build" ]) flags ->
+        put ~format:(not (List.mem "--no-format" flags)) ~build:(not (List.mem "--no-build" flags)) ()
     | [ _; "source"; query ] -> source query "."
     | [ _; "source"; query; dir ] -> source query dir
     | [ _; "expand"; file ] -> expand file None
@@ -1487,14 +1802,17 @@ let () =
     | [ _; "lint"; dir ] -> lint dir
     | _ :: "sync" :: rest ->
         let flag name = List.mem name rest in
-        let less = if flag "--less" then Some true else if flag "--no-less" then Some false else None in
+        let less =
+          if flag "--less" || flag "--put" then Some true else if flag "--no-less" then Some false else None
+        in
+        let put = if flag "--put" then Some true else if flag "--less" || flag "--no-less" then Some false else None in
         (match List.filter (fun arg -> not (String.starts_with ~prefix:"--" arg)) rest with
          | _ when List.exists (fun arg ->
                       String.starts_with ~prefix:"--" arg
-                      && not (List.mem arg [ "--check"; "--less"; "--no-less" ])) rest ->
+                      && not (List.mem arg [ "--check"; "--less"; "--put"; "--no-less" ])) rest ->
              prerr_endline usage; exit 2
-         | [] -> sync ~check:(flag "--check") ?less "AGENTS.md"
-         | [ file ] -> sync ~check:(flag "--check") ?less file
+         | [] -> sync ~check:(flag "--check") ?less ?put "AGENTS.md"
+         | [ file ] -> sync ~check:(flag "--check") ?less ?put file
          | _ -> prerr_endline usage; exit 2)
     | _ -> prerr_endline usage; exit 2
   with

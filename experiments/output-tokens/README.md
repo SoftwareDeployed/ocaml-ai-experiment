@@ -186,8 +186,8 @@ The pilot showed the form works and the coverage does not look after itself. So 
 
 ### Step 5: cheaper calls
 
-1. **`./ocai put`** reads one compact patch on standard input: a whole file, or the replacement of one named definition, found by the parser `source` already has. It resolves short handles for directories, formats, builds the directories it touched and prints the first error. One call replaces a dozen `write` and `edit` calls, their paths, their text to find, and the format and build calls after them.
-2. **Handles**: `./ocai sync` prints a short name for each directory of the summary, for shell commands and for `put`.
+1. **`./ocai put`** reads every change of a step on standard input: a whole file, the new text of one definition or Dune stanza found by its name, text to add at the end, or a replacement of text. A directory is named once at the top and used as `$a`. Nothing is written unless every section applies. It then formats, builds the directories it touched and prints the first error. One call replaces a dozen `write` and `edit` calls, their paths, their text to find, and the format and build calls after them. **Done**, with `put.t`.
+2. **`./ocai sync --put`** writes the section with a rule that asks for it, and the arm `put` of `trial.sh` starts with that. **Done.**
 3. **Only then** look at what the harness itself can do, such as a write tool whose argument is not JSON.
 
 ### Step 6: together, and elsewhere

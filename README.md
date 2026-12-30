@@ -45,6 +45,28 @@ opam install . --deps-only --with-test
 
 `source` is `show` for implementations. `./ocai source scope,Session.invalidate "$(ocamlfind query dream)"` prints the definitions of those names as written, each with its file and line, where you would otherwise search for the definition and read around it. A name bound in several modules is printed for each, and a module name limits the search to that file. A name that is not under an installed library's directory is also looked up in the directories next to it whose names begin alike, such as `dream` for `dream-pure`.
 
+`put` applies every change of a step in one call. Nearly 40% of what an agent writes is the packaging of its tool calls: a path in every call, the JSON around it, the text an edit has to find. `put` reads the changes from standard input, with a directory named once and a definition addressed by its name:
+
+```sh
+./ocai put <<'EOF'
+a=some/long/directory
+== $a/new_file.ml
+the whole text of a new file
+== $a/old_file.ml @ name
+the new text of the definition of name
+== $a/dune @ name
+the new text of the stanza with (name name)
+== $a/old_file.ml +
+text to add at the end
+== $a/notes.md ~
+text to find
+==>
+its replacement
+EOF
+```
+
+Nothing is written unless every section applies. It then formats the changed sources, with `refmt` and, where the project has an `.ocamlformat`, with `ocamlformat`, builds their directories and prints the first error. `--no-format` and `--no-build` leave those steps out. `./ocai sync --put` asks agents to use it.
+
 `tokens` counts what text costs a model to write, which is what a session's time is made of. `./ocai tokens FILE...` counts files, `./ocai tokens --session SENT.jsonl` says where the output tokens of a recorded session went, and `./ocai tokens --dictionary` prints which operators are one token and what a dozen OCaml forms cost. It is byte-pair encoding in OCaml over the `o200k_base` vocabulary, which `./ocai tokens --fetch` downloads once; [the plan for writing less](experiments/output-tokens/README.md) is built on it.
 
 `expand` shows what derivers generated. `./ocai expand lib/user.ml` lists the generated values by type, and `./ocai expand lib/user.ml user` prints the code for one type, so you can see how a derived codec treats an unknown field without reading the deriver's sources. It reads the tree Dune preprocessed at the last build, for OCaml and Reason sources of native and Melange libraries, and says when the source is newer than that build.
