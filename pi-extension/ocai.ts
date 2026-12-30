@@ -5,8 +5,8 @@
  *            to `./ocai put`, which writes, formats and builds. As a tool it
  *            has no here-document to quote and no shell variable to set.
  *   check    after the `write` and `edit` calls of a message, format the
- *            OCaml and Reason files they changed, build what compiles them, and
- *            add the first error to the message's last result, so that no call
+ *            OCaml and Reason files they changed, type-check them wherever
+ *            they are compiled, and add the first error to the message's last result, so that no call
  *            is needed to see it. A file with a layout of its own keeps it.
  *            The model is told of all this in its instructions, by this
  *            extension and not by AGENTS.md, which other harnesses read too.
@@ -39,7 +39,7 @@ import { Type } from "typebox";
 /** Nobody asked for the check, so it must not hold a session up for long. */
 const CHECK_SECONDS = Number(process.env.OCAI_PI_SECONDS) > 0 ? Number(process.env.OCAI_PI_SECONDS) : 120;
 
-const NOT_KNOWN = "whether they build is not known.";
+const NOT_KNOWN = "whether they compile is not known.";
 const STILL_RUNS = ", and something it started may still run";
 
 const PROTECTED = ".ocai-protected";
@@ -54,7 +54,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 function aboutCheck(formatters: string[]): string {
 	const rules = [
 		"After the `write` and `edit` calls of a message an extension looks at the OCaml, Reason and Dune files they changed. The message's last result then says what came of it, after the words `After the changes of this message:`, with the first error. Without these words nothing was looked at.",
-		"- It builds the directories that compile those files, also where a build copies them, and names them. Do not run `dune build` for that. It does not build what depends on them: check that yourself, once, when the work is done.",
+		"- It type-checks those files wherever they are compiled, also where a build copies them, and says what is wrong with them and what the change broke beside them. Do not run `dune build` for that. It does not link, bundle or test, nor look at what uses them in other directories: do that yourself, once, when the work is done.",
 	];
 	const languages = [formatters.includes("ocamlformat") ? "an OCaml" : "", formatters.includes("refmt") ? "a Reason" : ""].filter((name) => name !== "");
 	if (languages.length > 0) {
@@ -321,7 +321,7 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 			name: "put",
 			label: "put",
 			description: [
-				"Apply every change of a step to the project's files in one call. Nothing is written unless every section applies. Then the changed OCaml and Reason sources are formatted, their directories are built, and the first error is returned.",
+				"Apply every change of a step to the project's files in one call. Nothing is written unless every section applies. Then the changed OCaml and Reason sources are formatted, they are type-checked, and the first error is returned.",
 				"`changes` is one text: lines NAME=DIRECTORY first, used as $NAME in paths, then one section for each change:",
 				"== $NAME/file            the whole text of a file",
 				"== $NAME/file @ name     the new text of the definition of name; in a dune file, of the stanza with that name",
@@ -329,7 +329,7 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 				"== $NAME/file ~          text to find, then a line ==>, then its replacement",
 				'A line of a text cannot begin with "== ". Output is cut at 50KB or 2000 lines.',
 			].join("\n"),
-			promptSnippet: "Apply all the changes of a step to files in one call, then format and build them",
+			promptSnippet: "Apply all the changes of a step to files in one call, then format and type-check them",
 			parameters: Type.Object({
 				changes: Type.String({
 					description: "Lines NAME=DIRECTORY, then sections that begin with a line == PATH, == PATH @ NAME, == PATH + or == PATH ~",
@@ -390,10 +390,14 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 		// model is not told that it is. Whoever started pi is, once.
 		let program: Program | undefined;
 		let formatters: string[] = [];
+		// What did not compile before the session changed it is kept here, so that
+		// a check tells of what is new. Each file is looked at once.
+		let state: string | undefined;
+		const looked = new Set<string>();
 		pi.on("session_start", async (_event, ctx) => {
 			const off = (why: string) => {
 				program = undefined;
-				if (ctx.hasUI) ctx.ui.notify(`Changes are not formatted and built: ${why}.`, "warning");
+				if (ctx.hasUI) ctx.ui.notify(`Changes are not formatted and type-checked: ${why}.`, "warning");
 			};
 			try {
 				if (existsSync(join(HERE, "after.ml"))) {
@@ -417,8 +421,22 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 		// Calls made by a script of another tool come through here too.
 		pi.on("tool_call", async (event, ctx) => {
 			const path = source(ctx.cwd, event);
-			if (path !== undefined && !held.has(path)) held.set(path, holds(ctx.cwd, path));
+			if (path === undefined) return undefined;
+			if (!held.has(path)) held.set(path, holds(ctx.cwd, path));
+			if (program === undefined || looked.has(path)) return undefined;
+			looked.add(path);
+			try {
+				state ??= await mkdtemp(join(tmpdir(), "ocai-state-"));
+				await run(ctx.cwd, { file: program.file, args: [...program.args, "--look", state, path] }, "", ctx.signal, CHECK_SECONDS);
+			} catch {
+				// Then the check cannot tell what is new, and says so.
+			}
 			return undefined;
+		});
+		pi.on("session_shutdown", async () => {
+			if (state !== undefined) await rm(state, { recursive: true, force: true });
+			state = undefined;
+			looked.clear();
 		});
 		pi.on("tool_result", async (event, ctx) => {
 			const path = event.isError ? undefined : source(ctx.cwd, event);
@@ -456,16 +474,16 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 					await mkdir(dirname(join(before, path)), { recursive: true });
 					await writeFile(join(before, path), text, "utf8");
 				}
-				const check = { file: program.file, args: [...program.args, "--before", before, ...paths] };
+				const check = { file: program.file, args: [...program.args, "--before", before, ...(state === undefined ? [] : ["--state", state]), ...paths] };
 				const { code, output, stopped, left } = await run(ctx.cwd, check, "", ctx.signal, CHECK_SECONDS);
 				if (stopped !== undefined) {
 					const when = stopped === "time" ? `after ${CHECK_SECONDS} s` : "with the work it was for";
-					said = `The build was stopped ${when}${left ? STILL_RUNS : ""}: ${NOT_KNOWN}\n${output}`;
+					said = `The check was stopped ${when}${left ? STILL_RUNS : ""}: ${NOT_KNOWN}\n${output}`;
 				} else if (output.trim() !== "") said = output;
-				else if (code !== 0) said = `The build ended with ${code} and said nothing: ${NOT_KNOWN}`;
+				else if (code !== 0) said = `The check ended with ${code} and said nothing: ${NOT_KNOWN}`;
 				else return undefined;
 			} catch (error) {
-				said = `The build did not run, ${error instanceof Error ? error.message : error}: ${NOT_KNOWN}`;
+				said = `The check did not run, ${error instanceof Error ? error.message : error}: ${NOT_KNOWN}`;
 			} finally {
 				await rm(before, { recursive: true, force: true });
 			}

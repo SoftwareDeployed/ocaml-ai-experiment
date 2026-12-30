@@ -238,13 +238,16 @@ let fits glob name =
   in
   List.exists fits_one (choices glob)
 
-type directory = { compiles : bool; takes_subdirectories : bool; copies : (string * string) list }
+(* What a directory with a Dune file does with sources: it has modules that Dune
+   knows by name, those of a library, a program or a test, or others, those of
+   a melange.emit or of a file that cannot be read here. *)
+type directory = { modules : bool; others : bool; takes_subdirectories : bool; copies : (string * string) list }
 
-(* What each directory with a Dune file does with sources. *)
 let directories () =
   let known = Hashtbl.create 64 in
   let add dir change =
-    let now = Option.value ~default:{ compiles = false; takes_subdirectories = false; copies = [] } (Hashtbl.find_opt known dir) in
+    let none = { modules = false; others = false; takes_subdirectories = false; copies = [] } in
+    let now = Option.value ~default:none (Hashtbl.find_opt known dir) in
     Hashtbl.replace known dir (change now)
   in
   let rec stanza dir = function
@@ -256,8 +259,8 @@ let directories () =
             { d with copies = List.map (fun glob -> (plain (Filename.concat dir (Filename.dirname glob)), Filename.basename glob)) globs @ d.copies })
     | List [ Atom "include_subdirs"; Atom ("unqualified" | "qualified") ] -> add dir (fun d -> { d with takes_subdirectories = true })
     | List (Atom "subdir" :: Atom name :: inside) -> List.iter (stanza (plain (Filename.concat dir name))) inside
-    | List (Atom ("library" | "executable" | "executables" | "test" | "tests" | "melange.emit" | "toplevel" | "include" | "dynamic_include") :: _) ->
-        add dir (fun d -> { d with compiles = true })
+    | List (Atom ("library" | "executable" | "executables" | "test" | "tests") :: _) -> add dir (fun d -> { d with modules = true })
+    | List (Atom ("melange.emit" | "toplevel" | "include" | "dynamic_include") :: _) -> add dir (fun d -> { d with others = true })
     | _ -> ()
   in
   List.iter (fun file ->
@@ -265,8 +268,7 @@ let directories () =
       add dir Fun.id;
       match stanzas (try read file with Sys_error _ -> "") with
       | Some found -> List.iter (stanza dir) found
-      (* Not to be read here: Dune may well compile something. *)
-      | None -> add dir (fun d -> { d with compiles = true }))
+      | None -> add dir (fun d -> { d with others = true }))
     (dune_files ());
   known
 
@@ -280,43 +282,215 @@ let compiled_in known path =
     | Some { takes_subdirectories = true; _ } -> [ dir ]
     | _ -> if dir = "." then [] else above (Filename.dirname dir)
   in
-  let own = match Hashtbl.find_opt known dir with Some { compiles = true; _ } -> [ dir ] | _ -> above dir in
+  let own = match Hashtbl.find_opt known dir with Some d when d.modules || d.others -> [ dir ] | _ -> above dir in
   let copying =
     Hashtbl.fold (fun consumer d found -> if List.exists (fun (from, glob) -> from = dir && fits glob name) d.copies then consumer :: found else found) known []
   in
   own @ copying
 
-(* Builds what the changed files are compiled in. False if that fails. *)
-let build paths =
-  let sources = List.filter is_source paths in
-  let known = if sources = [] then Hashtbl.create 1 else directories () in
-  let compiled = List.map (fun path -> (path, compiled_in known path)) sources in
-  let nowhere = List.filter_map (function path, [] -> Some path | _ -> None) compiled in
-  let dirs =
-    List.concat_map snd compiled @ List.filter_map (fun path -> if is_dune path then Some (Filename.dirname path) else None) paths
-    |> List.sort_uniq compare
+(* ---- What Dune says *)
+
+let within dir = if dir = "." then "" else dir ^ "/"
+
+(* A text without the codes that colour it on a terminal. *)
+let uncoloured text =
+  let n = String.length text and out = Buffer.create (String.length text) in
+  let rec from i =
+    if i < n then
+      if text.[i] = '\027' && i + 1 < n && text.[i + 1] = '[' then
+        let rec skip j = if j < n && not (text.[j] >= '@' && text.[j] <= '~') then skip (j + 1) else j in
+        from (skip (i + 2) + 1)
+      else (Buffer.add_char out text.[i]; from (i + 1))
   in
-  let built =
-    dirs = []
-    ||
-    match run "dune" ("build" :: dirs) with
-    | 0, _, _ ->
-        Printf.printf "built: %s\n" (String.concat " " dirs);
-        true
-    | _, out, err ->
-        Printf.printf "dune build %s failed:\n%s\n" (String.concat " " dirs) (first_lines 30 (out ^ err));
-        false
+  from 0;
+  Buffer.contents out
+
+(* Dune colours what it says where the environment forces it to, and has the
+   compiler do so too, which then leaves out the quotes around names. *)
+let dune targets =
+  if targets = [] then (0, "")
+  else (
+    Unix.putenv "CLICOLOR_FORCE" "0";
+    Unix.putenv "OCAML_COLOR" "never";
+    let code, out, err = run "dune" ("build" :: List.sort_uniq compare targets) in
+    (code, uncoloured (out ^ err)))
+
+let contains part text =
+  let n = String.length part in
+  let rec from i = i + n <= String.length text && (String.sub text i n = part || from (i + 1)) in
+  from 0
+
+(* Dune breaks its long lines. *)
+let on_one_line text =
+  String.map (function '\n' -> ' ' | c -> c) text |> String.split_on_char ' ' |> List.filter (( <> ) "") |> String.concat " "
+
+(* One error: the file it is in, its text, and what tells it from others, which
+   is not the line, since a change moves that. *)
+type problem = { file : string; text : string; sign : string }
+
+(* The errors in what Dune said. A Dune that watches the project answers for
+   this one, with whole paths, some lines of its own, and errors said twice. *)
+let problems said =
+  let root = Sys.getcwd () ^ "/" in
+  let relative file =
+    let n = String.length root in
+    if String.starts_with ~prefix:root file then String.sub file n (String.length file - n) else file
   in
-  if nowhere <> [] then Printf.printf "not built, since no Dune file here compiles them: %s\n" (String.concat " " nowhere);
-  built
+  let named line =
+    match String.split_on_char '"' line with "File " :: file :: _ -> Some (relative file) | _ -> None
+  in
+  let shown line =
+    (* The source under the error, with its line number or the marks below it. *)
+    let line = String.trim line in
+    line = "" || line = "..." || line = "...."
+    || String.for_all (fun c -> c = '^' || c = ' ') line
+    || match String.index_opt line '|' with Some i -> String.for_all (fun c -> (c >= '0' && c <= '9') || c = ' ') (String.sub line 0 i) | None -> false
+  in
+  let close file lines =
+    let lines = match List.rev lines with [] -> [] | first :: rest -> (
+      match String.split_on_char '"' first with
+      | before :: _ :: after -> String.concat "\"" (before :: file :: after) :: rest
+      | _ -> first :: rest)
+    in
+    let lines = List.filter (fun line -> String.trim line <> "") lines in
+    let words = on_one_line (String.concat " " (List.filter (fun line -> not (shown line)) (match lines with [] -> [] | _ :: rest -> rest))) in
+    let words = if String.starts_with ~prefix:"Error: " words then String.sub words 7 (String.length words - 7) else words in
+    { file; text = String.concat "\n" lines; sign = file ^ ": " ^ String.sub words 0 (min 80 (String.length words)) }
+  in
+  let rec split current found = function
+    | [] -> List.rev (match current with Some (file, lines) -> close file lines :: found | None -> found)
+    | line :: rest -> (
+        match (named line, current) with
+        | Some file, Some (before, lines) -> split (Some (file, [ line ])) (close before lines :: found) rest
+        | Some file, None -> split (Some (file, [ line ])) found rest
+        | None, Some _ when String.starts_with ~prefix:"Error: Build failed with" line -> split current found rest
+        | None, Some (file, lines) -> split (Some (file, line :: lines)) found rest
+        | None, None -> split None found rest)
+  in
+  let all = split None [] (String.split_on_char '\n' said) in
+  let place problem = List.hd (String.split_on_char '\n' problem.text) in
+  List.fold_left (fun kept problem -> if List.exists (fun k -> k.sign = problem.sign && place k = place problem) kept then kept else problem :: kept) [] all
+  |> List.rev
+
+(* All that a directory has to compile, for the browser and natively. Dune's
+   alias check goes as far as the types. It leaves out linking, bundling and
+   other rules, which take long and say little of a change. *)
+let whole dir = Printf.sprintf "@%scheck" (within dir)
+
+(* A module by its name, for a file of a library, a program or a test. The
+   implementation is checked against its interface, which can be there first. *)
+let by_name dir path =
+  let stem = Filename.remove_extension path in
+  let what = if List.exists (fun suffix -> Sys.file_exists (stem ^ suffix)) [ ".ml"; ".re" ] then "cmt" else "cmti" in
+  Printf.sprintf "%%{%s:%s%s}" what (within dir) (String.capitalize_ascii (Filename.basename stem))
+
+(* What Dune says of the directories that compile the files, each file with
+   each directory, but for those that Dune is told to leave out. It says so of
+   the first such and looks at nothing else. *)
+let ask known paths =
+  let compiled =
+    List.concat_map (fun path -> List.map (fun dir -> (path, dir)) (if is_dune path then [ Filename.dirname path ] else compiled_in known path)) paths
+  in
+  let rec of_them compiled =
+    let code, said = dune (List.map (fun (_, dir) -> whole dir) compiled) in
+    let refused dir = code <> 0 && contains (Printf.sprintf "Don't know about directory %s specified" dir) (on_one_line said) in
+    match List.partition (fun (_, dir) -> refused dir) compiled with
+    | [], _ -> (compiled, code, said)
+    | _, others -> of_them others
+  in
+  of_them compiled
+
+let known_for paths = if List.exists is_source paths then directories () else Hashtbl.create 1
+
+(* ---- What did not compile before *)
+
+(* [state] names a directory of the caller's, in which a session keeps the
+   directories it has looked at and the errors that were there. *)
+let kept state name = match read (Filename.concat state name) with text -> List.filter (( <> ) "") (String.split_on_char '\n' text) | exception Sys_error _ -> []
+
+let look state paths =
+  let known = known_for paths in
+  let looked = kept state "directories" in
+  let dirs = List.concat_map (fun path -> if is_dune path then [ Filename.dirname path ] else compiled_in known path) paths |> List.sort_uniq compare in
+  if List.exists (fun dir -> not (List.mem dir looked)) dirs then (
+    let _, code, said = ask known paths in
+    let there = if code = 0 then [] else List.map (fun p -> p.sign) (problems said) in
+    let save name lines = write (Filename.concat state name) (String.concat "\n" (List.sort_uniq compare lines) ^ "\n") in
+    save "errors" (kept state "errors" @ there);
+    save "directories" (looked @ dirs))
+
+(* ---- What a change did *)
+
+(* Type-checks the changed files wherever they are compiled, and says what is
+   wrong with them, and with something beside them if that is new. False if
+   anything there does not compile. *)
+let build ?state paths =
+  let known = known_for paths in
+  let compiled, code, said = ask known paths in
+  let spoken names = String.concat " " (List.sort_uniq compare names) in
+  let show n problems = String.concat "\n" (List.map (fun p -> p.text) problems) |> first_lines n in
+  (if compiled <> [] then
+     if code = 0 then Printf.printf "compiles: %s\n" (spoken (List.map snd compiled))
+     else
+       let all = problems said in
+       let looked = match state with Some state -> List.for_all (fun (_, dir) -> List.mem dir (kept state "directories")) compiled | None -> false in
+       let earlier = match state with Some state -> kept state "errors" | None -> [] in
+       let is_new p = not (List.mem p.sign earlier) in
+       let about (path, dir) p = p.file = path || p.file = within dir ^ Filename.basename path in
+       (* Whether a file compiles in a directory that as a whole does not. No
+          error in it is not enough, since something it uses can be wrong. And
+          one that several directories compile can have an error in one of them
+          that names the file and not the directory. Then Dune is asked for it
+          alone, where it knows it by name and does not watch. *)
+       let alone (path, dir) =
+         let mine = List.filter (about (path, dir)) all in
+         let in_several = List.length (List.filter (fun (p, _) -> p = path) compiled) > 1 in
+         if mine <> [] && not (in_several && List.exists (fun p -> p.file = path) mine) then `Broken mine
+         else
+           let by_what_it_said = if mine = [] then `No_error else `Broken mine in
+           match Hashtbl.find_opt known dir with
+           | Some { modules = true; _ } when is_source path -> (
+               match dune [ by_name dir path ] with
+               | 0, _ -> `Compiles
+               | _, output ->
+                   let found = problems output in
+                   if found = [] || contains "does not exist" (on_one_line output) || contains "Server returned error" output then by_what_it_said
+                   else `Broken found)
+           | _ -> by_what_it_said
+       in
+       let results = List.map (fun one -> (one, alone one)) compiled in
+       let name (path, dir) = if Filename.dirname path = dir then path else path ^ " in " ^ dir in
+       let broken = List.filter_map (function one, `Broken found -> Some (one, found) | _ -> None) results in
+       let now, before = List.partition (fun (_, found) -> List.exists is_new found) broken in
+       let names list = String.concat ", " (List.map (fun (one, _) -> name one) list) in
+       let fine what = List.filter_map (fun ((path, _), result) -> if result = what && not (List.exists (fun ((p, _), _) -> p = path) broken) then Some path else None) results in
+       if now <> [] then
+         Printf.printf "does not compile: %s\n%s\n" (names now)
+           (show 30 (List.concat_map (fun (_, found) -> List.filter is_new found) now
+                     |> List.fold_left (fun kept p -> if List.exists (fun k -> k.text = p.text) kept then kept else kept @ [ p ]) []));
+       if before <> [] then
+         Printf.printf "does not compile, and did not before the change: %s\n%s\n" (names before) (show 4 (List.concat_map snd before));
+       let unsure = fine `No_error in
+       let sure = List.filter (fun path -> not (List.mem path unsure)) (fine `Compiles) in
+       if sure <> [] then Printf.printf "compiles: %s\n" (spoken sure);
+       if unsure <> [] then Printf.printf "no error in: %s\n" (spoken unsure);
+       let beside = List.filter (fun p -> is_new p && not (List.exists (fun (_, found) -> List.exists (fun f -> f.sign = p.sign) found) broken)) all in
+       if beside <> [] then
+         Printf.printf "%s\n%s\n"
+           (if looked then "Something beside it compiled before the change and does not now:" else "Something beside it does not compile, because of the change or since before:")
+           (show 12 beside)
+       else if all = [] then Printf.printf "Dune failed:\n%s\n" (first_lines 12 said));
+  let nowhere = List.filter (fun path -> is_source path && not (List.mem_assoc path compiled)) paths in
+  if nowhere <> [] then Printf.printf "not checked, since Dune compiles them nowhere: %s\n" (spoken nowhere);
+  code = 0
 
 (* ---- Both, for ./ocai put and for a harness *)
 
 (* [before] gives what was in a file right before the change, None if there was
    no such file. False if the build fails. *)
-let follow ~format ~build:builds ~before paths =
+let follow ?state ~format ~build:builds ~before paths =
   if format then lay_out ~before paths;
-  (not builds) || build paths
+  (not builds) || build ?state paths
 
 exception Refused of string
 
@@ -336,32 +510,36 @@ let accept raw =
   let ignored = List.mem "_build" parts || match run "git" [ "check-ignore"; "--quiet"; "--"; path ] with 0, _, _ -> true | _ -> false in
   if ignored then None else Some path
 
-let usage = "Usage: [--no-format] [--no-build] [--before DIR] PATH... | --formatters"
+let usage = "Usage: [--no-format] [--no-build] [--before DIR] [--state DIR] PATH... | --look DIR PATH... | --formatters"
 
 (* --before DIR names a directory that holds, under the same paths, what the
-   files were right before the change. --formatters prints the formatters that
-   work here. *)
+   files were right before the change. --look DIR, ahead of a change of files,
+   keeps in DIR what does not compile where they are compiled, and --state DIR
+   after it leaves that out. --formatters prints the formatters that work here. *)
 let main arguments =
-  let rec options format build earlier = function
-    | "--no-format" :: rest -> options false build earlier rest
-    | "--no-build" :: rest -> options format false earlier rest
-    | "--before" :: dir :: rest -> options format build (Some dir) rest
-    | paths -> (format, build, earlier, paths)
+  let rec options format build earlier state = function
+    | "--no-format" :: rest -> options false build earlier state rest
+    | "--no-build" :: rest -> options format false earlier state rest
+    | "--before" :: dir :: rest -> options format build (Some dir) state rest
+    | "--state" :: dir :: rest -> options format build earlier (Some dir) rest
+    | paths -> (format, build, earlier, state, paths)
   in
   match arguments with
   | [ "--formatters" ] ->
       List.iter (fun name -> if works name = Ok () then print_endline name) [ "refmt"; "ocamlformat" ];
       0
+  (* A file that is still to be written counts too: its directory is there. *)
+  | "--look" :: dir :: (_ :: _ as paths) -> look dir (List.map plain (List.filter Filename.is_relative paths)); 0
   | _ -> (
-      match options true true None arguments with
-      | _, _, _, [] -> prerr_endline usage; 2
-      | _, _, _, paths when List.exists (String.starts_with ~prefix:"-") paths -> prerr_endline usage; 2
-      | format, build, earlier, paths -> (
+      match options true true None None arguments with
+      | _, _, _, _, [] -> prerr_endline usage; 2
+      | _, _, _, _, paths when List.exists (String.starts_with ~prefix:"-") paths -> prerr_endline usage; 2
+      | format, build, earlier, state, paths -> (
           let before path =
             match earlier with
             | Some dir when Sys.file_exists (Filename.concat dir path) -> Some (read (Filename.concat dir path))
             | _ -> None
           in
           match List.filter_map accept paths |> List.sort_uniq compare with
-          | paths -> if follow ~format ~build ~before paths then 0 else 1
+          | paths -> if follow ?state ~format ~build ~before paths then 0 else 1
           | exception Refused why -> prerr_endline ("ocai: put --after: " ^ why); 1))

@@ -75,7 +75,7 @@ either form.
   Usage: ocai brief [DIR]
 
 `sync --put` adds the same section with one rule changed: every change of a
-step goes through `./ocai put`, which also formats and builds.
+step goes through `./ocai put`, which also formats and type-checks.
 
   $ ../../bin/ocai.exe sync --put
   $ grep -c '^## Writing less' AGENTS.md

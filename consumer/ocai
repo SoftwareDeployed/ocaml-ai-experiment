@@ -9,7 +9,7 @@ usage() {
         '  show QUERY[,QUERY...] [DIR]  Show modules or Module.symbol declarations;' \
         '                            without an interface file, the inferred signature' \
         '  source NAME[,NAME...] [DIR]  Show the definitions of names, as written' \
-        '  put < CHANGES             Apply every change of a step, then format and build' \
+        '  put < CHANGES             Apply every change of a step, then format and type-check' \
         '  expand FILE [TYPE]        Show what derivers generated in FILE at the last build' \
         '  lint [DIR]                Check interfaces are documented and say how they fail' \
         '  sync [--check] [--less|--put] [FILE]  Write the brief into AGENTS.md, or check it;' \

@@ -17,10 +17,10 @@ them, however many files they wrote.
   write
   write
     After the changes of this message:
-    built: lib
+    compiles: lib
 
 The first error comes with the result, and the call itself has not failed: the
-file is written.
+file is written. Here the change compiles, and a file that uses it does not.
 
   $ pi check <<'END'
   > [[{"call": "edit", "arguments": {"path": "lib/a.ml", "edits": [{"oldText": "1", "newText": "true"}]}}],
@@ -28,7 +28,8 @@ file is written.
   > END
   edit
     After the changes of this message:
-    dune build lib failed:
+    compiles: lib/a.ml
+    Something beside it compiled before the change and does not now:
     File "lib/c.ml", line 1, characters 10-15:
     1 | let two = A.one + 1
                   ^^^^^
@@ -36,7 +37,7 @@ file is written.
              "int"
   edit
     After the changes of this message:
-    built: lib
+    compiles: lib
 
 A file that the formatter cannot read is named. A result that is not of a
 write carries the check when its call was the message's last. A file that is
@@ -56,7 +57,7 @@ not a source, a call that failed and a message without a change bring no check.
     refmt could not format:
     File "lib/d.re", line 1, characters 9-10:
     Error: Unclosed "(" (opened line 1, column 8)
-    dune build lib failed:
+    does not compile: lib/d.re
     File "lib/d.re", line 1, characters 9-10:
     Error: Unclosed "(" (opened line 1, column 8)
   bash
@@ -81,7 +82,7 @@ not written yet. A file that a message wrote and then removed is not looked for.
   put
     notes.md: replaced
     After the changes of this message:
-    built: lib
+    compiles: lib
   write
   bash
     (no output)
@@ -96,7 +97,7 @@ nothing and nothing is looked at.
   $ last() { printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = 2\n"}}]]'; }
   $ last | TOLD=$PWD/told pi check > /dev/null && cat told
   After the `write` and `edit` calls of a message an extension looks at the OCaml, Reason and Dune files they changed. The message's last result then says what came of it, after the words `After the changes of this message:`, with the first error. Without these words nothing was looked at.
-  - It builds the directories that compile those files, also where a build copies them, and names them. Do not run `dune build` for that. It does not build what depends on them: check that yourself, once, when the work is done.
+  - It type-checks those files wherever they are compiled, also where a build copies them, and says what is wrong with them and what the change broke beside them. Do not run `dune build` for that. It does not link, bundle or test, nor look at what uses them in other directories: do that yourself, once, when the work is done.
   - It formats a Reason file that is new, or has been in the formatter's layout. Do not run a formatter. Write such a file with as few line breaks and as little indentation as the syntax allows. In Reason keep the space in `{ |`, since `{|` begins a string.
   - A file with a layout of its own is left in it, and the result names it. There, write your change in the layout around it.
   $ last | TOLD=$PWD/told pi put > /dev/null && cat told
@@ -121,7 +122,7 @@ own, so that a change of one line is a change of one line.
     After the changes of this message:
     formatted with refmt: 1
     left in their own layout: lib/own.re
-    built: lib
+    compiles: lib
   $ git diff lib/own.re | grep '^[-+][^-+]' && cat lib/new.re && rm lib/new.re
   -let  b=2;
   +let  b=3;
@@ -148,7 +149,7 @@ it uses. There `put` is not among them.
   > END
   write
     After the changes of this message:
-    dune build lib failed:
+    does not compile: lib/b.ml
     File "lib/b.ml", line 1, characters 14-18:
     1 | let two = 1 + true
                       ^^^^
@@ -158,7 +159,7 @@ it uses. There `put` is not among them.
     Tool put not found
   write
     After the changes of this message:
-    built: lib
+    compiles: lib
   After the `write` and `edit` calls of a message an extension
 
 `put` as a tool: the changes are its argument, and a call fails when `put`
@@ -174,13 +175,13 @@ does, with what it said.
   put
     lib/a.ml: one replaced
     lib/e.ml: created
-    built: lib
+    compiles: lib
   put failed
     ocai: $b/a.ml: no line b=DIRECTORY comes before the first section
     ocai: nothing was written
   put failed
     lib/e.ml: replaced
-    dune build lib failed:
+    does not compile: lib/e.ml
     File "lib/e.ml", line 1, characters 12-18:
     1 | let three = A.none
                     ^^^^^^
@@ -188,7 +189,7 @@ does, with what it said.
     Hint: Did you mean "one"?
   put
     lib/e.ml: replaced
-    built: lib
+    compiles: lib
   write
 
 The last message wrote a file that does not build, and nothing said so: of the
@@ -226,7 +227,7 @@ any name of it, and leaves other files alone.
     Nothing was written: lib/a.ml is listed in .ocai-protected and is not to be changed.
   write
     After the changes of this message:
-    built: lib
+    compiles: lib
   $ cat lib/a.ml && ls lib
   let one = 10
   a.ml
@@ -241,14 +242,14 @@ after a time, with all that it started. These stand in for `./ocai` and write
 down the processes they are and start.
 
   $ rm ocai .ocai-protected
-  $ fake() { printf '%s\n' '#!/bin/sh' 'case "$*" in *--formatters) exit;; esac' 'echo $$ >> processes' "$@" > ocai && chmod +x ocai; }
+  $ fake() { printf '%s\n' '#!/bin/sh' 'case "$*" in *--formatters|*--look*) exit;; esac' 'echo $$ >> processes' "$@" > ocai && chmod +x ocai; }
   $ change() { rm -f lib/f.ml; printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]'; }
   $ processes() { for p in $(cat processes); do if kill -0 "$p" 2> /dev/null; then echo runs; else echo ended; fi; done; rm processes; }
   $ fake 'echo building' 'sleep 300 &' 'echo $! >> processes' 'wait'
   $ change | OCAI_PI_SECONDS=1 pi check
   write
     After the changes of this message:
-    The build was stopped after 1 s: whether they build is not known.
+    The check was stopped after 1 s: whether they compile is not known.
     building
   $ processes
   ended
@@ -260,7 +261,7 @@ One that does not end when it is told to is killed.
   $ change | OCAI_PI_SECONDS=1 pi check
   write
     After the changes of this message:
-    The build was stopped after 1 s: whether they build is not known.
+    The check was stopped after 1 s: whether they compile is not known.
   $ processes
   ended
   ended
@@ -272,7 +273,7 @@ session goes on without it.
   $ change | OCAI_PI_SECONDS=1 pi check
   write
     After the changes of this message:
-    The build was stopped after 1 s, and something it started may still run: whether they build is not known.
+    The check was stopped after 1 s, and something it started may still run: whether they compile is not known.
   $ processes; kill "$(cat away)" && rm away
   ended
 
@@ -315,7 +316,7 @@ all is off from the beginning.
   $ fake 'exit 3' && change | pi check && rm processes
   write
     After the changes of this message:
-    The build ended with 3 and said nothing: whether they build is not known.
+    The check ended with 3 and said nothing: whether they compile is not known.
   $ chmod -x ocai && change | pi check
   write
 

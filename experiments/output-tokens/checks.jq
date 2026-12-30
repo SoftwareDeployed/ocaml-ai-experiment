@@ -15,7 +15,7 @@
 | ((.message.content // []) | map(.text // "") | last // "") as $said
 | select($said | startswith($heading))
 | { check: (if ($said | test("could not format:")) then "formatter"
-            elif ($said | test("dune build [^\n]* failed:")) then "build"
+            elif ($said | test("dune build [^\n]* failed:|does not compile:")) then "build"
             else "done" end),
     error: ([ $said | split("\n")[] | select(test("^Error")) ] | first),
     seconds: (((._t - $ends[$i - 1]._t) * 10 | round) / 10) }

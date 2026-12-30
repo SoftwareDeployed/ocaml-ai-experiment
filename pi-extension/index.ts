@@ -1,6 +1,6 @@
 /**
  * After the `write` and `edit` calls of a message, formats what they changed,
- * builds what compiles it and shows the agent the first error. ocai.ts says how.
+ * type-checks it and shows the agent the first error. ocai.ts says how.
  *
  * The extension can do two more things. This project uses only the check.
  * `OCAI_PI= pi` starts a session without it.

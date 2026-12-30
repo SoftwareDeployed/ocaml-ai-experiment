@@ -22,6 +22,6 @@
     how: (if $start.toolName == "put" then "tool" else "shell" end),
     put: (if ($out | test("ocai: nothing was written")) then "refused"
           elif ($out | test("could not format:")) then "formatter"
-          elif ($out | test("dune build [^\n]* failed:")) then "build"
+          elif ($out | test("dune build [^\n]* failed:|does not compile:")) then "build"
           else "done" end),
     call_failed: ($end.isError // false) }

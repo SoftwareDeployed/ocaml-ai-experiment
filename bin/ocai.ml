@@ -39,7 +39,7 @@ text to add at the end, == PATH ~ with text to find, a line ==>, and its
 replacement, or nothing after it to take the text out. Nothing is written
 unless every section applies, and no path leaves the current directory. It
 then formats changed sources with refmt and, where there is an .ocamlformat,
-with ocamlformat, builds the directories that compile them, copies included,
+with ocamlformat, type-checks the directories that compile them, copies included,
 and prints the first error. A source is formatted if it is new or was in the
 formatter's layout before. One with a layout of its own is left in it, and
 named. A line of a text cannot begin with "== ".
@@ -833,12 +833,12 @@ let writing_less ~put () =
          [ String.concat "\n"
              ([ (if shell then
                    "**One call for your changes.** `./ocai put` takes every change of a step on \
-                    standard input. It writes them, formats and builds what changed, and prints \
+                    standard input. It writes them, formats and type-checks what changed, and prints \
                     the first error. Use it in place of `write` and `edit` calls and of the build \
                     after them:"
                  else
                    "**One call for your changes.** " ^ put_tool_marker
-                   ^ " as one text. It writes them, formats and builds what changed, and returns \
+                   ^ " as one text. It writes them, formats and type-checks what changed, and returns \
                       the first error. Use it in place of `write` and `edit` calls and of the build \
                       after them:");
                 "";
@@ -1458,7 +1458,7 @@ let is_dune = After.is_dune
    is the packaging of its tool calls: the path of every call, the JSON around
    it, the text an edit has to find. `put` reads every change of a step from
    standard input, with a path named once and a definition addressed by its
-   name, then formats and builds what changed and prints the first error.
+   name, then formats and type-checks what changed and prints the first error.
 
      a=some/long/directory
      == $a/new.ml               the whole text of a file
