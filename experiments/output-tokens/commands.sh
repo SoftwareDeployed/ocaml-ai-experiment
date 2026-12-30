@@ -4,10 +4,16 @@
 # between two arms within blocks, with its 95% interval, in what they spend on
 # Dune and on formatters. That is what a check by the harness takes over.
 # And what the messages of a session were for, with all the output tokens the
-# API reported for each: a command also costs the message that carries it. A
-# message that writes, edits or calls put counts as that. Of the others, one
-# with only shell commands of which one formats, builds or tests is upkeep, one
-# without a call is text, and the rest look things up.
+# API reported for each: a command also costs the message that carries it.
+#   writes   it writes, edits or calls put, whatever else it does
+#   upkeep   it formats, builds or tests, and does nothing else but name
+#            directories and keep house (cd, git, rm and the like)
+#   mixed    it does that and looks things up as well
+#   looks    it only looks things up
+#   text     it makes no call
+# A command counts by what it runs, statement by statement: `which refmt` and
+# `head .ocamlformat` look something up. Statements are split at ; && || and
+# line breaks without regard to quotes.
 # Usage: commands.sh RUN_DIR ARM_A ARM_B
 #   RUN_DIR is an archive of archive.sh, or what blocks.sh wrote.
 # Environment: OCAI_TOKENS, as in results.sh.
@@ -22,17 +28,22 @@ for arm in "$a" "$b"; do
     else sent=$(mktemp); jq -c -f "$resync/sent.jq" "$d/events.jsonl" > "$sent"; fi
     "$tokens" --commands --json "$sent" \
       | jq -c --arg arm "$arm" --arg block "$(basename "$(dirname "$d")")" --slurpfile sent "$sent" '
+          def runs_upkeep:
+            test("^[\\s({]*(\\w+=\\S*\\s+)*((time|timeout\\s+\\S+|opam\\s+exec\\s+--)\\s+)*(dune\\s+(build|test|runtest|exec|promote|fmt|format)\\b|refmt\\b.*--in-place|ocamlformat\\b.*(--inplace|--check|\\s-i\\b)|\\S*_build/default/\\S+\\.exe\\b)");
+          def keeps_house: test("^[\\s({]*($|\\w+=|\\[|(cd|set|echo|true|export|git|rm|mkdir|printf|test|exit)\\b)");
           def kind:
             [ .parts[] | select(has("call")) ] as $calls
+            | [ $calls[] | select(.call == "bash") | .arguments.command // "" | splits(";|\n|&&|\\|\\|") ] as $statements
             | if ($calls | length) == 0 then "text"
               elif any($calls[]; .call == "write" or .call == "edit" or .call == "put" or ((.arguments.command // "") | test("\\./ocai put"))) then "writes"
-              elif all($calls[]; .call == "bash")
-                   and any($calls[]; .arguments.command // "" | test("\\b(refmt|ocamlformat)\\b|\\bdune (build|exec|test|promote)\\b")) then "upkeep"
-              else "looks" end;
+              elif any($statements[]; runs_upkeep) | not then "looks"
+              elif any($calls[]; .call != "bash") or any($statements[]; (runs_upkeep or keeps_house) | not) then "mixed"
+              else "upkeep" end;
           { $block, $arm, calls, tokens,
-            messages: ([ "looks", "writes", "upkeep", "text" ]
+            messages: ([ "looks", "writes", "upkeep", "mixed", "text" ]
               | map(. as $k | [ $sent[] | select(kind == $k) ] as $m
-                    | { key: $k, value: { messages: ($m | length), output_tokens: ([ $m[].output ] | add // 0) } }) | from_entries) }'
+                    | { key: $k, value: { messages: ($m | length), output_tokens: ([ $m[].output ] | add // 0) } }) | from_entries
+              | .upkeep_or_mixed = { messages: (.upkeep.messages + .mixed.messages), output_tokens: (.upkeep.output_tokens + .mixed.output_tokens) }) }'
     [ -f "$d/sent.jsonl" ] || rm -f "$sent"
   done
 done | jq -L "$here" -s --arg a "$a" --arg b "$b" '
@@ -50,7 +61,7 @@ done | jq -L "$here" -s --arg a "$a" --arg b "$b" '
       dune_and_formatters_saved:
         ([ $all | group_by(.block)[] | (map({ key: .arm, value: upkeep }) | from_entries) | .[$a] - .[$b] ] | interval),
       messages_saved:
-        ([ "looks", "writes", "upkeep", "text" ] | map(. as $k
+        ($all[0].messages | keys_unsorted | map(. as $k
           | { key: $k, value: { messages: ([ $all | group_by(.block)[] | (map({ key: .arm, value: .messages[$k].messages }) | from_entries) | .[$a] - .[$b] ] | interval),
                                 output_tokens: ([ $all | group_by(.block)[] | (map({ key: .arm, value: .messages[$k].output_tokens }) | from_entries) | .[$a] - .[$b] ] | interval) } })
          | from_entries) }'

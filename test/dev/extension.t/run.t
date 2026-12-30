@@ -162,9 +162,52 @@ any name of it, and leaves other files alone.
   dune
   f.ml
 
-Without `./ocai` in the project the tool says so, and the check stays silent.
+Nobody asked for the check, so it does not hold a session up. It is stopped
+after a time, with all that it started, here a process that `./ocai` waits for.
 
   $ rm ocai .ocai-protected
+  $ printf '%s\n' '#!/bin/sh' 'sleep 300 &' 'echo $! > waiting' 'wait' > ocai && chmod +x ocai
+  $ change() { echo '[[{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]'; }
+  $ ended() { test -s waiting && ! kill -0 "$(cat waiting)" 2> /dev/null && echo ended; rm waiting; }
+  $ change | OCAI_PI_SECONDS=1 pi check
+  write
+    After the changes of this message:
+    The build was stopped after 1 s: whether they build is not known.
+  $ ended
+  ended
+
+One that does not end when it is told to is killed.
+
+  $ printf '%s\n' '#!/bin/sh' "trap '' TERM" "sh -c 'trap \"\" TERM; echo \$\$ > waiting; while :; do sleep 1; done' &" 'wait' > ocai
+  $ change | OCAI_PI_SECONDS=1 pi check
+  write
+    After the changes of this message:
+    The build was stopped after 1 s: whether they build is not known.
+  $ ended
+  ended
+
+So is a check whose session ends, here by a signal to pi itself.
+
+  $ printf '%s\n' '#!/bin/sh' 'sleep 300 &' 'echo $! > waiting' 'kill -TERM "$PPID"' 'wait' > ocai
+  $ change | pi check > /dev/null 2>&1 || echo 'pi was stopped'
+  pi was stopped
+  $ ended
+  ended
+
+A check that fails without a word, or cannot run, says that much.
+
+  $ printf '%s\n' '#!/bin/sh' 'exit 3' > ocai && change | pi check
+  write
+    After the changes of this message:
+    ./ocai put --after ended with 3 and said nothing: whether they build is not known.
+  $ chmod -x ocai && change | pi check
+  write
+    After the changes of this message:
+    ./ocai did not run, spawn ./ocai EACCES: whether they build is not known.
+
+Without `./ocai` in the project the tool says so, and the check stays silent.
+
+  $ rm ocai
   $ pi - <<'END'
   > [[{"call": "put", "arguments": {"changes": "== lib/a.ml\nlet one = 1"}}],
   >  [{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]

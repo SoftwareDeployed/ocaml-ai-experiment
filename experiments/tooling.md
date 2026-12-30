@@ -341,9 +341,11 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 **Result:** the planned check was six blocks with the first model, with and without the check of the extension, reported whatever the outcome. In the [tenth run](output-tokens/README.md#tenth-measured-run-the-harness-formats-and-builds) all 12 attempts passed the hidden suites.
 
 - The tokens on Dune and on formatters, the measure, fell by 85 of 138 (64 to 105). No agent with the check ran a formatter.
-- A session wrote 448 tokens fewer, 9.5% (109 to 786), and took 27 s less, 17% (1.5 to 52.7). Both are established, the time by little.
-- The plan had held that no saving of the whole could be seen, since those commands are 3.5% of a session. It had left out the messages that carry them, some 100 tokens each, of which a session with the check sends 4.5 fewer.
+- A session wrote 448 tokens fewer, 9.5% (109 to 786), and took 27 s less, 17% (1.5 to 52.7). Neither was the measure, and without one or another of the six blocks neither interval clears zero. An eleventh run asks again.
+- The plan had held that no saving of the whole could be seen, since those commands are 3.5% of a session. It had left out the messages that carry them. A session with the check sends three fewer of these, and that is 71% of the saving.
 - No edit failed for the formatter's layout, and the tests cover the same five behaviours.
+
+**Change:** after a review. A check that hangs no longer holds the session: it is stopped after 120 s, with the formatter and the build it started, and so is one whose session ends, which had left the build running. A check that fails without a word, or cannot run, says so in place of saying nothing. `extension.t` covers each case, and the workflow now fails if pi is missing instead of leaving the test out.
 
 Still open is a second large task in another project.
 
