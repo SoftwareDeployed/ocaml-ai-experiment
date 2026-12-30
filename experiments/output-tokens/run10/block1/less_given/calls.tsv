@@ -1,0 +1,25 @@
+7.586	0.166	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $b/src; find $a -type f; ocamlfi
+14.104	0.587	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; ./ocai source make,run,with_routes $b; grep -h '^' $b/server_builder.ml
+22.332	0.246	bash d=$(ocamlfind query dream); tail -57 $d/server/session.ml; tail -60 $d/server/origin_referrer_check.ml; rg 'scope|middleware' $d/server/router.ml; ./ocai show D
+28.489	0.149	bash p=$(ocamlfind query melange-json)/ppx/ppx_deriving_json_js.ml; rg -n 'length|allow_extra|build_record|isArray|typeof' $p; d=$(ocamlfind query dream); rg -A10 'l
+49.22	0.012	edit packages/universal-reason-react/auth/js/Auth.re
+49.222	0.01	edit packages/universal-reason-react/auth/js/Auth.rei
+49.222	0.011	edit packages/universal-reason-react/auth/native/Auth.ml
+49.222	0.011	edit packages/universal-reason-react/auth/native/Auth.mli
+49.222	0.013	edit packages/universal-reason-react/auth/native/dune
+49.222	0.013	edit packages/universal-reason-react/auth/js/dune
+49.223	0.013	edit packages/universal-reason-react/auth/dune
+49.223	0.013	edit packages/reason-realtime/dream-middleware/src/server_builder.ml
+53.739	1.256	bash a=packages/universal-reason-react/auth; dune build $a/js $a/native packages/reason-realtime/dream-middleware/src 2>&1 |head -50; ./ocai expand $a/js/Auth.re aut
+59.605	0.282	bash d=$(ocamlfind query dream); rg -n 'id =|let create|let send|invalidate' $d/server/session.ml; ./ocai show Dream.status,Dream.header,Dream.body,Dream.status_to_i
+75.777	0.002	write packages/universal-reason-react/auth/dream/dune
+75.777	0.002	write packages/universal-reason-react/auth/dream/AuthSession.re
+79.322	0.476	bash a=packages/universal-reason-react/auth; refmt --in-place $a/dream/AuthSession.re; dune build $a/dream; ./ocai brief $a/test |head -22; ./ocai show Dream.session
+85.333	0.076	bash a=packages/universal-reason-react/auth; ls _build/default/$a/dream; head -10 dune-project; tail -40 $a/dream/AuthSession.re; rg -n 'let (middleware|typed_middle
+109.103	0.002	edit packages/universal-reason-react/auth/test/dune
+109.103	0.001	write packages/universal-reason-react/auth/test/session_test.expected
+109.103	0.001	write packages/universal-reason-react/auth/test/session_test.re
+125.724	0.818	bash a=packages/universal-reason-react/auth; refmt --in-place $a/test/session_test.re; dune build $a/test/session_test.exe $a/js $a/dream; git diff --stat
+129.78	0.669	bash a=packages/universal-reason-react/auth; dune test $a/test; dune promote $a/test/session_test.expected; git status --short; ls -l $a/test; b=packages/reason-real
+150.37	1.336	bash b=packages/reason-realtime/dream-middleware/test; head -50 $b/test_db.ml; rg -n 'connect|postgres|http://|DATABASE' $b/*.ml |head -25; a=packages/universal-reas
+157.915	0.21	bash set -o pipefail; b=packages/reason-realtime/dream-middleware/test; dune exec $b/dream_middleware_test.exe 2>&1 |tail -7; a=packages/universal-reason-react/auth;

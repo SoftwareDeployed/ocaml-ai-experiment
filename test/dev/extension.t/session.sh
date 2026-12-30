@@ -14,6 +14,9 @@ cat > "$work/script.json"
 : > "$work/seen"
 # The settings and the session of whoever runs the test are not its business.
 for name in $(env | sed -n 's/^\(PI_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name"; done
+# Where colours are forced, Dune forces them on the compiler too, whose messages
+# then have colours in place of quotes.
+unset CLICOLOR_FORCE OCAML_COLOR
 if [ "$1" = - ]; then unset OCAI_PI; else export OCAI_PI="$1"; fi
 tools=read,bash,edit,write
 case ${OCAI_PI-put} in *put*) tools=$tools,put ;; esac

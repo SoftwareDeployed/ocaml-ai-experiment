@@ -1,0 +1,7 @@
+{"check":"done","error":null,"seconds":1.6}
+{"check":"formatter","error":"Error: String literal not terminated","seconds":0.3}
+{"check":"done","error":null,"seconds":0.3}
+{"check":"formatter","error":"Error: Unclosed \"(\" (opened line 10, column 9)","seconds":0.2}
+{"check":"build","error":"Error (warning 5 [ignored-partial-application]): this function application is partial,","seconds":0.4}
+{"check":"done","error":null,"seconds":1}
+{"check":"done","error":null,"seconds":0.9}

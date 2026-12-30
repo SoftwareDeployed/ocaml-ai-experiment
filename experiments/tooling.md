@@ -338,6 +338,13 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 
 **Change:** the extension has a test, `test/dev/extension.t`. It runs pi itself, with a model that follows a script, and prints what the model was given as the results of its calls: the check, `put` as a tool, a given file refused under five names, and a project without `./ocai`. The workflow installs a pinned pi for it. It fails on the extension as it was before this change.
 
+**Result:** the planned check was six blocks with the first model, with and without the check of the extension, reported whatever the outcome. In the [tenth run](output-tokens/README.md#tenth-measured-run-the-harness-formats-and-builds) all 12 attempts passed the hidden suites.
+
+- The tokens on Dune and on formatters, the measure, fell by 85 of 138 (64 to 105). No agent with the check ran a formatter.
+- A session wrote 448 tokens fewer, 9.5% (109 to 786), and took 27 s less, 17% (1.5 to 52.7). Both are established, the time by little.
+- The plan had held that no saving of the whole could be seen, since those commands are 3.5% of a session. It had left out the messages that carry them, some 100 tokens each, of which a session with the check sends 4.5 fewer.
+- No edit failed for the formatter's layout, and the tests cover the same five behaviours.
+
 Still open is a second large task in another project.
 
 ## Limits of the experiment
