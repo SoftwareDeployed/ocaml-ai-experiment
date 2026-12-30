@@ -1,0 +1,12 @@
+1.911	0.118	bash cat ocai | head -5; ./ocai help; a=packages/universal-reason-react/auth; find $a; git status --short; ./ocai brief $a; ./ocai brief packages/reason-realtime/dre
+6.4	0.015	bash d=packages/reason-realtime/dream-middleware; a=packages/universal-reason-react/auth; cat $d/src/server_builder.ml $a/js/Auth.re $a/native/Auth.ml $a/dream/AuthS
+6.4	0.024	bash d=packages/reason-realtime/dream-middleware/src; cat $d/cloudflare_compat.re $d/edge_transport.re >/dev/null; grep -n "Dream\\.\\|^let\\|^and\\|^type" $d/middleware
+9.437	0.026	bash D=$(ocamlfind query dream); grep -n "" $D/dream.mli | sed -n '960,1010p;1500,1580p;1740,1800p;2570,2600p'; ls $D/server; cat $D/server/session.ml 2>/dev/null; c
+9.437	0.027	bash D=$(ocamlfind query dream); ls $D/sql; cat $D/sql/session.ml; cat $(ocamlfind query dream-pure)/message.ml | grep -n -A12 "fields\\b\\|new_field" | head -60; cat 
+47.436	0.416	bash cat packages/reason-realtime/dream-middleware/src/edge_transport.re; M=$(ocamlfind query melange-json-native); ls $M $M/..; grep -rn "allow_extra_fields\\|allow_
+62.567	0.05	put {"changes":"a=packages/universal-reason-react/auth\\n== $a/js/Auth.re ~\\ntype user = {id: string, role: string};\\n\\ntype auth_state =\\n  | Anonymous\\n  | Authent
+77.118	1.642	put {"changes":"a=packages/universal-reason-react/auth\\nb=packages/reason-realtime/dream-middleware/src\\n== $a/js/Auth.re ~\\ntype user = {id: string, role: string};
+81.456	0.105	bash git diff --stat; a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re; ./ocai expand $a/native/Auth.ml
+88.491	1.426	bash cat > /tmp/reapply.py <<'EOF' import subprocess def edit(path, pairs):     s = subprocess.check_output(['git','show','HEAD:'+path]).decode()     for old, new in
+99.617	1.233	bash d=packages/zz_smoke; mkdir $d; cat > $d/dune <<'EOF' (executable (name s) (libraries dream lwt lwt.unix melange-json-native universal_reason_react_auth_dream un
+106.214	0.324	put {"changes":"f=packages/universal-reason-react/auth/dream/AuthSession.re\\n== $f ~\\n  let post = (name, handler) =>\\n    Dream.post(path ++ name, Dream.origin_ref

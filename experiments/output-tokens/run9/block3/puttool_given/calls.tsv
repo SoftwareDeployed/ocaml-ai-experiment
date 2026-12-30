@@ -1,0 +1,13 @@
+1.822	0.068	bash ./ocai help; a=packages/universal-reason-react/auth; ./ocai brief $a; find $a -type f -not -path '*/_build/*' | xargs wc -c; git status --short
+3.972	0.084	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; cat $a/js/Auth.re $a/native/Auth.ml $a/package.json; ./ocai brief $d; cat $
+8.331	0.027	bash d=packages/reason-realtime/dream-middleware; cat $d/src/middleware.ml | sed -n '/let create/,+50p;/^let route /,+40p'; cat $d/src/edge_transport.re; L=$(ocamlfi
+8.331	0.051	bash L=$(ocamlfind query dream); ls $L/*/ ; find $L -name '*session*'; find $L -name 'origin*.ml' -o -name 'csrf.ml' -o -name 'router.ml'; cat $(ocamlfind query mela
+11.183	0.019	bash L=$(ocamlfind query dream); cat $L/server/session.ml $L/sql/session.ml $L/server/origin_referrer_check.ml; cat $L/server/router.ml; grep -n "scope\\|let pipeline
+11.183	0.026	bash J=$(ocamlfind query melange-json-native); cat $J/melange_json.ml $J/errors.ml; ls $J/ppx; ls $(ocamlfind query melange-json)/ppx $(ocamlfind query melange-json)
+69.847	1.829	put {"changes":"a=packages/universal-reason-react/auth\\ns=packages/reason-realtime/dream-middleware/src\\n== $a/dune\\n(dirs js native dream test)\\n== $a/js/dune\\n(li
+74.802	0.109	bash a=packages/universal-reason-react/auth; git diff --stat; ./ocai expand $a/js/Auth.re; ./ocai expand $a/native/Auth.ml
+82.276	0.283	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re user; ./ocai expand $a/js/Auth.re auth_state; ./ocai expand $a/native/Auth.ml user; ./ocai e
+87.624	0.073	bash ocamlfind list 2>/dev/null | grep -i "caqti-driver"; which psql postgres pg_ctl sqlite3 node
+101.717	0.051	put {"changes":"a=packages/universal-reason-react/auth\\n== $a/js/Auth.re ~\\n[@deriving json]\\ntype user = {id: string, role: string};\\n==>\\n[@deriving json] [@json.
+114.484	2.334	bash a=packages/universal-reason-react/auth python3 - <<'E' a='packages/universal-reason-react/auth/' for f,old,new in [('js/Auth.re','[@deriving json]\\ntype user','
+121.742	0.313	bash d=packages/reason-realtime/dream-middleware/test; dune build $d/dream_middleware_test.exe 2>/dev/null; ./_build/default/$d/dream_middleware_test.exe 2>&1 | tail

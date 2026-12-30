@@ -1,0 +1,11 @@
+2.226	0.122	bash a=packages/universal-reason-react/auth; ./ocai help; find $a -type f -not -path '*/_build/*' -not -path '*/node_modules/*'; ./ocai brief $a; d=packages/reason-r
+5.897	0.019	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware/src; cat $a/dream/AuthSession.rei $a/js/Auth.re $a/native/Auth.ml $a/package
+5.897	0.425	bash D=$(ocamlfind query dream); cat $D/dream.mli | awk '/val (memory_sessions|cookie_sessions|sql_sessions|invalidate_session|set_session_field|session_field|sessio
+8.566	0.041	bash D=$(ocamlfind query dream); cat $D/server/session.ml $D/sql/session.ml $D/server/cookie.ml | head -700; cat $D/server/origin_referrer_check.ml; grep -rn "user_o
+61.454	1.642	bash cat > /tmp/put <<'EOF' a=packages/universal-reason-react/auth s=packages/reason-realtime/dream-middleware/src/server_builder.ml == $a/js/Auth.re ~ type user = {
+67.342	0.009	bash cat -A packages/reason-realtime/dream-middleware/src/server_builder.ml | sed -n 95,160p
+70.844	0.674	bash s=packages/reason-realtime/dream-middleware/src/server_builder.ml; a=packages/universal-reason-react/auth; sed -i -z 's/(match\\n==> t\\.adapter/(match t.adapter/
+80.47	0.267	bash cat > /tmp/fix.py <<'EOF' import subprocess def edit(path, pairs):     s = subprocess.check_output(['git','show','HEAD:'+path], text=True)     for old, new in p
+89.908	1.832	bash mkdir zz_smoke && cat > zz_smoke/dune <<'EOF' (test (name smoke) (libraries universal_reason_react_auth_dream universal_reason_react_auth_native reason_realtime
+94.405	0.854	bash cat dune; z=packages/zz_smoke; mv zz_smoke $z; dune test $z 2>&1 | head -60
+99.314	0.239	bash rm -r packages/zz_smoke; a=packages/universal-reason-react/auth; dune build $a/js $a/native $a/dream && echo ok; git status --short; grep -rln universal_reason_

@@ -784,9 +784,8 @@ let writing_less ~put () =
     @ if ocaml && Sys.file_exists ".ocamlformat" then [ "`ocamlformat --inplace FILES` for OCaml" ] else []
   in
   (* A project that has no test is not asked to write one: a Dune file with
-     a test stanza or the runtest alias, or a cram test. And the whole rule
-     gives way to a task that says where its tests go or how they are
-     written. *)
+     a test stanza or the runtest alias, or a cram test. And the rule gives
+     way to a task that names the file its tests go into. *)
   let tests =
     files (fun entry -> entry = "dune" || Filename.check_suffix entry ".t") "."
     |> List.exists (fun (path, _) ->
@@ -875,15 +874,18 @@ let writing_less ~put () =
               once, as in `a=%s`, and write `$a` after that." longest ])
     @ (if not tests then []
        else
-         [ "**One test.** This rule is for a task that leaves its tests to you. Where the \
-            task says which file its tests go into or how they are written, do as it \
-            says, and nothing of this rule holds. Write one test \
-            executable of your own, no more and no fewer, \
-            with one observation for each behaviour the task lists. Let it print what it \
+         (* The rule comes first and its one exception last. When the exception
+            came first, agents that test with a program and then remove it took
+            it for leave: five of twelve left no test. *)
+         [ "**One test.** Write one test executable of your own, no more and no fewer, \
+            and leave it in the tree: a test that is run and then removed is not one. \
+            Give it one observation for each behaviour the task lists. Let it print what it \
             observes, one line each, and declare it with `(test (name NAME) ...)` beside \
             an empty `NAME.expected` file. Run `dune test DIR` once, then `dune promote` \
             records the output; read it and check each line against the task. Do not \
-            write assertions." ])
+            write assertions. The one exception: where the task itself names the file \
+            that its tests go into, write them in that file, in the form it has, and \
+            nothing else of this rule holds." ])
   in
   String.concat "\n"
     ([ less_heading; "";
@@ -1464,7 +1466,13 @@ let after_writing ~format ~build ~text changed =
         | 0, _ -> Printf.printf "formatted with %s: %d\n" command (List.length files)
         | 127, _ -> Printf.printf "%s is not on PATH: %d not formatted\n" command (List.length files)
         | _, output ->
-            Printf.printf "%s could not format:\n%s\n" command (first_lines 6 output);
+            (* A formatter stops at the first file it cannot read and leaves
+               those after it as they were. So each file is formatted on its
+               own, and only those that fail are reported. *)
+            let failed = List.filter (fun file -> fst (run command (arguments @ [ file ])) <> 0) files in
+            let formatted = List.length files - List.length failed in
+            if formatted > 0 then Printf.printf "formatted with %s: %d\n" command formatted;
+            if failed <> [] then Printf.printf "%s could not format:\n%s\n" command (first_lines 6 output);
             (* A brace and a bar after a closing parenthesis or a name open a
                block and its first case: a string cannot stand there. *)
             let trap text =
@@ -1481,7 +1489,7 @@ let after_writing ~format ~build ~text changed =
               in
               from 0
             in
-            if command = "refmt" && List.exists (fun path -> trap (text path)) files then
+            if command = "refmt" && List.exists (fun path -> trap (text path)) failed then
               print_endline "In Reason {| begins a string: write { | with a space."
     in
     formatter "refmt" [ "--in-place" ] reason;

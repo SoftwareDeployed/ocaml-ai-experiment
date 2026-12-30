@@ -1,0 +1,9 @@
+1.972	0.123	bash ./ocai help; ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware; git status --short
+6.478	0.023	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware/src; cat $r/server_builder.ml; cat $a/js/Auth.re $a/native/Auth.ml; cat $a/d
+6.478	0.104	bash d=$(ocamlfind query dream); cat $d/dream.mli | grep -n -B2 -A14 "^val \\(sql_pool\\|sql\\|memory_sessions\\|cookie_sessions\\|sql_sessions\\|set_secret\\|invalidate_se
+35.376	0.033	bash d=$(ocamlfind query dream); ls $d $d/server $d/../dream-pure | grep -i 'session\\|router'; f=$(find $d -name session.ml | head -1); echo $f; cat $f; cat $(find $
+40.731	0.01	bash d=$(ocamlfind query dream); cat $d/server/session.ml | sed -n 20,400p
+91.445	2.233	bash cat > /tmp/put.$$ <<'EOF' a=packages/universal-reason-react/auth s=packages/reason-realtime/dream-middleware/src == $a/dune (dirs js native dream test) == $a/js
+95.207	0.264	bash a=packages/universal-reason-react/auth; dune test $a/test 2>&1; dune promote 2>&1; cat $a/test/auth_session_test.expected; ./ocai expand $a/js/Auth.re; ./ocai e
+100.049	1.346	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re user; ./ocai expand $a/js/Auth.re auth_state; ./ocai expand $a/native/Auth.ml auth_state; du
+104.299	0.171	bash timeout 500 dune exec packages/reason-realtime/dream-middleware/test/dream_middleware_test.exe 2>&1 | tail -15; git status --short | wc -l

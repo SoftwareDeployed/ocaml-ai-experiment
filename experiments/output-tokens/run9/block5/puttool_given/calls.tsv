@@ -1,0 +1,14 @@
+2.432	0.173	bash ./ocai help; a=packages/universal-reason-react/auth; ./ocai brief $a; find $a -type f -not -path '*/_build/*' | head -50; r=packages/reason-realtime/dream-middl
+6.312	0.02	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware/src; cat $r/server_builder.ml $a/js/Auth.re $a/native/Auth.ml $a/dream/AuthS
+6.312	0.03	bash L=$(ocamlfind query dream); ls $L; cat $L/dream.mli | grep -n -A30 -E "^val (memory_sessions|cookie_sessions|sql_sessions|invalidate_session|set_session_field|s
+11.397	0.078	bash M=$(ocamlfind query melange-json); ls $M/melange $M/ppx; cat $(ocamlfind query melange-json-native)/melange_json.ml $(ocamlfind query melange-json-native)/class
+15.731	0.016	bash M=$(ocamlfind query melange-json); grep -n "allow_extra\\|allow_any\\|drop_default" $M/ppx/ppx_deriving_json_js.ml $(ocamlfind query melange-json-native)/ppx/*.ml
+35.472	0.018	bash L=$(ocamlfind query dream); ls $L/server $L/unix; cat $L/server/router.ml; cat $L/server/session.ml; cat $L/server/origin_referrer_check.ml packages/reason-real
+89.168	1.631	put {"changes":"a=packages/universal-reason-react/auth\\ns=packages/reason-realtime/dream-middleware/src/server_builder.ml\\n== $a/js/Auth.re ~\\ntype user = {id: stri
+90.799	0.271	bash ocamlfind query caqti-driver-sqlite3 caqti-driver-postgresql; which psql pg_ctl; dune build packages/universal-reason-react/auth 2>&1 | head -30; ./ocai expand 
+94.46	0.241	put {"changes":"== packages/universal-reason-react/auth/js/Auth.re ~\\n[@deriving json]\\ntype user = {id: string, role: string} [@@json.allow_extra_fields];\\n==>\\n[@
+94.702	0.331	bash a=packages/universal-reason-react/auth; dune build $a packages/reason-realtime/dream-middleware/src 2>&1 | head -30; ./ocai expand $a/js/Auth.re 2>&1 | head -15
+96.755	0.223	bash a=packages/universal-reason-react/auth; for f in $a/js/Auth.re $a/native/Auth.ml; do for t in user auth_state; do ./ocai expand $f $t; done; done
+116.005	0.942	put {"changes":"t=packages/universal-reason-react/auth/test\\n== $t/dune +\\n\\n(test\\n (name session_test)\\n (modules session_test)\\n (libraries\\n  dream\\n  lwt.unix\\
+116.947	0.196	bash t=packages/universal-reason-react/auth/test; dune test $t 2>&1; dune promote 2>&1; cat $t/session_test.expected
+120.584	60.785	bash d=packages/reason-realtime/dream-middleware; dune build $d packages/universal-reason-react/auth 2>&1 | head; dune exec $d/test/dream_middleware_test.exe 2>&1 | 

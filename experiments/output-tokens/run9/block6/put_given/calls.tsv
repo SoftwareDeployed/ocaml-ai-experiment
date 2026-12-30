@@ -1,0 +1,6 @@
+1.823	0.131	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware ./ocai help; ./ocai brief $a; ./ocai brief $r/src; find $a $r -type f -not -
+4.893	0.406	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware cat $a/js/Auth.re $a/native/Auth.ml $r/src/server_builder.ml $a/dream/AuthSe
+37.056	0.232	bash d=$(ocamlfind query dream); ls $d $d/server $d/../dream-pure 2>/dev/null | head -60; f=$(find $d ~/.local/share/resync -name session.ml -path '*server*' 2>/dev/
+75.218	2.621	bash cat > /tmp/put.txt <<'EOF' a=packages/universal-reason-react/auth r=packages/reason-realtime/dream-middleware/src == $a/js/Auth.re ~ type user = {id: string, ro
+81.824	1.242	bash a=packages/universal-reason-react/auth; dune promote 2>&1; dune build $a packages/reason-realtime/dream-middleware @$a/runtest 2>&1 | tail -20; timeout 300 dune
+86.18	0.104	bash timeout 600 dune test packages/reason-realtime/dream-middleware --force > /tmp/mw.log 2>&1; echo exit $?; grep -nE "FAIL|Error|tests run|Successful|SKIP|OK" /tm

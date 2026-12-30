@@ -1,0 +1,8 @@
+2.139	0.154	bash ./ocai help; a=packages/universal-reason-react/auth; ./ocai brief $a; ./ocai brief packages/reason-realtime/dream-middleware; cat $a/dream/*.rei | head -30; git
+6.091	0.236	bash a=packages/universal-reason-react/auth; s=packages/reason-realtime/dream-middleware/src; cat $s/server_builder.ml $a/js/Auth.re $a/native/Auth.ml; cat dune-proj
+6.092	0.029	bash grep -rl 'deriving json' packages/*/*/js packages/universal-reason-react/*/native | head; grep -rl 'deriving json' demos/*/shared | head -4; cat demos/ecommerce
+8.699	0.022	bash D=$(ocamlfind query dream); cat $D/server/session.ml; cat $D/sql/session.ml; grep -n -A25 'set_secret =\\|let set_secret' $D/server/*.ml $D/dream.ml | head -40; 
+24.592	0.013	bash D=$(ocamlfind query dream); cat $D/server/router.ml | sed -n 90,330p; grep -n -A20 'let set_secret\\|let encryption_secret\\|secrets_field\\|let decryption_secrets
+76.567	4.592	bash cat > /tmp/changes <<'EOF' a=packages/universal-reason-react/auth s=packages/reason-realtime/dream-middleware/src == $a/js/Auth.re ~ type user = {id: string, ro
+83.423	0.66	bash a=packages/universal-reason-react/auth; dune test $a/dream/test 2>&1; dune promote 2>&1; cat $a/dream/test/session_test.expected; ./ocai expand $a/js/Auth.re; g
+88.35	3.074	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re user; dune test $a packages/reason-realtime/dream-middleware/test 2>&1 | tail -15; dune buil

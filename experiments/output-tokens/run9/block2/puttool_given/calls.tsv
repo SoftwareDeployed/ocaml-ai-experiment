@@ -1,0 +1,8 @@
+2.613	0.125	bash cd packages/universal-reason-react/auth; ls -R . | head -40; cat */dune js/Auth.re* native/Auth.ml* dream/AuthSession.rei 2>/dev/null; cd ../../reason-realtime/
+6.025	0.046	bash cd packages/reason-realtime/dream-middleware; cat src/server_builder.ml; cat test/dune; grep -n "Dream\\.\\(router\\|get\\|websocket\\|sql\\)\\|^let \\(create\\|route\\)"
+9.691	0.02	bash cat packages/reason-realtime/dream-middleware/src/edge_transport.re; cat dune-project | sed -n 40,100p; cat packages/universal-reason-react/store/native/dune; d
+9.691	332.665	bash d=$(ocamlfind query dream); ls $d/server; find / -name session.ml -path '*dream*' 2>/dev/null; find / -name origin_referrer_check.ml -path '*dream*' 2>/dev/null
+370.633	0.069	bash d=$(ocamlfind query dream); cat $d/sql/session.ml; cat $d/server/origin_referrer_check.ml; cat packages/universal-reason-react/auth/package.json; grep -rn "univ
+411.669	2.443	put {"changes":"a=packages/universal-reason-react/auth\\ns=packages/reason-realtime/dream-middleware/src\\n== $a/dune\\n(dirs js native dream test)\\n== $a/js/dune\\n(li
+417.188	1.686	bash a=packages/universal-reason-react/auth; dune test $a/dream/test; dune promote; cat $a/dream/test/*.expected; git diff --stat; git status --short ./ocai expand $
+424.461	0.211	bash dune test packages/reason-realtime/dream-middleware/test >/tmp/mw.log 2>&1; echo $?; grep -E "FAIL|Test Successful|tests run" /tmp/mw.log; rm /tmp/mw.log; dune 

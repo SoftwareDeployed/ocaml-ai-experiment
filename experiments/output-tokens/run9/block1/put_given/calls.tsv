@@ -1,0 +1,11 @@
+1.783	0.113	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $r; git status --short
+5.143	0.102	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware/src; cat $a/js/Auth.re $a/native/Auth.ml $r/server_builder.ml $a/dream/*; ls
+5.143	0.031	bash D=$(ocamlfind query dream); echo $D; cat $D/dream.mli | grep -n -A40 -E '^val (memory_sessions|cookie_sessions|sql_sessions|invalidate_session|set_session_field
+11.166	0.015	bash L=$(ocamlfind query melange-json); N=$(ocamlfind query melange-json-native); ls $L $N $L/*/ $N/*/; cat $N/*.mli $N/melange_json.ml 2>/dev/null | head -250; cat 
+16.856	1.394	bash a=packages/universal-reason-react/auth; ./ocai put <<'EOF' a=packages/universal-reason-react/auth == $a/js/Auth.re ~ type user = {id: string, role: string};  ty
+21.168	0.381	bash a=packages/universal-reason-react/auth; ./ocai put <<'EOF' a=packages/universal-reason-react/auth == $a/js/Auth.re ~ [@deriving json] type user = {id: string, r
+23.027	0.239	bash a=packages/universal-reason-react/auth; for f in native/Auth.ml js/Auth.re; do ./ocai expand $a/$f user; ./ocai expand $a/$f auth_state; done
+80.963	0.268	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth r=packages/reason-realtime/dream-middleware/src == $a/dune ~ (dirs js native test) ==> (dirs js native
+82.807	0.901	bash a=packages/universal-reason-react/auth; mv zz_tmp $a/test/zz_tmp; sed -i 's/(dirs js native dream test)/&/' $a/dune; dune test $a/test/zz_tmp 2>&1
+93.935	2.244	bash a=packages/universal-reason-react/auth; t=$a/test/zz_tmp; cat > $t/t.ml <<'EOF' open Melange_json.Primitives type page = { user : Auth.user; auth : Auth.auth_st
+110.684	2.947	bash cat > /tmp/fix.py <<'EOF' import subprocess def edit(p, pairs):     s = subprocess.check_output(['git','show','HEAD:'+p], text=True)     for old, new in pairs: 

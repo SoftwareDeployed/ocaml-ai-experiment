@@ -1,0 +1,10 @@
+2.117	0.127	bash ./ocai help; a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware; ./ocai brief $a; ./ocai brief $r/src; git status --short; find
+5.602	0.072	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware; cat $a/native/Auth.ml $a/js/Auth.re $a/package.json $a/dream/AuthSession.re
+5.602	0.052	bash d=$(ocamlfind query dream); cat $d/dream.mli | grep -n -A25 "val origin_referrer_check\\|val invalidate_session\\|val set_session_field\\|val session_field\\|val me
+25.112	50.771	bash ps -p 960564 -o pid,args; d=$(ocamlfind query dream); ls $d $d/../dream-pure; find / -name session.ml -path '*dream*' 2>/dev/null | head; grep -rn "universal_re
+78.487	0.034	bash d=$(ocamlfind query dream); ls $d/server $d/sql; ls $d/server/session.ml $d/sql/session.ml 2>/dev/null; opam var prefix 2>/dev/null
+80.086	0.016	bash d=$(ocamlfind query dream); cat $d/server/session.ml; cat $d/sql/session.ml; cat $d/server/origin_referrer_check.ml; sed -n '/memory_sessions\\|cookie_sessions\\|
+144.576	2.034	put {"changes":"a=packages/universal-reason-react/auth\\ns=packages/reason-realtime/dream-middleware/src\\n== $a/js/Auth.re ~\\ntype user = {id: string, role: string};
+148.689	1.481	bash a=packages/universal-reason-react/auth; dune build $a packages/reason-realtime/dream-middleware 2>&1 | head; dune test $a/dream/test 2>&1; dune promote 2>&1; ca
+154.258	0.315	bash dune build @packages/universal-reason-react/auth/runtest 2>&1 | tail -30; dune build packages/reason-realtime/dream-middleware/test/dream_middleware_test.exe 2>
+157.735	0.113	bash a=packages/universal-reason-react/auth/js/Auth.re; ./ocai expand $a user; ./ocai expand $a auth_state

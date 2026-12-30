@@ -1,0 +1,17 @@
+2.075	0.133	bash ./ocai help; a=packages/universal-reason-react/auth; ./ocai brief $a; find $a -type f -not -path '*/_build/*' | xargs wc -c; b=packages/reason-realtime/dream-mi
+5.419	0.182	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; cat $a/dream/AuthSession.rei $a/js/Auth.re $a/native/Auth.ml $b/server_
+5.419	53.043	bash d=$(ocamlfind query dream); ls $d $d/server 2>/dev/null; s=$(find / -name dream.mli -path '*dream*' 2>/dev/null | head -1); echo $s; for n in sql_sessions memor
+62.865	0.018	bash cat demos/llm-chat/shared/js/dune demos/llm-chat/shared/native/dune; for p in melange-json melange-json-native; do d=$(ocamlfind query $p); echo "== $d"; ls $d 
+70.229	1.961	bash a=packages/universal-reason-react/auth; ./ocai put <<'EOF' a=packages/universal-reason-react/auth == $a/js/dune ~  (libraries universal_reason_react_store_js)  
+73.983	0.205	bash a=packages/universal-reason-react/auth; for f in js/Auth.re native/Auth.ml; do ./ocai expand $a/$f user; ./ocai expand $a/$f auth_state; done
+85.521	0.015	bash d=$(ocamlfind query dream); cat $d/server/session.ml; cat $d/server/origin_referrer_check.ml; grep -n "set_secret\\b\\|let encrypt\\|secret" $d/dream.ml | head -20
+95.949	0.018	bash d=$(ocamlfind query dream); ls $d/sql; cat $d/sql/session.ml 2>/dev/null; grep -n "sessions\\b\\|_sessions" $d/dream.ml; grep -n "secret" -B2 -A8 $d/cipher/cipher
+143.885	0.109	bash mkdir -p zz_smoke/js packages/universal-reason-react/auth/dream; ./ocai put <<'EOF' a=packages/universal-reason-react/auth b=packages/reason-realtime/dream-midd
+145.956	0.01	bash a=packages/universal-reason-react/auth; head -15 $a/js/Auth.re; head -12 $a/native/Auth.ml
+163.52	0.382	bash mkdir -p zz_smoke/js packages/universal-reason-react/auth/dream; ./ocai put <<'EOF' a=packages/universal-reason-react/auth b=packages/reason-realtime/dream-midd
+166.386	0.611	bash a=packages/universal-reason-react/auth; mv zz_smoke $a/; sed -i 's/(dirs js native dream test)/(dirs js native dream test zz_smoke)/' $a/dune; dune build $a/dre
+171.335	0.062	bash d=$(ocamlfind query dream); grep -n -A4 "val \\(memory\\|cookie\\|sql\\)_sessions\\|val set_secret" $d/dream.mli; grep -n -A8 "memory_sessions\\|cookie_sessions\\|sql_
+175.522	1.236	bash a=packages/universal-reason-react/auth; ./ocai put <<'EOF' a=packages/universal-reason-react/auth == $a/dream/AuthSession.re ~ Dream.memory_sessions(~lifetime?)
+186.732	0.114	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; ocamlfind query caqti-driver-sqlite3; cat > $a/zz_smoke/smoke.ml <<'EOF' le
+190.466	1.378	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; which pg_ctl postgres; ls /usr/lib/postgresql 2>/dev/null; python3 - <<'EOF
+195.273	1.288	bash a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware; rm -rf $a/zz_smoke /tmp/zz_smoke.db; sed -i 's/(dirs js native dream test z

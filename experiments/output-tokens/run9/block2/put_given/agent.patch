@@ -1,0 +1,285 @@
+diff --git a/packages/reason-realtime/dream-middleware/src/server_builder.ml b/packages/reason-realtime/dream-middleware/src/server_builder.ml
+index 9ac3843..7f6ca13 100644
+--- a/packages/reason-realtime/dream-middleware/src/server_builder.ml
++++ b/packages/reason-realtime/dream-middleware/src/server_builder.ml
+@@ -7,6 +7,7 @@ type t = {
+   adapter : Adapter.packed option;
+   middleware : Dream.route option;
+   extra_routes : Dream.route list;
++  dream_middlewares : Dream.middleware list;
+   pre_start : (unit -> unit) list;
+ }
+ 
+@@ -55,6 +56,7 @@ let make
+     adapter = None;
+     middleware = None;
+     extra_routes = [];
++    dream_middlewares = [];
+     pre_start = [];
+   }
+ 
+@@ -102,6 +104,21 @@ let ui_routes ~doc_root =
+ 
+ let with_pre_start f t = { t with pre_start = f :: t.pre_start }
+ 
++let with_dream_middleware middleware t =
++  { t with dream_middlewares = t.dream_middlewares @ [ middleware ] }
++
++let handler t =
++  (* /readyz may be probed cross-origin by widgets embedding this server's
++     realtime endpoint from another app, so allow any origin. *)
++  let ready _ =
++    Dream.respond ~status:`OK ~headers:[("Access-Control-Allow-Origin", "*")] "ok"
++  in
++  let wrapped = Dream.scope "/" t.dream_middlewares in
++  let routes =
++    [ wrapped (Option.to_list t.middleware); Dream.get "/readyz" ready; wrapped t.extra_routes ]
++  in
++  Cloudflare_compat.wrap ~enabled:t.cloudflare ~ready (Dream.router routes)
++
+ let run t =
+   (match t.adapter with
+    | Some adapter ->
+@@ -111,15 +128,7 @@ let run t =
+             Printf.eprintf "Failed to connect notification listener: %s\n%!" msg)
+    | None -> ());
+   List.iter (fun f -> f ()) (List.rev t.pre_start);
+-  (* /readyz may be probed cross-origin by widgets embedding this server's
+-     realtime endpoint from another app, so allow any origin. *)
+-  let ready _ =
+-    Dream.respond ~status:`OK ~headers:[("Access-Control-Allow-Origin", "*")] "ok"
+-  in
+-  let readyz_route = Dream.get "/readyz" ready in
+-  let middleware_routes = match t.middleware with Some m -> [ m ] | None -> [] in
+-  let all_routes = middleware_routes @ [ readyz_route ] @ t.extra_routes in
+-  let app = Cloudflare_compat.wrap ~enabled:t.cloudflare ~ready (Dream.router all_routes) in
++  let app = handler t in
+   let with_pool =
+     match t.db_uri with
+     | Some db_uri -> Dream.sql_pool ~size:10 db_uri @@ app
+diff --git a/packages/universal-reason-react/auth/dream/AuthSession.re b/packages/universal-reason-react/auth/dream/AuthSession.re
+new file mode 100644
+index 0000000..6fa4a54
+--- /dev/null
++++ b/packages/universal-reason-react/auth/dream/AuthSession.re
+@@ -0,0 +1,95 @@
++type store =
++  | Memory
++  | Cookie
++  | Sql;
++let key = "resync.auth.user";
++let middleware = (~store=Memory, ~lifetime=?, ()) =>
++  switch (store) {
++  | Memory => Dream.memory_sessions(~lifetime?, ())
++  | Cookie => Dream.cookie_sessions(~lifetime?)
++  | Sql => Dream.sql_sessions(~lifetime?)
++  };
++let user = request =>
++  Dream.session_field(request, key)
++  |> Option.map(text => Auth.user_of_json(Melange_json.of_string(text)));
++let state = request =>
++  switch (user(request)) {
++  | None => Auth.Anonymous
++  | Some(user) => Auth.Authenticated(user)
++  };
++let sign_in = (request, user) =>
++  Lwt.bind(Dream.invalidate_session(request), () =>
++    Dream.set_session_field(
++      request,
++      key,
++      Melange_json.to_string(Auth.user_to_json(user)),
++    )
++  );
++let sign_out = request => Dream.invalidate_session(request);
++let require = (~redirect_to=?, handler, request) =>
++  switch (user(request), redirect_to) {
++  | (Some(user), _) => handler(user, request)
++  | (None, Some(target)) =>
++    Dream.redirect(~status=`See_Other, request, target)
++  | (None, None) => Dream.empty(`Unauthorized)
++  };
++let require_role = (~role, ~redirect_to=?, handler) =>
++  require(~redirect_to?, (user: Auth.user, request) =>
++    user.role == role ? handler(user, request) : Dream.empty(`Forbidden)
++  );
++let routes = (~path="/auth", ~sign_in as authenticate, ()) => {
++  let current = request =>
++    Dream.json(
++      Melange_json.to_string(Auth.auth_state_to_json(state(request))),
++    );
++  /* The origin check's 400 has no content type of its own. */
++  let post = (path, handler) =>
++    Dream.post(path, request =>
++      Lwt.map(
++        response => {
++          Dream.set_header(response, "Content-Type", "application/json");
++          response;
++        },
++        Dream.origin_referrer_check(handler, request),
++      )
++    );
++  [
++    Dream.scope(
++      path,
++      [],
++      [
++        Dream.get("/session", current),
++        post("/sign-in", request =>
++          Lwt.bind(
++            authenticate(request),
++            fun
++            | Ok(user) =>
++              Lwt.bind(sign_in(request, user), () => current(request))
++            | Error(message) =>
++              Dream.json(
++                ~status=`Unauthorized,
++                Yojson.Basic.to_string(
++                  `Assoc([("error", `String(message))]),
++                ),
++              ),
++          )
++        ),
++        post("/sign-out", request =>
++          Lwt.bind(sign_out(request), () => current(request))
++        ),
++      ],
++    ),
++  ];
++};
++let with_sessions = (~store=?, ~lifetime=?, ~secret=?, server) => {
++  let server =
++    switch (secret) {
++    | None => server
++    | Some(secret) =>
++      Server_builder.with_dream_middleware(Dream.set_secret(secret), server)
++    };
++  Server_builder.with_dream_middleware(
++    middleware(~store?, ~lifetime?, ()),
++    server,
++  );
++};
+diff --git a/packages/universal-reason-react/auth/dream/dune b/packages/universal-reason-react/auth/dream/dune
+new file mode 100644
+index 0000000..44c9b62
+--- /dev/null
++++ b/packages/universal-reason-react/auth/dream/dune
+@@ -0,0 +1,2 @@
++(library (name universal_reason_react_auth_dream) (public_name resync.universal_reason_react_auth_dream) (modules AuthSession) (wrapped false)
++ (libraries universal_reason_react_auth_native reason_realtime_dream_middleware dream lwt melange-json-native yojson) (modes native))
+diff --git a/packages/universal-reason-react/auth/dune b/packages/universal-reason-react/auth/dune
+index 8f49e18..e1bb6bc 100644
+--- a/packages/universal-reason-react/auth/dune
++++ b/packages/universal-reason-react/auth/dune
+@@ -1 +1 @@
+-(dirs js native test)
++(dirs js native dream test)
+diff --git a/packages/universal-reason-react/auth/js/Auth.re b/packages/universal-reason-react/auth/js/Auth.re
+index 7d873c9..9c7e408 100644
+--- a/packages/universal-reason-react/auth/js/Auth.re
++++ b/packages/universal-reason-react/auth/js/Auth.re
+@@ -1,12 +1,20 @@
+-type user = {id: string, role: string};
+-
++open Melange_json.Primitives;
++[@deriving json]
++[@json.allow_extra_fields]
++type user = {
++  id: string,
++  role: string,
++};
++[@deriving json]
+ type auth_state =
+   | Anonymous
+   | Authenticated(user);
+ 
+ type t = {signal: StoreSignal.t(auth_state)};
+ 
+-let make = (~initial=Anonymous, ()) => {signal: StoreSignal.make(initial)};
++let make = (~initial=Anonymous, ()) => {
++  signal: StoreSignal.make(initial),
++};
+ 
+ let state = t => t.signal.get();
+ let set_state = (t, next) => t.signal.set(next);
+diff --git a/packages/universal-reason-react/auth/js/Auth.rei b/packages/universal-reason-react/auth/js/Auth.rei
+index 92a63ba..9d5d6d5 100644
+--- a/packages/universal-reason-react/auth/js/Auth.rei
++++ b/packages/universal-reason-react/auth/js/Auth.rei
+@@ -1,8 +1,9 @@
++[@deriving json]
+ type user = {
+   id: string,
+   role: string,
+ };
+-
++[@deriving json]
+ type auth_state =
+   | Anonymous
+   | Authenticated(user);
+diff --git a/packages/universal-reason-react/auth/js/dune b/packages/universal-reason-react/auth/js/dune
+index 86a0eac..a1543d3 100644
+--- a/packages/universal-reason-react/auth/js/dune
++++ b/packages/universal-reason-react/auth/js/dune
+@@ -1,9 +1,2 @@
+-(library
+- (name universal_reason_react_auth_js)
+- (public_name resync.universal_reason_react_auth_js)
+- (modules Auth)
+- (wrapped false)
+- (libraries universal_reason_react_store_js)
+- (modes melange)
+- (preprocess
+-  (pps melange.ppx)))
++(library (name universal_reason_react_auth_js) (public_name resync.universal_reason_react_auth_js) (modules Auth) (wrapped false)
++ (libraries universal_reason_react_store_js melange-json) (modes melange) (preprocess (pps melange.ppx melange-json.ppx)))
+diff --git a/packages/universal-reason-react/auth/native/Auth.ml b/packages/universal-reason-react/auth/native/Auth.ml
+index 65514c0..09b640b 100644
+--- a/packages/universal-reason-react/auth/native/Auth.ml
++++ b/packages/universal-reason-react/auth/native/Auth.ml
+@@ -1,11 +1,15 @@
++open Melange_json.Primitives
++
+ type user = {
+   id : string;
+   role : string;
+ }
++[@@deriving json] [@@json.allow_extra_fields]
+ 
+ type auth_state =
+   | Anonymous
+   | Authenticated of user
++[@@deriving json]
+ 
+ type t = {
+   signal : auth_state StoreSignal.t;
+diff --git a/packages/universal-reason-react/auth/native/Auth.mli b/packages/universal-reason-react/auth/native/Auth.mli
+index c757977..e7c6ae3 100644
+--- a/packages/universal-reason-react/auth/native/Auth.mli
++++ b/packages/universal-reason-react/auth/native/Auth.mli
+@@ -2,10 +2,12 @@ type user = {
+   id : string;
+   role : string;
+ }
++[@@deriving json]
+ 
+ type auth_state =
+   | Anonymous
+   | Authenticated of user
++[@@deriving json]
+ 
+ type t
+ 
+diff --git a/packages/universal-reason-react/auth/native/dune b/packages/universal-reason-react/auth/native/dune
+index a15175d..0390545 100644
+--- a/packages/universal-reason-react/auth/native/dune
++++ b/packages/universal-reason-react/auth/native/dune
+@@ -1,7 +1,2 @@
+-(library
+- (name universal_reason_react_auth_native)
+- (public_name resync.universal_reason_react_auth_native)
+- (modules Auth)
+- (wrapped false)
+- (libraries universal_reason_react_store_native)
+- (modes native))
++(library (name universal_reason_react_auth_native) (public_name resync.universal_reason_react_auth_native) (modules Auth) (wrapped false)
++ (libraries universal_reason_react_store_native melange-json-native) (modes native) (preprocess (pps melange-json-native.ppx)))

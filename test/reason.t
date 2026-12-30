@@ -200,3 +200,26 @@ A string that is meant as one does not bring the hint.
   > END
   0
   [1]
+
+The formatter stops at the first file it cannot read. The files after it are
+formatted all the same, one by one, so that a mistake in one file does not
+leave the others without their layout.
+
+  $ ../bin/ocai.exe put --no-build <<'END'
+  > == web/First.re
+  > let  a=1;
+  > == web/Middle.re
+  > let b = (;
+  > == web/Third.re
+  > let  c=3;
+  > END
+  web/First.re: created
+  web/Middle.re: created
+  web/Third.re: created
+  formatted with refmt: 2
+  refmt could not format:
+  File "web/Middle.re", line 1, characters 9-10:
+  Error: Unclosed "(" (opened line 1, column 8)
+  $ cat web/First.re web/Third.re
+  let a = 1;
+  let c = 3;

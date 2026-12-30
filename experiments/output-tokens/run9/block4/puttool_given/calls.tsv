@@ -1,0 +1,9 @@
+2.364	0.127	bash cd $PROJECT; a=packages/universal-reason-react/auth; ./ocai help; ./ocai brief $a; ./ocai brief packages/r
+4.977	0.032	bash cd $PROJECT; a=packages/universal-reason-react/auth; b=packages/reason-realtime/dream-middleware/src; cat 
+15.046	0.055	bash cd $PROJECT; d=$(ocamlfind query dream); echo $d; ls $d $d/server; s=$(find $(opam var lib 2>/dev/null)/dr
+17.034	0.014	bash d=$(ocamlfind query dream); cat $d/server/session.ml $d/server/origin_referrer_check.ml; grep -n "session\\|origin_referrer\\|set_secret\\|sql_pool" -i $d/dream.ml
+44.49	0.02	bash cd $PROJECT; d=$(ocamlfind query dream); cat $d/server/router.ml; grep -n "memory_sessions\\|cookie_session
+93.934	1.805	put {"changes":"a=packages/universal-reason-react/auth\\nb=packages/reason-realtime/dream-middleware/src\\n== $a/dune\\n(dirs js native dream test)\\n== $a/js/dune\\n(li
+98.794	1.363	bash a=packages/universal-reason-react/auth; git status --short; ./ocai expand $a/js/Auth.re user; ./ocai expand $a/js/Auth.re auth_state; ./ocai expand $a/native/Au
+109.18	0.089	bash mkdir zz_smoke; cat > zz_smoke/dune <<'E' (executable (name t) (libraries dream lwt.unix universal_reason_react_auth_dream universal_reason_react_auth_native re
+116.375	0.904	bash t=packages/universal-reason-react/auth/test; cp $t/dune /tmp/authdune.bak; cat >> $t/dune <<'E'  (executable (name zz) (modules zz) (libraries dream lwt.unix un

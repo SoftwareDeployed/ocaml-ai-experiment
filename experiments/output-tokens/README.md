@@ -17,6 +17,7 @@ The [four Resync runs](../resync-sessions/README.md) showed that looking things 
 | `./ocai put` on top of it, on the third task | sixth | 3% fewer (−48 to 89 tokens: not established) | no difference seen |
 | A test kit in the tree, on top of the section and the interfaces, on the Resync task | seventh, six blocks | 8% fewer (47 to 697 tokens) | 8% less (−3.5 to 27.4 s: not established) |
 | `./ocai put` with the second model, on top of the section and the interfaces | eighth, four blocks | 12% more (4,426 fewer to 8,472 more: not established) | no difference established |
+| `put` as a tool of the harness instead of a shell command, with the second model | ninth, six blocks | 8% more (1,928 fewer to 4,448 more: not established) | no difference established |
 
 On the Resync task the section is worth less than a pilot had suggested. The pilot was compared with sessions of the day before, and the control arm of the first run wrote 8% fewer tokens than the same arm had then with the same request. A check then found the same drop with the tooling of that day unchanged. So only arms of one run can be compared. What the section did do, in the arm that had nothing else, is make every agent test both guards of the task and leave all but one of its sources formatted.
 
@@ -805,6 +806,68 @@ The plan, written before the run: six blocks of the two arms, the order alternat
 - **The gates** of the earlier runs. One attempt of `puttool_given` is run first and not counted.
 
 A tool's argument is JSON like a command's, so the escaping of the text is the same in both arms. That is not what this run can change.
+
+### Result
+
+Six blocks, 12 attempts, one after another on one machine, all from commit `6baecba` with `anthropic/claude-sonnet-5-6`. Every attempt passes the hidden suites. The run is archived in [`run9`](run9). The attempt that was run first and is not counted passed every suite: it called the tool twice, the first call returning an error of its own code that the second repaired.
+
+| Block | Order | `put_given` tokens | `puttool_given` tokens | `put_given` s | `puttool_given` s |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | put_given, puttool_given | 17,120 | 17,150 | 119 | 110 |
+| 2 | puttool_given, put_given | 14,745 | 13,561 | 105 | 431 |
+| 3 | put_given, puttool_given | 15,112 | 19,452 | 109 | 127 |
+| 4 | puttool_given, put_given | 13,400 | 17,410 | 97 | 123 |
+| 5 | put_given, puttool_given | 21,508 | 18,584 | 203 | 186 |
+| 6 | puttool_given, put_given | 13,433 | 16,721 | 91 | 164 |
+| Mean | | 15,886 | 17,146 | 120 | 190 |
+
+| Step, within blocks | Output tokens saved, mean | 95% interval | Fewer tokens in | Seconds saved, mean | 95% interval |
+| --- | ---: | --- | ---: | ---: | --- |
+| Put as a tool: `put_given` → `puttool_given` | −1,260 (−8%) | −4,448 to 1,928 | 2 of 6 | −69.7 (−58%) | −206.0 to 66.6 |
+
+- **As a tool `put` saved nothing that six blocks can see.** The sessions with the tool wrote 1,260 tokens more, with an interval from 1,928 fewer to 4,448 more, and fewer in two blocks of six. Without the reasoning tokens it is 396 more (from 2,422 fewer to 3,214 more).
+- **The agents called the tool.** Every session with it called `put`, one to three times, 11 calls and 107 sections in all: 41 write a whole file, 64 find a text and replace it, 2 add at the end. From the shell it was 12 commands and 115 sections. In each arm three of the six sessions also changed files from the shell, with `sed` or a script.
+- **The two errors of the shell did not come back, in either arm.** With the two warnings that the rule has since the eighth run, none of the 12 shell commands failed on a here-document or on a name set in the shell. Four of the six sessions wrote the text to a file first and gave `put` that file.
+- **The tool has its own way of going wrong.** Of its 11 calls three ended in an error: a path with `$b` and no line `b=DIRECTORY` before it, after which all 13 sections were sent again; a text to find that was not in the file; and a file that the formatter could not read. Of the 12 shell commands four ended in an error: two files that the formatter could not read, one build, and one test that ran after `put` had done its work.
+- **Five attempts of twelve left no test.** Three with `put` from the shell and two with the tool ran a test of their own and removed it, as this model does without the section. In the eighth run all eight attempts left one. Since then the rule about the test was reworded twice, to give way to a task that says where its tests go, and in this run it began with that exception. Two runs are not to be compared, but this is the gate the rule is there for. The rule is put right, and checked, [below](#a-check-on-the-rule-about-the-test).
+- **`put` left files unformatted, and that is fixed.** The formatter stops at the first file it cannot read, and `put` gave it all the files of a call at once. So one mistake left the files after it without their layout, and nothing came back to them. In block 5 the module itself stayed so. `put` now formats the files one by one when the formatter fails (`reason.t`). Two attempts with the tool left one changed source unformatted, and none from the shell.
+- **The time decides nothing.** The sessions with the tool took 70 s longer (from 67 shorter to 206 longer). Three sessions searched the whole file system for a file of a library, one of them for 333 s.
+- **The gates.** The given interfaces are word for word in all 12 attempts. The lint reports 20 to 25 findings in both arms.
+- **The recorded output of the seven tests was read against the task, line by line**, by a reviewer in a clean context. None of its 363 lines is against the task. All seven check the codecs, both guards, sign-out and the refusal of a POST without an origin, and one also the refusal of a POST from another site. 104 lines need the source to be understood, most of them the same requests run again for another store without a line that says so.
+- **Outside the project.** Nine of the 12 attempts wrote temporary files under `/tmp`: scripts, logs and the text for `put`. Three searched the whole file system by name. No command reads the frozen inputs, the suites or another attempt.
+
+Where the tokens went, as the median of each arm. As in the eighth run the rows of code are not to be compared between the arms: the text of a here-document whose path is named in the shell is counted as code of the implementation, whatever file it is for.
+
+| Median tokens per attempt | `put_given` | `puttool_given` |
+| --- | ---: | ---: |
+| Implementation code | 2,731 | 972 |
+| Test code | 0 | 1,196 |
+| Interface signatures | 0 | 110 |
+| Build files | 17 | 276 |
+| Other comments | 60 | 56 |
+| Paths | 332 | 553 |
+| Argument names and JSON structure | 70 | 98 |
+| JSON escaping of file text | 372 | 526 |
+| JSON escaping of commands | 11 | 12 |
+| Text to find, in edits | 0 | 264 |
+| Shell commands without their paths | 525 | 538 |
+| Messages to the user | 376 | 375 |
+| Reasoning | 7,384 | 8,396 |
+| Not accounted | 2,836 | 3,080 |
+| All output tokens, median | 14,929 | 17,280 |
+
+The other two things the extension does, the check after a `write` or an `edit` and the refusal to change a given file, were tried in a session each and are not measured: this model does not call `write` or `edit`.
+
+## A check on the rule about the test
+
+The rule about the test was written for the Resync task: one test executable of the agent's own, which prints. The maintenance task names the file its tests go into, so the rule was made to give way to such a task, first in its opening words and then, after a review, as a whole, with the exception stated before the rule. In the ninth run five attempts of twelve then left no test.
+
+The rule now states itself first, says that a test which is run and then removed is not one, and names its one exception last: a task that itself names the file its tests go into (`less.t`).
+
+The plan, written before the check, from the commit that holds this wording. It is a check of a gate and not a comparison, reported whatever the outcome.
+
+- **Resync task, `anthropic/claude-sonnet-5-6`, arm `put_given`, four attempts**: how many leave one test of their own in the tree. In the ninth run it was three of the six in this arm.
+- **Maintenance task, the first model, arm `less`, four attempts**: how many pass every gate of that task, which include that only its three files change and that its tests fail on the starting implementation. In the sixth run it was all.
 
 ## Risks
 

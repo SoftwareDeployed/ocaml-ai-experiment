@@ -25,11 +25,14 @@ project that has none is not.
   2. **Few calls.**
   3. **One test.**
 
-The whole rule about the test gives way to a task that says where its tests go
-or how they are written.
+The rule about the test asks for a test that stays in the tree, and gives way
+only to a task that names the file its tests go into. The exception stands
+last: when it stood first, agents took it for leave to write no test.
 
-  $ grep -o '\*\*One test.\*\* .*nothing of this rule holds\.' AGENTS.md
-  **One test.** This rule is for a task that leaves its tests to you. Where the task says which file its tests go into or how they are written, do as it says, and nothing of this rule holds.
+  $ grep -o '\*\*One test.\*\* [^:]*:' AGENTS.md
+  **One test.** Write one test executable of your own, no more and no fewer, and leave it in the tree:
+  $ grep -o 'The one exception: .*' AGENTS.md
+  The one exception: where the task itself names the file that its tests go into, write them in that file, in the form it has, and nothing else of this rule holds.
 
 Without a formatter it does not ask for code without layout. With one it names
 the command, and for Reason sources the Reason forms.
