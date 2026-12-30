@@ -6,5 +6,6 @@
 (cram
  (applies_to extension)
  (enabled_if
-  (and %{bin-available:pi} %{bin-available:refmt}))
+  (and %{bin-available:pi} %{bin-available:refmt} %{bin-available:timeout}
+   %{bin-available:setsid}))
  (deps ../../bin/ocai.exe ../../pi-extension/ocai.ts))

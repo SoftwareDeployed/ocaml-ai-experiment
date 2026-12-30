@@ -1,7 +1,7 @@
 The pi extension, in real sessions of pi with a model that follows a script.
 What is printed is what the model was given as the results of its calls.
 
-  $ pi() { sh "$OLDPWD/session.sh" "$1"; }
+  $ pi() { sh "$OLDPWD/session.sh" "$@"; }
   $ mkdir -p project/lib && cd project
   $ echo '(lang dune 3.12)' > dune-project && echo '(library (name core))' > lib/dune
   $ echo 'let one = 1' > lib/a.ml
@@ -163,35 +163,76 @@ any name of it, and leaves other files alone.
   f.ml
 
 Nobody asked for the check, so it does not hold a session up. It is stopped
-after a time, with all that it started, here a process that `./ocai` waits for.
+after a time, with all that it started. These stand in for `./ocai` and write
+down the processes they are and start.
 
   $ rm ocai .ocai-protected
-  $ printf '%s\n' '#!/bin/sh' 'sleep 300 &' 'echo $! > waiting' 'wait' > ocai && chmod +x ocai
+  $ fake() { printf '%s\n' '#!/bin/sh' 'echo $$ >> processes' "$@" > ocai && chmod +x ocai; }
   $ change() { printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]'; }
-  $ ended() { test -s waiting && ! kill -0 "$(cat waiting)" 2> /dev/null && echo ended; rm waiting; }
+  $ processes() { for p in $(cat processes); do if kill -0 "$p" 2> /dev/null; then echo runs; else echo ended; fi; done; rm processes; }
+  $ fake 'echo building' 'sleep 300 &' 'echo $! >> processes' 'wait'
   $ change | OCAI_PI_SECONDS=1 pi check
   write
     After the changes of this message:
     The build was stopped after 1 s: whether they build is not known.
-  $ ended
+    building
+  $ processes
+  ended
   ended
 
 One that does not end when it is told to is killed.
 
-  $ printf '%s\n' '#!/bin/sh' "trap '' TERM" "sh -c 'trap \"\" TERM; echo \$\$ > waiting; while :; do sleep 1; done' &" 'wait' > ocai
+  $ fake "trap '' TERM" "sh -c 'trap \"\" TERM; echo \$\$ >> processes; while :; do sleep 1; done' &" 'wait'
   $ change | OCAI_PI_SECONDS=1 pi check
   write
     After the changes of this message:
     The build was stopped after 1 s: whether they build is not known.
-  $ ended
+  $ processes
+  ended
   ended
 
-So is a check whose session ends, here by a signal to pi itself.
+One that left the group is out of reach, and holds the pipes besides. The
+session goes on without it.
 
-  $ printf '%s\n' '#!/bin/sh' 'sleep 300 &' 'echo $! > waiting' 'kill -TERM "$PPID"' 'wait' > ocai
-  $ change | pi check > /dev/null 2>&1 || echo 'pi was stopped'
-  pi was stopped
-  $ ended
+  $ fake 'setsid sh -c '\''echo $$ > away; exec sleep 300'\'' &' 'wait'
+  $ change | OCAI_PI_SECONDS=1 pi check
+  write
+    After the changes of this message:
+    The build was stopped after 1 s, and something it started may still run: whether they build is not known.
+  $ processes; kill "$(cat away)" && rm away
+  ended
+
+A session that ends takes a check with it, also one that does not want to end,
+long before the check's own time is up. Here the signal comes to pi itself.
+
+  $ in_time() { grep 'did not end' said || echo 'pi ended in time'; rm said; }
+  $ fake 'sleep 300 &' 'echo $! >> processes' 'kill -TERM "$PPID"' 'wait'
+  $ change | pi check > said 2>&1; in_time
+  pi ended in time
+  $ processes
+  ended
+  ended
+  $ fake "trap '' TERM" "sh -c 'trap \"\" TERM; echo \$\$ >> processes; while :; do sleep 1; done' &" 'sleep 1' 'kill -TERM "$PPID"' 'wait'
+  $ change | pi check > said 2>&1; in_time
+  pi ended in time
+  $ processes
+  ended
+  ended
+
+Of two calls that a script makes at once the second waits for its turn. When the
+session ends before that, it is not started.
+
+  $ two() { printf '%s\n' '[[{"call": "codemode", "arguments": {"code": "return await Promise.allSettled([tools.put({changes: \"a\"}), tools.put({changes: \"b\"})]);"}}]]'; }
+  $ fake 'echo done'
+  $ two | pi put codemode > said 2>&1; in_time
+  pi ended in time
+  $ processes
+  ended
+  ended
+  $ fake 'kill -TERM "$PPID"' 'sleep 300'
+  $ two | pi put codemode > said 2>&1; in_time
+  pi ended in time
+  $ processes
   ended
 
 A check that fails without a word, or cannot run, says that much.

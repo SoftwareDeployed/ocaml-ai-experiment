@@ -350,9 +350,11 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 **Result:** the planned check was ten blocks of the same two arms, with all output tokens as the measure. In the [eleventh run](output-tokens/README.md#eleventh-measured-run-the-whole-session-as-the-measure) all 20 attempts passed the hidden suites.
 
 - The saving stands: 463 tokens a session, 9.4% (151 to 775), fewer in all ten blocks, and 22 s, 14% (7.2 to 36.7). Over the 16 blocks of both runs it is 457 tokens (252 to 663) and 24 s (12.4 to 35.3).
-- 93% of it is in the messages that format, build or test, by a count that was settled before the run.
-- The tests are as thorough with the check as without it.
+- 93% of it is in the messages that format, build or test, by a count that was settled before the run, and 91% with one message sorted right that a review found.
+- By what is counted, the tests cover as much with the check as without it.
 - A check can still report what is only not written yet, where a step takes more than one message: three of 59 did.
+
+**Change:** after a review of that. A stopped check could still hold the session, by a process that had left its group and kept the pipes open, or by a dead one that nobody reaps. A stopped run now ends for the session within 3.2 s, whatever is left of it, and the result says if something may still run. What it had said is kept. Work that waits for its turn is not started once the session ends. `extension.t` has a case for each but the dead process, which was tried by hand, and every session in it has a limit of its own.
 
 Still open is a second large task in another project.
 

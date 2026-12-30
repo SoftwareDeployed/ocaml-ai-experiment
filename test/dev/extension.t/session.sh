@@ -4,8 +4,12 @@
 # model and no network. Prints the tool results as the model was given them,
 # without the sentence in which pi's own write and edit say how they ended,
 # since that is pi's to change.
-# Usage: session.sh FEATURES < SCRIPT.json
-#   FEATURES is the value of OCAI_PI, or - to leave it unset.
+# A session that has not ended after 20 seconds is ended, and that is said: no
+# session here has a reason to take a quarter of that, and the check's own limit
+# is 120.
+# Usage: session.sh FEATURES [codemode] < SCRIPT.json
+#   FEATURES is the value of OCAI_PI, or - to leave it unset. With codemode the
+#   session has pi's tool of that name too, whose scripts can call the others.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
@@ -20,10 +24,18 @@ unset CLICOLOR_FORCE OCAML_COLOR
 if [ "$1" = - ]; then unset OCAI_PI; else export OCAI_PI="$1"; fi
 tools=read,bash,edit,write
 case ${OCAI_PI-put} in *put*) tools=$tools,put ;; esac
-if ! PI_CODING_AGENT_DIR="$work/agent" SCRIPT="$work/script.json" SEEN="$work/seen" \
-  pi --print --no-session --no-context-files --no-skills --no-mcp --no-extensions --offline \
+features=$1; shift
+if [ "${1-}" = codemode ]; then tools=$tools,codemode; set -- -e builtin:codemode; else set --; fi
+status=0
+PI_CODING_AGENT_DIR="$work/agent" SCRIPT="$work/script.json" SEEN="$work/seen" \
+  timeout --foreground -k 1 20 \
+  pi --print --no-session --no-context-files --no-skills --no-mcp --no-extensions --offline "$@" \
     -e "$here/../../../pi-extension/ocai.ts" -e "$here/scripted.ts" \
-    --tools "$tools" --model scripted/script 'Follow the script.' < /dev/null > "$work/out" 2>&1
-then cat "$work/out"; exit 1; fi
+    --tools "$tools" --model scripted/script 'Follow the script.' < /dev/null > "$work/out" 2>&1 || status=$?
+case $status in
+  0) ;;
+  124|137) echo "the session with $features did not end"; exit 1 ;;
+  *) cat "$work/out"; exit 1 ;;
+esac
 grep -v '^Done\.$' "$work/out" || true
 grep -v -e '^  Successfully ' -e '^  Could not find ' "$work/seen" || true

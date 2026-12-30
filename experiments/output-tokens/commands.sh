@@ -13,7 +13,8 @@
 #   text     it makes no call
 # A command counts by what it runs, statement by statement: `which refmt` and
 # `head .ocamlformat` look something up. Statements are split at ; && || and
-# line breaks without regard to quotes.
+# line breaks, and at $( and <( where one stands in another, without regard to
+# quotes.
 # Usage: commands.sh RUN_DIR ARM_A ARM_B
 #   RUN_DIR is an archive of archive.sh, or what blocks.sh wrote.
 # Environment: OCAI_TOKENS, as in results.sh.
@@ -33,7 +34,7 @@ for arm in "$a" "$b"; do
           def keeps_house: test("^[\\s({]*($|\\w+=|\\[|(cd|set|echo|true|export|git|rm|mkdir|printf|test|exit)\\b)");
           def kind:
             [ .parts[] | select(has("call")) ] as $calls
-            | [ $calls[] | select(.call == "bash") | .arguments.command // "" | splits(";|\n|&&|\\|\\|") ] as $statements
+            | [ $calls[] | select(.call == "bash") | .arguments.command // "" | splits(";|\n|&&|\\|\\||[$<]\\(") ] as $statements
             | if ($calls | length) == 0 then "text"
               elif any($calls[]; .call == "write" or .call == "edit" or .call == "put" or ((.arguments.command // "") | test("\\./ocai put"))) then "writes"
               elif any($statements[]; runs_upkeep) | not then "looks"

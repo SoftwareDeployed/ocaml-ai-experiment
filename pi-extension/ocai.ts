@@ -40,96 +40,150 @@ const features = new Set(
 /** Nobody asked for the check, so it must not hold a session up for long. */
 const CHECK_SECONDS = Number(process.env.OCAI_PI_SECONDS) > 0 ? Number(process.env.OCAI_PI_SECONDS) : 120;
 
+const NOT_KNOWN = "whether they build is not known.";
+const STILL_RUNS = ", and something it started may still run";
+
 const PROTECTED = ".ocai-protected";
 const DUNE_FILES = ["dune", "dune-project", "dune-workspace"];
 
-/** What ends a run of `./ocai` before it has ended by itself. */
+/** What ended a run of `./ocai` before it had ended by itself. */
 type Stop = "aborted" | "time";
-/** The runs that have not ended: how to stop each, and its end. */
-const running = new Map<(why: Stop) => void, Promise<unknown>>();
-/** How long a stopped run may take to end by itself. */
-const GRACE_MS = 2000;
+/** `left`: something that a stopped run had started may still run. */
+type Run = { code: number; output: string; stopped?: Stop; left?: boolean };
 
-/**
- * Run `./ocai` in the project without a shell, with `input` on standard input,
- * for at most `seconds` if they are given. The formatter and the build are its
- * children. They are in one process group, so that they end with it.
- */
-function ocai(
+/** A stopped run has this long to end by itself, then it is killed. */
+const GRACE_MS = 2000;
+/** And this long to be gone after that. Then it is let go, whatever is left. */
+const GONE_MS = 1000;
+
+/** One run of `./ocai` in the project, without a shell: how to stop it, and its end. */
+function start(
 	cwd: string,
 	args: string[],
 	input: string,
-	signal?: AbortSignal,
-	seconds?: number,
-): Promise<{ code: number; output: string; stopped?: Stop }> {
+	signal: AbortSignal | undefined,
+	seconds: number | undefined,
+): { stop: (why: Stop) => void; end: Promise<Run> } {
+	// The formatter and the build are children of `./ocai`. They are in one
+	// process group with it, so that a signal reaches them too.
+	const child = spawn("./ocai", args, { cwd, detached: true, stdio: ["pipe", "pipe", "pipe"] });
+	let group = child.pid;
+	let out = "";
+	let err = "";
+	let code: number | undefined;
 	let stopped: Stop | undefined;
-	let kill: NodeJS.Timeout | undefined;
-	let group: number | undefined;
-	/** Signal the group. False when nothing of it is left. */
-	const tell = (name: NodeJS.Signals | 0) => {
+	let settled = false;
+	let limit: NodeJS.Timeout | undefined;
+	let watch: NodeJS.Timeout | undefined;
+	let done: (run: Run) => void;
+	let failed: (error: Error) => void;
+	const end = new Promise<Run>((resolved, rejected) => {
+		done = resolved;
+		failed = rejected;
+	});
+
+	/** Signal the group. False once nothing of it is left: its number may then be another's. */
+	const tell = (name: NodeJS.Signals | 0): boolean => {
+		if (group === undefined) return false;
 		try {
-			return group !== undefined && process.kill(-group, name);
-		} catch {
+			process.kill(-group, name);
+			return true;
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "ESRCH") return true;
+			group = undefined;
 			return false;
 		}
 	};
-	const stop = (why: Stop) => {
-		if (stopped !== undefined) return;
-		stopped = why;
-		tell("SIGTERM");
-		kill = setTimeout(() => tell("SIGKILL"), GRACE_MS);
+	const settle = (how: { left?: boolean; error?: Error }) => {
+		if (settled) return;
+		settled = true;
+		clearTimeout(limit);
+		clearInterval(watch);
+		signal?.removeEventListener("abort", abort);
+		// Nothing here keeps pi waiting for a process that was let go.
+		for (const pipe of [child.stdin, child.stdout, child.stderr]) pipe.destroy();
+		child.unref();
+		if (how.error !== undefined) failed(how.error);
+		else done({ code: code ?? 1, output: out + err, stopped, left: how.left });
 	};
-	const run = new Promise<{ code: number; output: string; stopped?: Stop }>((done, failed) => {
-		const child = spawn("./ocai", args, { cwd, detached: true, stdio: ["pipe", "pipe", "pipe"] });
-		group = child.pid;
-		let out = "";
-		let err = "";
-		const abort = () => stop("aborted");
-		const limit = seconds === undefined ? undefined : setTimeout(() => stop("time"), seconds * 1000);
-		const ended = () => {
-			clearTimeout(limit);
-			clearTimeout(kill);
-			signal?.removeEventListener("abort", abort);
-			running.delete(stop);
-		};
-		if (signal?.aborted) abort();
-		else signal?.addEventListener("abort", abort, { once: true });
-		child.stdout.on("data", (chunk) => (out += chunk));
-		child.stderr.on("data", (chunk) => (err += chunk));
-		child.on("error", (error) => {
-			ended();
-			failed(error);
-		});
-		// What was written comes before what went wrong, as on a terminal.
-		child.on("close", async (code) => {
-			// A run that was stopped can end before the build it had started.
-			while (stopped !== undefined && tell(0)) await new Promise((next) => setTimeout(next, 20));
-			ended();
-			done({ code: code ?? 1, output: out + err, stopped });
-		});
-		child.stdin.on("error", () => {});
-		child.stdin.end(input);
+	const stop = (why: Stop) => {
+		if (stopped !== undefined || settled) return;
+		stopped = why;
+		const since = Date.now();
+		let gone: number | undefined;
+		let killed = false;
+		tell("SIGTERM");
+		// The end is looked for, and not waited for: a process that left the group
+		// can hold the pipes open, and one that nobody reaps is never gone.
+		watch = setInterval(() => {
+			const now = Date.now();
+			if (!tell(0)) {
+				// What was said last may still be on its way. If the pipes stay open
+				// after that, something that left the group holds them.
+				gone ??= now;
+				if (code !== undefined) settle({});
+				else if (now - gone >= 200) settle({ left: true });
+			} else if (now - since >= GRACE_MS + GONE_MS) settle({ left: true });
+			else if (now - since >= GRACE_MS && !killed) killed = tell("SIGKILL");
+		}, 20);
+	};
+	const abort = () => stop("aborted");
+
+	child.stdout.on("data", (chunk) => (out += chunk));
+	child.stderr.on("data", (chunk) => (err += chunk));
+	child.on("error", (error) => settle({ error }));
+	// What was written comes before what went wrong, as on a terminal.
+	child.on("close", (ended) => {
+		code = ended ?? 1;
+		if (stopped === undefined) settle({});
 	});
-	running.set(
-		stop,
-		run.catch(() => undefined),
-	);
-	return run;
+	child.stdin.on("error", () => {});
+	child.stdin.end(input);
+	if (seconds !== undefined) limit = setTimeout(() => stop("time"), seconds * 1000);
+	signal?.addEventListener("abort", abort, { once: true });
+	return { stop, end };
 }
 
 /**
- * One `./ocai put` at a time in a project: a script of another tool may call
- * `put` several times at once, Dune holds a lock on its build directory, and a
- * file is not to change under a formatter.
+ * The runs of a session, one at a time in a project: a script of another tool
+ * may call `put` several times at once, Dune holds a lock on its build
+ * directory, and a file is not to change under a formatter.
  */
-const turns = new Map<string, Promise<unknown>>();
-function inTurn<T>(cwd: string, work: () => Promise<T>): Promise<T> {
-	const mine = (turns.get(cwd) ?? Promise.resolve()).then(work, work);
-	turns.set(
-		cwd,
-		mine.catch(() => undefined),
-	);
-	return mine;
+function runs() {
+	const turns = new Map<string, Promise<unknown>>();
+	const stops = new Set<(why: Stop) => void>();
+	let closing = false;
+	const turn = async (...run: Parameters<typeof start>): Promise<Run> => {
+		// Nothing is started for work that ended while it waited for its turn.
+		if (closing || run[3]?.aborted) return { code: 1, output: "", stopped: "aborted" };
+		const { stop, end } = start(...run);
+		stops.add(stop);
+		try {
+			return await end;
+		} finally {
+			stops.delete(stop);
+		}
+	};
+	return {
+		ocai(cwd: string, args: string[], input: string, signal?: AbortSignal, seconds?: number): Promise<Run> {
+			const next = () => turn(cwd, args, input, signal, seconds);
+			const mine = (turns.get(cwd) ?? Promise.resolve()).then(next, next);
+			turns.set(
+				cwd,
+				mine.catch(() => undefined),
+			);
+			return mine;
+		},
+		open() {
+			closing = false;
+		},
+		/** End what runs, start nothing more, and wait until that is done. */
+		async close() {
+			closing = true;
+			for (const stop of [...stops]) stop("aborted");
+			await Promise.all(turns.values());
+		},
+	};
 }
 
 /** Where a path leads, links followed as far as it exists: a file that is yet to be written has a place too. */
@@ -216,14 +270,10 @@ async function cut(output: string): Promise<string> {
 }
 
 export default function (pi: ExtensionAPI) {
+	const { ocai, open, close } = runs();
+	pi.on("session_start", async () => open());
 	// A session that ends takes with it what it started.
-	pi.on("session_shutdown", async () => {
-		const ends = [...running].map(([stop, end]) => {
-			stop("aborted");
-			return end;
-		});
-		await Promise.all(ends);
-	});
+	pi.on("session_shutdown", close);
 
 	if (features.has("put")) {
 		pi.registerTool({
@@ -257,8 +307,11 @@ export default function (pi: ExtensionAPI) {
 						throw new Error(`Nothing was written: ${given.join(", ")} is listed in ${PROTECTED} and is not to be changed.`);
 					}
 				}
-				const { code, output, stopped } = await inTurn(ctx.cwd, () => ocai(ctx.cwd, ["put"], params.changes, signal));
-				if (stopped !== undefined) throw new Error("put was stopped. Look at the files before you call it again.");
+				const { code, output, stopped, left } = await ocai(ctx.cwd, ["put"], params.changes, signal);
+				if (stopped !== undefined) {
+					const said = output.trim() === "" ? "" : `\nBefore that it said:\n${await cut(output.trimEnd())}`;
+					throw new Error(`put was stopped${left ? STILL_RUNS : ""}. Look at the files before you call it again.${said}`);
+				}
 				const text = await cut(output.trim() === "" ? `./ocai put printed nothing and ended with ${code}.` : output.trimEnd());
 				// A failed call keeps its text: it says what was not written, or what does not build.
 				return { content: [{ type: "text", text }], details: { code }, isError: code !== 0 };
@@ -295,19 +348,18 @@ export default function (pi: ExtensionAPI) {
 			// A later call of the same message may have moved or removed a file.
 			const paths = [...written].filter((path) => existsSync(join(ctx.cwd, path))).sort();
 			written.clear();
-			if (paths.length === 0 || ctx.signal?.aborted || !existsSync(join(ctx.cwd, "ocai"))) return undefined;
+			if (paths.length === 0 || !existsSync(join(ctx.cwd, "ocai"))) return undefined;
 			let said: string;
 			try {
-				const { code, output, stopped } = await inTurn(ctx.cwd, () =>
-					ocai(ctx.cwd, ["put", "--after", ...paths], "", ctx.signal, CHECK_SECONDS),
-				);
-				if (stopped === "aborted") return undefined;
-				if (stopped === "time") said = `The build was stopped after ${CHECK_SECONDS} s: whether they build is not known.\n${output}`;
-				else if (output.trim() !== "") said = output;
-				else if (code !== 0) said = `./ocai put --after ended with ${code} and said nothing: whether they build is not known.`;
+				const run = await ocai(ctx.cwd, ["put", "--after", ...paths], "", ctx.signal, CHECK_SECONDS);
+				if (run.stopped !== undefined) {
+					const when = run.stopped === "time" ? `after ${CHECK_SECONDS} s` : "with the work it was for";
+					said = `The build was stopped ${when}${run.left ? STILL_RUNS : ""}: ${NOT_KNOWN}\n${run.output}`;
+				} else if (run.output.trim() !== "") said = run.output;
+				else if (run.code !== 0) said = `./ocai put --after ended with ${run.code} and said nothing: ${NOT_KNOWN}`;
 				else return undefined;
 			} catch (error) {
-				said = `./ocai did not run, ${error instanceof Error ? error.message : error}: whether they build is not known.`;
+				said = `./ocai did not run, ${error instanceof Error ? error.message : error}: ${NOT_KNOWN}`;
 			}
 			// The calls themselves worked: their results stay, and what the formatter
 			// and the build said comes after the last, which may be of another tool.
