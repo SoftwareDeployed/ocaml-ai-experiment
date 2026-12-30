@@ -1,0 +1,12 @@
+2.169	0.114	bash ./ocai help; ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware; git status --short
+5.699	0.017	bash cd packages/reason-realtime/dream-middleware/src; cat server_builder.ml; cat dune; cd ../../../..; cd packages/universal-reason-react/auth; cat js/Auth.re nativ
+5.699	0.03	bash D=$(ocamlfind query dream); ls $D; grep -nE "^(val|type|and) " $D/dream.mli | grep -iE "session|sql|cookie|secret|origin|referrer|pipeline|scope|middleware|inva
+9.882	0.025	bash cat demos/todo-multiplayer/shared/js/Model.re demos/todo-multiplayer/shared/js/dune demos/todo-multiplayer/shared/native/dune M=$(ocamlfind query dream)/dream.m
+9.883	0.71	bash D=$(ocamlfind query dream); ls $D/server $D/sql $D/unix; cat $D/sql/session.ml $D/server/session.ml $D/server/origin_referrer_check.ml 2>/dev/null; grep -n -A30
+40.965	0.016	bash D=$(ocamlfind query dream); cat $D/server/router.ml; grep -n -A12 "^let redirect\\|let redirect" $D/server/helpers.ml; cd packages/reason-realtime/dream-middlewa
+86.307	1.751	bash cd packages python3 - <<'EOF' import re def sub(p, a, b, c=1):     s=open(p).read(); assert a in s, (p,a); open(p,'w').write(s.replace(a,b,c)) A='universal-reas
+91.922	0.157	bash ./ocai expand packages/universal-reason-react/auth/js/Auth.re; ./ocai expand packages/universal-reason-react/auth/native/Auth.ml; ocamlfind list 2>/dev/null | g
+106.801	0.205	bash mkdir -p zz_scratch/n zz_scratch/j cat > zz_scratch/cases.ml <<'EOF' type r = { who : Auth.user; s : Auth.auth_state } [@@deriving json] let () =   let u = {Aut
+109.195	2.349	bash mv zz_scratch demos/zz_scratch dune build demos/zz_scratch/n/cases.exe demos/zz_scratch/n/flows.exe @demos/zz_scratch/j/js 2>&1 | head -30 B=_build/default/demo
+117.251	57.087	bash sed -i '/^open Melange_json/d' demos/zz_scratch/j/cases.ml dune build demos/zz_scratch/n/cases.exe @demos/zz_scratch/j/js 2>&1 | head -30 B=_build/default/demos
+183.128	0.777	bash mkdir -p demos/zz_scratch/n demos/zz_scratch/j cat > /tmp/cases.$$ <<'EOF' type r = { who : Auth.user; s : Auth.auth_state } [@@deriving json] let cases = [ {|{

@@ -1,0 +1,11 @@
+2.27	0.119	bash ./ocai help; ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware; git status --short
+6.282	0.031	bash cd packages/reason-realtime/dream-middleware/src; cat server_builder.ml; cat dune; cd $PROJECT; cd packages/universa
+6.282	0.329	bash D=$(ocamlfind query dream); ./ocai show Dream.sql_pool,Dream.origin_referrer_check,Dream.memory_sessions,Dream.cookie_sessions,Dream.sql_sessions,Dream.invalida
+14.449	0.019	bash P=$(dirname $(ocamlfind query melange-json)); ls $P/melange-json/* | head -30; cat $P/melange-json-native/{melange_json.ml,errors.ml,classify.ml}; find $P/melan
+50.329	0.024	bash cat $(ocamlfind query dream)/dream.ml | grep -n "session\\|Session" | head -60; ls $(ocamlfind query dream)/server; ls ~/.local/share/resync/poker-5.5.2/opam/pi/
+59.688	0.014	bash D=$(ocamlfind query dream)/server; cat $D/session.ml; cat $D/router.ml | sed -n 80,400p; cat $D/origin_referrer_check.ml
+59.689	1.451	bash cd packages/universal-reason-react/auth python3 - <<'E' for f,attr in (('js/Auth.re',True),('native/Auth.ml',False)):     s=open(f).read()     if attr:         
+68.863	0.121	bash D=$(ocamlfind query dream); cat $D/sql/session.ml; ./ocai show AuthSession . 2>/dev/null | head -3; which psql pg_ctl postgres; ls /usr/lib/postgresql 2>/dev/nu
+104.924	1.272	bash cat > /tmp/put.py <<'E' import re p='packages/reason-realtime/dream-middleware/src/server_builder.ml' s=open(p).read() def rep(a,b):     global s     assert s.c
+119.981	1.81	bash d=packages/universal-reason-react/auth/dream python3 - <<'E' p='packages/universal-reason-react/auth/dream/AuthSession.re' s=open(p).read() a=s.index("  (\\n    
+127.627	59.202	bash sed -i '/^open/d' packages/zz_scratch/j/t.re; dune build @packages/zz_scratch/j/scratch 2>&1 | head; rm -rf packages/zz_scratch _build/default/packages/zz_scrat

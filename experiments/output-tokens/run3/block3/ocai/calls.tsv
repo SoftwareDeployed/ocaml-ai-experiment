@@ -1,0 +1,15 @@
+2.161	0.139	bash ./ocai help; ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware; git status --short
+5.923	0.017	bash cd packages/reason-realtime/dream-middleware/src; cat server_builder.ml dune; cd $PROJECT/packages/universal-reason-
+5.923	0.081	bash D=$(ocamlfind query dream); ./ocai show Dream "$D" | grep -n -B2 -A25 "val session\\b\\|val invalidate_session\\|val set_session_field\\|val session_field\\|val memo
+9.218	0.018	bash D=$(ocamlfind query dream); ls $D $D/*/ | head -60; f=$(find $D -name session.ml | head -1); echo $f; cat $f; find $D -name 'csrf.ml' -o -name 'origin*.ml' | xa
+9.218	0.122	bash cat scripts/run_dune.py | head -20; ./ocai expand packages/universal-reason-react/auth/native/Auth.ml 2>&1 | head; grep -rl "deriving json" packages/*/store/ de
+18.442	1.815	bash cd packages/universal-reason-react && sed -n 25,70p store/js/dune; sed -n 35,60p store/native/dune python3 - <<'E' import re p='auth/js/Auth.re'; s=open(p).read
+23.909	0.331	bash python3 - <<'E' p='packages/universal-reason-react/auth/js/Auth.re'; s=open(p).read() s=s.replace('''[@deriving json] type user = {''','''[@deriving json] [@jso
+26.83	0.247	bash ls _build/default/packages/universal-reason-react/auth/*/ _build/default/packages/universal-reason-react/auth/js/.melange_src; ./ocai expand packages/universal-
+34.39	0.023	bash cd packages/reason-realtime/dream-middleware/src; cat edge_transport.re; grep -n "Dream\\.\\(websocket\\|get\\|post\\|session\\|any\\|scope\\|sql\\)\\|^let route\\|^let cr
+46.698	0.015	bash D=$(ocamlfind query dream); cat $D/server/session.ml; grep -rn "scope" -A25 $D/server/router.ml 2>/dev/null | head -90; ls $D/server; grep -n "set_secret\\|let e
+96.628	1.349	bash cd packages && python3 - <<'E' p='reason-realtime/dream-middleware/src/server_builder.ml'; s=open(p).read() s=s.replace('''  extra_routes : Dream.route list;   
+107.76	0.154	bash mkdir zz_tmp && cd zz_tmp && cat > dune <<'E' (executable  (name t)  (libraries dream lwt.unix universal_reason_react_auth_dream universal_reason_react_auth_nat
+109.678	0.851	bash mv zz_tmp packages/universal-reason-react/auth/test/zz_tmp; d=packages/universal-reason-react/auth/test; dune build $d/zz_tmp/t.exe 2>&1 | head -30; ./_build/de
+118.44	55.657	bash d=packages/universal-reason-react/auth/test; cat > $d/zz_tmp/t.ml <<'E' module A = struct   type t = unit   let start () = Lwt.return_unit   let stop () = Lwt.r
+178.263	0.874	bash cd packages/universal-reason-react/auth && python3 - <<'E' p='js/Auth.rei'; s=open(p).read() s=s.replace('let user_to_json:','/** JSON codecs. A user is [{"id":

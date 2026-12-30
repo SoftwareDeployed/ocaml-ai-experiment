@@ -1,0 +1,10 @@
+2.711	0.116	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware; ./ocai brief $a; ./ocai brief $r/src; find $a -type f | grep -v _build; cat
+8.412	0.026	bash cat packages/universal-reason-react/auth/dream/AuthSession.rei >/dev/null; cat packages/universal-reason-react/auth/package.json; grep -n -B2 -A30 'name resync'
+21.502	0.014	bash d=$(ocamlfind query dream); echo $d; ls $d $d/server $d/../dream-pure 2>/dev/null; find $d -name '*session*' -o -name 'origin*' -o -name 'csrf*'
+24.138	0.02	bash d=$(ocamlfind query dream); cat $d/server/session.ml $d/sql/session.ml $d/server/origin_referrer_check.ml; grep -n 'set_secret\\|let test\\b\\|let sql_pool' -A12 $
+85.265	0.061	bash cd packages/universal-reason-react/auth; python3 - <<'E' import re def sub(f,a,b):     s=open(f).read(); assert a in s,(f,a); open(f,'w').write(s.replace(a,b,1)
+85.266	1.647	bash a=packages/universal-reason-react/auth; cat > $a/dream/test/dune <<'E' (test  (name auth_session_test)  (libraries universal_reason_react_auth_dream universal_r
+100.773	0.352	bash a=packages/universal-reason-react/auth; git status --short; ls -R $a; cat > $a/dream/test/dune <<'E' (test  (name auth_session_test)  (libraries universal_reaso
+103.354	0.866	bash a=packages/universal-reason-react/auth; sed -i 's/Dream.memory_sessions(~lifetime)/Dream.memory_sessions(~lifetime, ())/' $a/dream/AuthSession.re; refmt --in-pl
+110.806	1.43	bash a=packages/universal-reason-react/auth; dune promote; dune build @$a/all $a/js packages/reason-realtime/dream-middleware 2>&1 | head -20; dune test $a packages/
+115.806	0.259	bash dune test --force packages/reason-realtime/dream-middleware packages/universal-reason-react/auth > $WORK/../t.log 2>&1; echo $?; grep -i 'fail\\|

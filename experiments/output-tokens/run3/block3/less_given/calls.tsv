@@ -1,0 +1,11 @@
+2.964	0.066	bash ./ocai help; ./ocai brief packages/universal-reason-react/auth; a=packages/universal-reason-react/auth; ls -R $a; cat $a/js/* $a/native/* $a/dream/* $a/dune* 2>
+2.966	0.048	bash d=packages/reason-realtime/dream-middleware; ./ocai brief $d/src; ls -R $d; cat $d/src/server_builder.ml* $d/src/dune $d/test/dune; git status --short
+6.159	0.287	bash d=packages/reason-realtime/dream-middleware; cat $d/src/middleware.ml | sed -n '/let route\\|let create/,+25p'; cat $d/src/cloudflare_compat.re; ./ocai show Drea
+22.008	0.176	bash o="$(ocamlfind query dream)"; ./ocai source memory_sessions,cookie_sessions,sql_sessions,invalidate_session,set_session_field,session_field,session,origin_refer
+28.265	0.013	bash o="$(ocamlfind query dream)"; cat $o/server/session.ml; cat $o/sql/session.ml; sed -n 150,240p $o/server/router.ml
+78.384	1.64	bash a=packages/universal-reason-react/auth; python3 - <<'E' a='packages/universal-reason-react/auth/' def sub(f,o,n):     s=open(f).read(); assert o in s,(f,o); ope
+84.359	0.221	bash a=packages/universal-reason-react/auth; sed -i 's/Dream.request(~method, /Dream.request(~method_=method_, /' $a/dream/test/session_test.re; sed -i 's/~method_=m
+87.618	0.808	bash a=packages/universal-reason-react/auth; sed -i 's/~method__=method, /~method_=method, /' $a/dream/test/session_test.re; dune test $a/dream/test 2>&1 | head -120
+93.045	2.048	bash a=packages/universal-reason-react/auth; dune promote; mkdir $a/tmpjs; printf '(library (name tmpjs) (modes melange) (modules T) (libraries melange-json universa
+98.758	0.545	bash a=packages/universal-reason-react/auth; mkdir $a/tmpjs; printf '(library (name tmpjs) (modes melange) (modules T) (libraries melange-json universal_reason_react
+101.851	0.107	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re user; ./ocai expand $a/js/Auth.re auth_state

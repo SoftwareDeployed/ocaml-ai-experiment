@@ -1,0 +1,13 @@
+2.044	0.159	bash ./ocai help; git status; git log --oneline|head -3; ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware
+5.448	0.012	bash cd packages/reason-realtime/dream-middleware/src; cat server_builder.ml; cat dune; cd ../../../universal-reason-react/auth; cat js/Auth.re native/Auth.ml; cat .
+5.448	0.169	bash P=$(ocamlfind query dream); ls $P; grep -rn "melange-json\\|melange_json" packages/universal-reason-react/store/*/dune | head; grep -rn "melange-json-native\\|\\"m
+9.183	0.044	bash P=$(ocamlfind query dream); cat $P/server/session.ml; cat $P/sql/session.ml; ocamlfind query melange-json melange-json-native; for l in melange-json-native mela
+9.183	0.081	bash cd packages/universal-reason-react; cat store/native/dune store/js/dune; grep -rn "deriving json" --include=*.re --include=*.ml . | head; grep -rln "Server_buil
+17.175	0.105	bash M=$(ocamlfind query melange-json); N=$(ocamlfind query melange-json-native); cat $M/dune-package | grep -m3 -i version; ls $M/ppx $N/ppx $M/melange; cat $N/mela
+24.573	1.311	bash cd packages/universal-reason-react/auth && python3 - <<'E' import re def sub(f,a,b):     s=open(f).read(); assert a in s,(f,a); open(f,'w').write(s.replace(a,b,
+28.173	0.194	bash ./ocai expand packages/universal-reason-react/auth/native/Auth.ml user; ./ocai expand packages/universal-reason-react/auth/native/Auth.ml auth_state; ./ocai exp
+40.855	0.012	bash P=$(ocamlfind query dream); cat $P/server/router.ml; cd packages/reason-realtime; cat dream-middleware/src/edge_transport.re; grep -n "Dream\\.\\(set_secret\\|sess
+73.744	0.013	bash P=$(ocamlfind query dream); sed -n 100,175p $P/cipher/cipher.ml; grep -n "let redirect" -A25 $P/server/helpers.ml; grep -n "let empty\\b" -A8 $P/dream.ml; grep -
+106.356	57.99	bash cd packages && python3 - <<'E' def sub(f,a,b):     s=open(f).read(); assert a in s,(f,a); open(f,'w').write(s.replace(a,b,1)) f='reason-realtime/dream-middlewar
+175.354	1.344	bash d=packages/zz_tmp; mkdir -p $d/js $d/n cat > $d/js/dune <<'E' (library (name zz_tmp_js) (modules T) (modes melange)  (libraries melange-json universal_reason_re
+180.408	0.021	bash rm -rf packages/zz_tmp; cat packages/universal-reason-react/auth/dream/dune; git status --short; git diff packages/reason-realtime/dream-middleware/src/server_b

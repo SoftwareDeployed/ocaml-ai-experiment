@@ -20,7 +20,7 @@ middleware=packages/reason-realtime/dream-middleware
 clean() {
   sed -e "s#$run/block[0-9]*/[a-z_]*/project#\$PROJECT#g" \
       -e "s#$(dirname "$run")/[a-z0-9_-]*/block[0-9]*/[a-z_/]*/project#\$PROJECT#g" -e "s#$switch#\$SWITCH#g" \
-      -e "s#$(dirname "$run")#\$WORK#g" -e "s#$HOME#\$HOME#g"
+      -e "s#$(dirname "$run")#\$WORK#g" -e "s#$(dirname "$(dirname "$run")")#\$WORK/..#g" -e "s#$HOME#\$HOME#g"
 }
 mkdir -p "$dest"
 bash "$here/results.sh" "$run" "${arms[@]}" > "$dest/results.json"

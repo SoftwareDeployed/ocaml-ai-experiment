@@ -1,0 +1,10 @@
+2.211	0.133	bash ./ocai help; a=packages/universal-reason-react/auth; ./ocai brief $a; ./ocai brief packages/reason-realtime/dream-middleware; git status --short
+6.296	0.024	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware/src; cat $a/js/Auth.re $a/native/Auth.ml $a/js/dune $a/dream/*; cat $d/serve
+6.296	0.076	bash D=$(ocamlfind query dream); f=$D/dream.mli; for s in "val memory_sessions" "val cookie_sessions" "val sql_sessions" "val invalidate_session" "val set_session_fi
+9.841	0.222	bash D=$(ocamlfind query dream); ./ocai brief $D 2>/dev/null | head -20; f=$(find $D $(opam var lib 2>/dev/null)/dream -name session.ml | head -1); echo $f; cat $f; 
+19.465	0.049	bash cd packages/universal-reason-react/auth; python3 - <<'E' import re for f in ['js/Auth.re','js/Auth.rei']:     s=open(f).read()     s=s.replace("type user = {\\n 
+21.884	1.409	bash cd $PROJECT; git status --short; a=packages/universal-reason-react/auth dune build $a/native/universal_reason_
+25.535	0.244	bash a=packages/universal-reason-react/auth for f in js/Auth.re native/Auth.ml; do for t in user auth_state; do ./ocai expand $a/$f $t; done; done cat $(ocamlfind qu
+39.813	0.012	bash D=$(ocamlfind query dream); cat $D/server/router.ml | sed -n 90,340p; cat $D/server/session.ml; cat $D/server/origin_referrer_check.ml
+85.175	1.113	bash a=packages/universal-reason-react/auth; s=packages/reason-realtime/dream-middleware/src python3 - <<'E' p='packages/reason-realtime/dream-middleware/src/server_
+91.815	1.534	bash a=packages/universal-reason-react/auth; m=packages/reason-realtime/dream-middleware/test dune promote; dune test $a >/dev/null 2>&1; echo $?; dune build @$a/js/

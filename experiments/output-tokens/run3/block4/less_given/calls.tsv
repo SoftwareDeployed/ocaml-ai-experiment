@@ -1,0 +1,12 @@
+3.316	0.124	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $d; cat $a/*/dune $a/*/Auth.re* 
+3.318	0.02	bash d=packages/reason-realtime/dream-middleware; cat $d/src/server_builder.ml* $d/src/dune; ls $d $d/test; cat $d/test/dune
+6.951	0.027	bash grep -rl "melange-json" --include=dune packages demos | head; cat demos/todo-multiplayer/shared/*/dune; L=$(ocamlfind query melange-json-native); ls $L $(ocamlf
+12.728	0.028	bash D=$(ocamlfind query dream); find $D -name '*session*' -o -name 'origin*' -o -name 'csrf*' | head; S=$(find $D -name 'session.ml' | head -1); cat $S; find $D -na
+15.407	0.022	bash D=$(ocamlfind query dream); cat $D/server/session.ml; grep -n "Cookie_session\\|sessions\\|set_secret" -A3 $D/dream.ml | head -60; L=$(ocamlfind query melange-jso
+89.553	2.085	bash a=packages/universal-reason-react/auth python3 - <<'E' a='packages/universal-reason-react/auth' def sub(f,o,n):     s=open(f).read(); assert o in s,(f,o); open(
+95.346	0.383	bash a=packages/universal-reason-react/auth; dune promote $a/test/session_test.expected; dune build @$a/default $a/js/universal_reason_react_auth_js.cma 2>&1 | head;
+99.018	1.258	bash a=packages/universal-reason-react/auth; d=packages/reason-realtime/dream-middleware/test; dune build @$a/default $d/dream_middleware_test.exe 2>&1 | head; ./_bu
+103.442	0.014	bash a=packages/universal-reason-react/auth; f=$(find _build/default/$a/js -name '*.pp.ml*' -o -name '*.pp.re*' | grep -v rei | head -1); echo $f; L=$(ocamlfind quer
+106.321	0.044	bash a=packages/universal-reason-react/auth; cat $(find _build -name 'dune' -path '*melange-json*' | head -0) 2>/dev/null; P=$(find _build/default/.ppx -name ppx.exe
+108.534	0.013	bash ls _build/default/.ppx/*/; grep -l "ppx_deriving_json_js\\|melange-json" _build/default/.ppx/*/_ppx.ml 2>/dev/null; grep -a -o 'auth/js[^)]*' _build/log | head; 
+110.666	0.101	bash for p in _build/default/.ppx/*/ppx.exe; do if grep -aq ppx_deriving_json_js $p && ! grep -aq 'server_reason_react\\|Realtime_schema' $p; then echo $p; $p --impl 
