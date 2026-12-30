@@ -88,6 +88,70 @@ not written yet. A file that a message wrote and then removed is not looked for.
   put
     notes.md: replaced
 
+The model is told of the check in its instructions, by the extension and not by a
+file that other harnesses read as well. What it is told goes by the formatters
+that are there. Where nothing can be built, here without `dune`, it is told
+nothing and nothing is looked at.
+
+  $ last() { printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = 2\n"}}]]'; }
+  $ last | TOLD=$PWD/told pi check > /dev/null && cat told
+  After the `write` and `edit` calls of a message an extension looks at the OCaml, Reason and Dune files they changed. The message's last result says what came of it, after the words `After the changes of this message:`, with the first error.
+  - It builds the directories of those files. Do not run `dune build` for that. It does not build what depends on them: check that yourself, once, when the work is done.
+  - It formats a Reason file that is new, or was in the formatter's layout at the last commit. Do not run a formatter. Write such a file with as few line breaks and as little indentation as the syntax allows. In Reason keep the space in `{ |`, since `{|` begins a string.
+  - A file with a layout of its own is left in it, and the result names it. There, write your change in the layout around it.
+  $ last | TOLD=$PWD/told pi put > /dev/null && cat told
+  nothing
+  $ without() { echo "$PATH" | tr ':' '\n' | while read -r d; do [ -x "$d/$1" ] || echo "$d"; done | paste -s -d ':' -; }
+  $ last | PATH=$(without dune) TOLD=$PWD/told pi check && cat told
+  write
+  nothing
+  $ rm told
+
+A file that was not in the formatter's layout at the last commit is left in its
+own, so that a change of one line is a change of one line.
+
+  $ git init -q . && printf 'let a=1;\n\n\nlet  b=2;\n' > lib/own.re && echo _build > .gitignore
+  $ git add lib .gitignore dune-project && git -c user.name=t -c user.email=t@example.invalid commit -q -m first
+  $ pi check <<'END'
+  > [[{"call": "edit", "arguments": {"path": "lib/own.re", "edits": [{"oldText": "b=2", "newText": "b=3"}]}},
+  >   {"call": "write", "arguments": {"path": "lib/new.re", "content": "let  c=4;\n"}}]]
+  > END
+  edit
+  write
+    After the changes of this message:
+    formatted with refmt: 1
+    left in their own layout: lib/own.re
+    built: lib
+  $ git diff lib/own.re | grep '^[-+][^-+]' && cat lib/new.re && rm lib/new.re
+  -let  b=2;
+  +let  b=3;
+  let c = 4;
+
+A project has the extension in `.pi/extensions/ocai/`, beside a file that says
+which of the three it uses. There `put` is not among them.
+
+  $ mkdir -p .pi/extensions/ocai && cp ../../../../pi-extension/ocai.ts .pi/extensions/ocai/
+  $ printf '%s\n' 'import { ocai } from "./ocai.ts";' 'export default ocai("check");' > .pi/extensions/ocai/index.ts
+  $ TOLD=$PWD/told pi project <<'END' && head -n 1 told | cut -c1-60 && rm -r told .pi
+  > [[{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = 1 + true\n"}}],
+  >  [{"call": "put", "arguments": {"changes": "== lib/b.ml\nlet two = 2"}}],
+  >  [{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = A.one + 1\n"}}]]
+  > END
+  write
+    After the changes of this message:
+    dune build lib failed:
+    File "lib/b.ml", line 1, characters 14-18:
+    1 | let two = 1 + true
+                      ^^^^
+    Error: The constructor "true" has type "bool"
+           but an expression was expected of type "int"
+  put failed
+    Tool put not found
+  write
+    After the changes of this message:
+    built: lib
+  After the `write` and `edit` calls of a message an extension
+
 `put` as a tool: the changes are its argument, and a call fails when `put`
 does, with what it said.
 
@@ -161,6 +225,7 @@ any name of it, and leaves other files alone.
   c.ml
   dune
   f.ml
+  own.re
 
 Nobody asked for the check, so it does not hold a session up. It is stopped
 after a time, with all that it started. These stand in for `./ocai` and write

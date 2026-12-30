@@ -246,3 +246,45 @@ Each file that the formatter cannot read is named with what is wrong in it.
   Error: Unclosed "[" (opened line 1, column 8)
   $ cat web/Two.re
   let b = 2;
+
+A source is formatted if it is new, or was in the formatter's layout at the last
+commit. One with a layout of its own keeps it, since formatting it would bury the
+change in lines that nobody meant to touch.
+
+  $ mkdir ../kept && cd ../kept && git init -q .
+  $ commit() { git add -A && git -c user.name=t -c user.email=t@example.invalid commit -q -m step; }
+  $ printf 'let a = 1;\n' > Formatted.re && printf 'let a=1;\n\n\nlet  b=2;\n' > Own.re && commit
+  $ ../bin/ocai.exe put --no-build <<'END'
+  > == ./Formatted.re +
+  > let  c=3;
+  > == ./Own.re +
+  > let  c=3;
+  > == ./New.re
+  > let  c=3;
+  > END
+  Formatted.re: added to
+  Own.re: added to
+  New.re: created
+  formatted with refmt: 2
+  left in their own layout: Own.re
+  $ cat Formatted.re && git diff Own.re | grep '^[-+][^-+]' && cat New.re
+  let a = 1;
+  let c = 3;
+  +let  c=3;
+  let c = 3;
+
+So it is after a write by something else. What counts is the last commit, and not
+the text before the change: a new file that could not be read at first is still
+new.
+
+  $ printf 'let d = (;\n' >> New.re && ../bin/ocai.exe put --no-build --after New.re Own.re
+  refmt could not format:
+  File "New.re", line 2, characters 9-10:
+  Error: Unclosed "(" (opened line 2, column 8)
+  left in their own layout: Own.re
+  $ printf 'let  d=4;\n' > New.re && ../bin/ocai.exe put --no-build --after New.re Own.re
+  formatted with refmt: 1
+  left in their own layout: Own.re
+  $ cat New.re && git diff --stat Own.re | tail -n 1
+  let d = 4;
+   1 file changed, 1 insertion(+)

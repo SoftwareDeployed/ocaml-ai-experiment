@@ -43,12 +43,12 @@ the command, and for Reason sources the Reason forms.
   ocai: AGENTS.md is out of date; run ./ocai sync
   [1]
   $ ../../bin/ocai.exe sync
-  $ grep -o 'Format once at the end: .*' AGENTS.md
-  Format once at the end: `ocamlformat --inplace FILES` for OCaml.
+  $ grep -o 'Unless the harness formats it.*' AGENTS.md
+  Unless the harness formats it, do so once at the end: `ocamlformat --inplace FILES` for OCaml. One with another layout keeps it: there, write your change in the layout around it.
   $ echo 'let previous = n => n - 1;' > Step.re
   $ ../../bin/ocai.exe sync
-  $ grep -o 'Format once at the end: .*' AGENTS.md
-  Format once at the end: `refmt --in-place FILES` for Reason, `ocamlformat --inplace FILES` for OCaml. In Reason keep the space in `{ |`, since `{|` begins a string.
+  $ grep -o 'Unless the harness formats it.*' AGENTS.md
+  Unless the harness formats it, do so once at the end: `refmt --in-place FILES` for Reason, `ocamlformat --inplace FILES` for OCaml. One with another layout keeps it: there, write your change in the layout around it. In Reason keep the space in `{ |`, since `{|` begins a string.
   $ grep -c 'in Reason `fun | A => … | B => …`' AGENTS.md
   1
   $ grep -o 'In Reason keep the space.*' AGENTS.md
@@ -102,8 +102,8 @@ step goes through `./ocai put`, which also formats and builds.
      ```
   ~
      Keep the quotes of `'EOF'`: without them the shell reads the `$` an
-  $ grep -o '`./ocai put` formats what it writes' AGENTS.md
-  `./ocai put` formats what it writes
+  $ grep -o '`./ocai put` formats it' AGENTS.md
+  `./ocai put` formats it
   $ ../../bin/ocai.exe sync --check
   $ ../../bin/ocai.exe sync && grep -c 'ocai put <<' AGENTS.md
   1
@@ -136,8 +136,8 @@ the input of a command, so there is no here-document in it.
      ```
   ~
      Look at several files in one shell call, not one `read` call each.
-  $ grep -o 'The `put` tool formats what it writes' AGENTS.md
-  The `put` tool formats what it writes
+  $ grep -o 'The `put` tool formats it' AGENTS.md
+  The `put` tool formats it
   $ grep -c 'ocai put <<\|EOF' AGENTS.md
   0
   [1]
@@ -163,22 +163,3 @@ wrote by hand elsewhere in the file does not change it.
   $ ../../bin/ocai.exe sync && grep -c 'The `put` tool takes' AGENTS.md
   1
   $ ../../bin/ocai.exe sync --check
-
-`sync --on-write` is for a session in which the pi extension formats and builds
-after the `write` and `edit` calls of a message. The rules say so, in place of
-the formatter to run at the end.
-
-  $ ../../bin/ocai.exe sync --on-write
-  $ grep -o 'as the syntax allows.*' AGENTS.md
-  as the syntax allows. It is formatted after you write it, and then has the formatter's layout. In Reason keep the space in `{ |`, since `{|` begins a string.
-  $ grep -o 'After the `write` and `edit` calls.*' AGENTS.md
-  After the `write` and `edit` calls of a message the files they changed are formatted and their directories built, and the last result shows the first error. Do not run a formatter or `dune build` for that. Look at several files in one shell call, not one `read` call each.
-  $ sed '/^## Notes/,$d' AGENTS.md | grep -c 'Format once at the end\|ocai put\|The `put` tool'
-  0
-  [1]
-  $ ../../bin/ocai.exe sync --check
-  $ ../../bin/ocai.exe sync && grep -c 'After the `write` and `edit` calls' AGENTS.md
-  1
-  $ ../../bin/ocai.exe sync --less && grep -c 'After the `write` and `edit` calls' AGENTS.md
-  0
-  [1]

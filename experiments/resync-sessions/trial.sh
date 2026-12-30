@@ -9,10 +9,9 @@
 #     puttool as put, with that rule about the tool `put` (./ocai sync
 #             --put-tool) and the session given that tool by the pi
 #             extension, pi-extension/ocai.ts. Nothing else differs from put.
-#     onwrite as less, with the section saying that files are formatted and
-#             built after the write and edit calls of a message (./ocai sync
-#             --on-write), which the same extension then does. Nothing else
-#             differs from less.
+#     onwrite as less, and the same extension formats and builds after the
+#             write and edit calls of a message, and tells the model so. Nothing
+#             else differs from less.
 #   and may end in _given (plain_given, ocai_given, less_given, put_given): the attempt
 #   then starts with the interfaces the task gives already in the tree, and
 #   the request says so. After _given, _ml (less_given_ml) asks for the new
@@ -126,7 +125,7 @@ case $tools in
   less) toolchain ./ocai sync --less; commit 'Project summary with the section on writing less' ;;
   put) toolchain ./ocai sync --put; commit 'Project summary with the section on writing less and ./ocai put' ;;
   puttool) toolchain ./ocai sync --put-tool; commit 'Project summary with the section on writing less and the tool put' ;;
-  onwrite) toolchain ./ocai sync --on-write; commit 'Project summary with the section on writing less and the check after writes' ;;
+  onwrite) toolchain ./ocai sync --less; commit 'Project summary with the section on writing less' ;;
 esac
 # The tools of the session. The arms that need the extension load it, each with
 # the one feature it is about.
@@ -251,6 +250,10 @@ grade() {   # LABEL BUILD_TARGET [COMMAND...]
     else unformatted=$((unformatted + 1)); fi
   done
   echo "sources left unformatted: $unformatted of $sources ($before more were not formatted to begin with)"
+  # Reported, not graded: a change that also puts a file into the formatter's
+  # layout removes many lines that it did not have to touch.
+  removed() { awk '/^diff --git /{old = ($0 ~ /[.](re|rei|ml|mli)$/ && $0 !~ /\/test\//)} /^new file mode/{old = 0} old && /^-/ && !/^---/ {n++} END {print n + 0}' "$1"; }
+  echo "lines removed from sources that were there: $(removed "$run/agent.patch") (the reference removes $(removed "$snap/reference.patch"))"
   if [ "$pass" -eq 1 ]; then echo 'RESULT pass'; else echo 'RESULT fail'; fi
 } > "$run/grade.txt" 2>&1
 

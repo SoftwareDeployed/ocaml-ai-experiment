@@ -5,10 +5,11 @@
  * SCRIPT names a JSON file: a list of messages, each a list of calls
  * { "call": NAME, "arguments": {...} }. After the last one the model says that
  * it is done. SEEN names the file that gets the tool results as the model is
- * given them, which is what the extension is there to change.
+ * given them, which is what the extension is there to change. TOLD, if set,
+ * names the file that gets the section of its instructions about the check.
  */
 
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
@@ -21,6 +22,10 @@ export default function (pi: ExtensionAPI) {
 
 	/** Write down the results that came since the last request. */
 	const record = (messages: readonly { role: string }[]) => {
+		if (process.env.TOLD) {
+			const told = /<after_changes>\n?([\s\S]*?)\n?<\/after_changes>/.exec(JSON.stringify(messages.filter((message) => message.role === "system")).replaceAll("\\n", "\n"));
+			writeFileSync(process.env.TOLD, `${told?.[1] ?? "nothing"}\n`);
+		}
 		const results = messages.filter((message) => message.role === "toolResult") as unknown as {
 			toolName: string;
 			isError: boolean;

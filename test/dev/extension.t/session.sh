@@ -8,8 +8,10 @@
 # session here has a reason to take a quarter of that, and the check's own limit
 # is 120.
 # Usage: session.sh FEATURES [codemode] < SCRIPT.json
-#   FEATURES is the value of OCAI_PI, or - to leave it unset. With codemode the
-#   session has pi's tool of that name too, whose scripts can call the others.
+#   FEATURES is the value of OCAI_PI, or - to leave it unset, or project for the
+#   extension that the project itself has in .pi/extensions, as pi finds it. With
+#   codemode the session has pi's tool of that name too, whose scripts can call
+#   the others.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
@@ -21,16 +23,16 @@ for name in $(env | sed -n 's/^\(PI_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name";
 # Where colours are forced, Dune forces them on the compiler too, whose messages
 # then have colours in place of quotes.
 unset CLICOLOR_FORCE OCAML_COLOR
-if [ "$1" = - ]; then unset OCAI_PI; else export OCAI_PI="$1"; fi
+case $1 in -|project) unset OCAI_PI ;; *) export OCAI_PI="$1" ;; esac
 tools=read,bash,edit,write
-case ${OCAI_PI-put} in *put*) tools=$tools,put ;; esac
+case $1 in *put*|-|project) tools=$tools,put ;; esac
 features=$1; shift
+if [ "$features" = project ]; then extension=--approve; else extension="--no-extensions -e $here/../../../pi-extension/ocai.ts"; fi
 if [ "${1-}" = codemode ]; then tools=$tools,codemode; set -- -e builtin:codemode; else set --; fi
 status=0
 PI_CODING_AGENT_DIR="$work/agent" SCRIPT="$work/script.json" SEEN="$work/seen" \
   timeout --foreground -k 1 20 \
-  pi --print --no-session --no-context-files --no-skills --no-mcp --no-extensions --offline "$@" \
-    -e "$here/../../../pi-extension/ocai.ts" -e "$here/scripted.ts" \
+  pi --print --no-session --no-context-files --no-skills --no-mcp --offline $extension "$@" -e "$here/scripted.ts" \
     --tools "$tools" --model scripted/script 'Follow the script.' < /dev/null > "$work/out" 2>&1 || status=$?
 case $status in
   0) ;;

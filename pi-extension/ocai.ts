@@ -5,9 +5,11 @@
  *            to `./ocai put`, which writes, formats and builds. As a tool it
  *            has no here-document to quote and no shell variable to set.
  *   check    after the `write` and `edit` calls of a message, format the
- *            OCaml, Reason and Dune files they changed, build their
- *            directories, and add the first error to the message's last
- *            result, so that no call is needed to see it.
+ *            OCaml and Reason files they changed, build their directories, and
+ *            add the first error to the message's last result, so that no call
+ *            is needed to see it. A file with a layout of its own keeps it.
+ *            The model is told of all this in its instructions, by this
+ *            extension and not by AGENTS.md, which other harnesses read too.
  *   protect  refuse a `write`, an `edit` or a `put` that would change a file
  *            listed in `.ocai-protected`, under whatever name: links are
  *            followed. The shell can still change it.
@@ -15,27 +17,25 @@
  * OCAI_PI selects them, as in OCAI_PI=put or OCAI_PI=check,protect. Without it
  * all three are on. The check is stopped after 120 seconds, or as many as
  * OCAI_PI_SECONDS says. The project needs `./ocai`, which `ocai bootstrap`
- * puts there.
+ * puts there, and pi has to be started where `dune` is on the PATH.
  *
- * Load it with `pi -e pi-extension/ocai.ts`, or copy it to `.pi/extensions/`.
+ * Load it with `pi -e pi-extension/ocai.ts`. For a project, copy it to
+ * `.pi/extensions/ocai/` beside an `index.ts` that says which of the three the
+ * project uses:
+ *
+ *   import { ocai } from "./ocai.ts";
+ *   export default ocai("check");
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { accessSync, constants, existsSync, readFileSync, realpathSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateHead } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-
-const features = new Set(
-	(process.env.OCAI_PI ?? "put,check,protect")
-		.split(",")
-		.map((name) => name.trim())
-		.filter((name) => name !== ""),
-);
 
 /** Nobody asked for the check, so it must not hold a session up for long. */
 const CHECK_SECONDS = Number(process.env.OCAI_PI_SECONDS) > 0 ? Number(process.env.OCAI_PI_SECONDS) : 120;
@@ -45,6 +45,36 @@ const STILL_RUNS = ", and something it started may still run";
 
 const PROTECTED = ".ocai-protected";
 const DUNE_FILES = ["dune", "dune-project", "dune-workspace"];
+
+/** Whether a program can be run by its name. */
+function onPath(name: string): boolean {
+	return (process.env.PATH ?? "").split(delimiter).some((dir) => {
+		try {
+			accessSync(join(dir, name), constants.X_OK);
+			return dir !== "";
+		} catch {
+			return false;
+		}
+	});
+}
+
+/** What the model is told of the check, for the formatters that are there. */
+function aboutCheck(cwd: string): string {
+	const reason = onPath("refmt");
+	const ocaml = onPath("ocamlformat") && existsSync(join(cwd, ".ocamlformat"));
+	const rules = [
+		"After the `write` and `edit` calls of a message an extension looks at the OCaml, Reason and Dune files they changed. The message's last result says what came of it, after the words `After the changes of this message:`, with the first error.",
+		"- It builds the directories of those files. Do not run `dune build` for that. It does not build what depends on them: check that yourself, once, when the work is done.",
+	];
+	if (reason || ocaml) {
+		const languages = [ocaml ? "an OCaml" : "", reason ? "a Reason" : ""].filter((name) => name !== "").join(" or ");
+		rules.push(
+			`- It formats ${languages} file that is new, or was in the formatter's layout at the last commit. Do not run a formatter. Write such a file with as few line breaks and as little indentation as the syntax allows.${reason ? " In Reason keep the space in `{ |`, since `{|` begins a string." : ""}`,
+			"- A file with a layout of its own is left in it, and the result names it. There, write your change in the layout around it.",
+		);
+	}
+	return rules.join("\n");
+}
 
 /** What ended a run of `./ocai` before it had ended by itself. */
 type Stop = "aborted" | "time";
@@ -165,7 +195,7 @@ function runs() {
 		}
 	};
 	return {
-		ocai(cwd: string, args: string[], input: string, signal?: AbortSignal, seconds?: number): Promise<Run> {
+		run(cwd: string, args: string[], input: string, signal?: AbortSignal, seconds?: number): Promise<Run> {
 			const next = () => turn(cwd, args, input, signal, seconds);
 			const mine = (turns.get(cwd) ?? Promise.resolve()).then(next, next);
 			turns.set(
@@ -269,8 +299,15 @@ async function cut(output: string): Promise<string> {
 	);
 }
 
-export default function (pi: ExtensionAPI) {
-	const { ocai, open, close } = runs();
+/** The extension with the features that OCAI_PI selects, or else those named here. */
+export function ocai(selected = "put,check,protect") {
+	return (pi: ExtensionAPI) => extension(pi, new Set((process.env.OCAI_PI ?? selected).split(",").map((name) => name.trim())));
+}
+
+export default ocai();
+
+function extension(pi: ExtensionAPI, features: Set<string>) {
+	const { run, open, close } = runs();
 	pi.on("session_start", async () => open());
 	// A session that ends takes with it what it started.
 	pi.on("session_shutdown", close);
@@ -307,7 +344,7 @@ export default function (pi: ExtensionAPI) {
 						throw new Error(`Nothing was written: ${given.join(", ")} is listed in ${PROTECTED} and is not to be changed.`);
 					}
 				}
-				const { code, output, stopped, left } = await ocai(ctx.cwd, ["put"], params.changes, signal);
+				const { code, output, stopped, left } = await run(ctx.cwd, ["put"], params.changes, signal);
 				if (stopped !== undefined) {
 					const said = output.trim() === "" ? "" : `\nBefore that it said:\n${await cut(output.trimEnd())}`;
 					throw new Error(`put was stopped${left ? STILL_RUNS : ""}. Look at the files before you call it again.${said}`);
@@ -329,6 +366,17 @@ export default function (pi: ExtensionAPI) {
 		let lastCall: string | undefined;
 		const written = new Set<string>();
 
+		// Where nothing can be built nothing is looked at, and the model is not
+		// told that it is. Whoever started pi is, once.
+		let missing: string | undefined;
+		pi.on("session_start", async (_event, ctx) => {
+			missing = !existsSync(join(ctx.cwd, "ocai")) ? "there is no ./ocai here" : !onPath("dune") ? "dune is not on the PATH of pi" : undefined;
+			if (missing !== undefined && ctx.hasUI) ctx.ui.notify(`Changes are not formatted and built: ${missing}.`, "warning");
+		});
+		pi.on("before_agent_start", async (event, ctx) => {
+			if (missing === undefined) event.systemPromptOptions.sections.after_changes = aboutCheck(ctx.cwd);
+		});
+
 		// Calls made by a script of another tool come through here too.
 		pi.on("tool_result", async (event, ctx) => {
 			if (event.isError || (event.toolName !== "write" && event.toolName !== "edit")) return undefined;
@@ -348,15 +396,15 @@ export default function (pi: ExtensionAPI) {
 			// A later call of the same message may have moved or removed a file.
 			const paths = [...written].filter((path) => existsSync(join(ctx.cwd, path))).sort();
 			written.clear();
-			if (paths.length === 0 || !existsSync(join(ctx.cwd, "ocai"))) return undefined;
+			if (paths.length === 0 || missing !== undefined) return undefined;
 			let said: string;
 			try {
-				const run = await ocai(ctx.cwd, ["put", "--after", ...paths], "", ctx.signal, CHECK_SECONDS);
-				if (run.stopped !== undefined) {
-					const when = run.stopped === "time" ? `after ${CHECK_SECONDS} s` : "with the work it was for";
-					said = `The build was stopped ${when}${run.left ? STILL_RUNS : ""}: ${NOT_KNOWN}\n${run.output}`;
-				} else if (run.output.trim() !== "") said = run.output;
-				else if (run.code !== 0) said = `./ocai put --after ended with ${run.code} and said nothing: ${NOT_KNOWN}`;
+				const { code, output, stopped, left } = await run(ctx.cwd, ["put", "--after", ...paths], "", ctx.signal, CHECK_SECONDS);
+				if (stopped !== undefined) {
+					const when = stopped === "time" ? `after ${CHECK_SECONDS} s` : "with the work it was for";
+					said = `The build was stopped ${when}${left ? STILL_RUNS : ""}: ${NOT_KNOWN}\n${output}`;
+				} else if (output.trim() !== "") said = output;
+				else if (code !== 0) said = `./ocai put --after ended with ${code} and said nothing: ${NOT_KNOWN}`;
 				else return undefined;
 			} catch (error) {
 				said = `./ocai did not run, ${error instanceof Error ? error.message : error}: ${NOT_KNOWN}`;

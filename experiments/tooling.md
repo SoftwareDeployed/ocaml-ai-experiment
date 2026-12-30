@@ -334,7 +334,7 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 
 **Change:** after a review of the extension. It reads a path as pi's own tools do and follows links, so that a given file is protected under any name, and it runs one formatter and one build at a time in a project. `./ocai put --after` refuses a path that a link leads out of the directory (`put.t`). `sync` reads the form of the rule in its own block only (`less.t`). [`puts.jq`](output-tokens/puts.jq) says how each call of `put` ended by what `put` printed, since the status of a shell command is that of its last part.
 
-**Change:** the check of the extension runs once for a message, after its last call, and no longer after each `write` and `edit`. The first model sends up to eight changes in one message, and a build between two of them can report a module that is only not written yet. `./ocai sync --on-write` writes the rules for a session with the check, and the trial has an arm for it, `onwrite`.
+**Change:** the check of the extension runs once for a message, after its last call, and no longer after each `write` and `edit`. The first model sends up to eight changes in one message, and a build between two of them can report a module that is only not written yet. `./ocai sync --on-write` wrote the rules for a session with the check, until the extension came to say them itself, and the trial has an arm for it, `onwrite`.
 
 **Change:** the extension has a test, `test/dev/extension.t`. It runs pi itself, with a model that follows a script, and prints what the model was given as the results of its calls: the check, `put` as a tool, a given file refused under five names, and a project without `./ocai`. The workflow installs a pinned pi for it. It fails on the extension as it was before this change.
 
@@ -355,6 +355,13 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 - A check can still report what is only not written yet, where a step takes more than one message: three of 59 did.
 
 **Change:** after a review of that. A stopped check could still hold the session, by a process that had left its group and kept the pipes open, or by a dead one that nobody reaps. A stopped run now ends for the session within 3.2 s, whatever is left of it, and the result says if something may still run. What it had said is kept. Work that waits for its turn is not started once the session ends. `extension.t` has a case for each but the dead process, which was tried by hand, and every session in it has a limit of its own.
+
+**Change:** found on the way into Resync, where the check was to be turned on. None of it showed in a run.
+
+- 312 of Resync's 457 sources are not in the formatter's layout, and the check, `./ocai put` and the rule of the section on layout put every file that was changed into it. A change of one line in `Realtime_schema_codegen.ml` would have come with some 2,700 others. In the runs the sessions with the section removed a median 90 to 99 lines from sources that were there, and those without it 9 or 10. Now a file is formatted if it is new or was in the formatter's layout at the last commit, and one with a layout of its own is left in it and named (`reason.t`). The trial reports the lines removed.
+- `AGENTS.md` is read by every harness, and `sync --on-write` had it say that files are formatted and built, which holds only in pi with the extension. The extension now tells the model itself, by the formatters that are there, and the flag is gone.
+- Where `dune` is not on the `PATH` of pi every change would have brought the same complaint. The check is off there, the model is told nothing, and whoever started pi is told once.
+- A project says which features it uses in a file of its own beside the extension. `extension.t` covers each of these.
 
 Still open is a second large task in another project.
 
