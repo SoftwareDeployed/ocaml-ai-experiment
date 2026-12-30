@@ -67,6 +67,14 @@ EOF
 
 Nothing is written unless every section applies. It then formats the changed sources, with `refmt` and, where the project has an `.ocamlformat`, with `ocamlformat`, builds their directories and prints the first error. `--no-format` and `--no-build` leave those steps out. `./ocai sync --put` asks agents to use it.
 
+For pi, the coding agent harness, there is an extension, [`pi-extension/ocai.ts`](pi-extension/ocai.ts). It does three things that a harness can do and a shell command cannot:
+
+- **`put` as a tool.** The agent calls a tool `put` with the text of the changes as its one argument, and the extension gives it to `./ocai put`. There is no here-document to quote and no shell variable to set. `./ocai sync --put-tool` writes the rule for it.
+- **A check after each write.** After a `write` or an `edit` of an OCaml, Reason or Dune file it runs `./ocai put --after PATH`, which formats the file and builds its directory, and adds the first error to the result of the call.
+- **Given files stay as they are.** A `write`, an `edit` or a `put` that would change a file listed in `.ocai-protected`, one path on a line, is refused. The shell can still change such a file.
+
+Load it with `pi -e pi-extension/ocai.ts`, or copy it to `.pi/extensions/` in a project. `OCAI_PI` selects the three, as in `OCAI_PI=put`; without it all are on. The project needs `./ocai`. The extension is TypeScript, the one part of the tooling that is not OCaml, and it only calls the CLI.
+
 `tokens` counts what text costs a model to write, which is what a session's time is made of. `./ocai tokens FILE...` counts files, `./ocai tokens --session SENT.jsonl` says where the output tokens of a recorded session went, `./ocai tokens --dictionary` prints which operators are one token and what some twenty OCaml forms cost, and `./ocai tokens --mine DIR` what a shorthand could save in a project: the module prefixes its sources write, with what opening each module would save, and the lines they write most often. The saving is an estimate for each prefix on its own: it counts the source again with that prefix left out and does not check what an open would shadow. It is byte-pair encoding in OCaml over the `o200k_base` vocabulary, which `./ocai tokens --fetch` downloads once; [the plan for writing less](experiments/output-tokens/README.md) is built on it.
 
 `expand` shows what derivers generated. `./ocai expand lib/user.ml` lists the generated values by type, and `./ocai expand lib/user.ml user` prints the code for one type, so you can see how a derived codec treats an unknown field without reading the deriver's sources. It reads the tree Dune preprocessed at the last build, for OCaml and Reason sources of native and Melange libraries, and says when the source is newer than that build.

@@ -116,6 +116,23 @@ command.
         41   45.6%  shell commands without their paths
         18   20.0%  not accounted
 
+The tool `put` of the pi extension takes the same text as its argument, and
+it is sorted the same way. The line that calls `./ocai put` and the word that
+ends its text are not there to be counted.
+
+  $ cat > put-tool.jsonl <<'END'
+  > {"output":120,"reasoning":0,"ms":1,"parts":[{"call":"put","arguments":{"changes":"a=lib/core\n== $a/a.ml\nlet x\n== $a/test/t.ml @ x\nlet x\n== $a/b.md ~\nlet\n==>\nx"}}]}
+  > END
+  $ ../../bin/tokens.exe --session put-tool.jsonl | grep -v ' 0  '
+  put-tool.jsonl: 120 output tokens reported, 1 tool calls
+         5    4.2%  implementation code
+         3    2.5%  test code
+        54   45.0%  paths
+        17   14.2%  argument names and JSON structure
+         8    6.7%  JSON escaping of file text
+         2    1.7%  text to find, in edits
+        31   25.8%  not accounted
+
 `--commands` says what the shell commands of a session were for, by the
 program each one runs. The text given to `./ocai put` is not a command.
 

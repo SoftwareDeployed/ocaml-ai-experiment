@@ -194,3 +194,24 @@ error, so the step needs no second call.
   dune build lib/core failed:
   File "lib/core/user.ml", line 4, characters 21-24:
   4 | let name user = user.nme
+
+`put --after` does that last part alone, for files that something else has
+just written: a tool of the agent's harness can call it after a write. It
+takes relative paths of files in this directory.
+
+  $ printf '%s\n' 'type user = { id : string }' 'let name user = user.id' 'let rec even n = n = 0 || odd (n - 1)' 'and odd n = n <> 0 && even (n - 1)' 'let anonymous = { id = "" }' > lib/core/user.ml
+  $ ../bin/ocai.exe put --no-format --after ./lib/core/user.ml lib/core/user.mli
+  built: lib/core
+  $ printf '%s\n' 'let name user = user.nme' >> lib/core/user.ml
+  $ ../bin/ocai.exe put --no-format --after lib/core/user.ml 2>&1 | head -n 2
+  dune build lib/core failed:
+  File "lib/core/user.ml", line 6, characters 21-24:
+  $ ../bin/ocai.exe put --no-format --no-build --after lib/core/user.ml
+  $ ../bin/ocai.exe put --after lib/core/missing.ml
+  ocai: put --after: lib/core/missing.ml is not a file
+  [1]
+  $ ../bin/ocai.exe put --after ../outside.ml
+  ocai: put --after: ../outside.ml is not a file in this directory
+  [1]
+  $ ../bin/ocai.exe put --after 2>&1 | head -n 1
+  Usage: ocai brief [DIR]

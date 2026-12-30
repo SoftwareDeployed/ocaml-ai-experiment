@@ -6,8 +6,9 @@ let usage = {|Usage: ocai brief [DIR]
        ocai source NAME[,NAME...] [DIR]
        ocai expand FILE [TYPE]
        ocai put [--no-format] [--no-build] < CHANGES
+       ocai put [--no-format] [--no-build] --after PATH...
        ocai lint [DIR]
-       ocai sync [--check] [--less|--put] [FILE]
+       ocai sync [--check] [--less|--put|--put-tool] [FILE]
 
 OCaml (.ml, .mli) and Reason (.re, .rei) sources are read alike. map, show and
 lint need refmt on PATH for Reason files.
@@ -40,6 +41,8 @@ unless every section applies, and no path leaves the current directory. It
 then formats the changed sources with refmt and, where there is an
 .ocamlformat, with ocamlformat, builds their directories and prints the first
 error. A line of a text cannot begin with "== ".
+put --after PATH... does only that last part for files that something else
+has just written: it formats them and builds their directories.
 lint reports public values without documentation, values that can raise without
 saying so, undocumented types whose deriver adds public values, and modules
 behind an interface that use the file system, clock, randomness or standard
@@ -48,8 +51,9 @@ sync writes the brief for the current directory into a generated block in FILE
 (default: AGENTS.md) and keeps the rest of the file. --check fails if it is stale.
 --less adds a section that asks agents to write fewer output tokens, in the
 project's terms; --put adds it with a rule that asks for ./ocai put in place of
-separate write and edit calls; --no-less removes it; without any of them the
-block keeps what it has.
+separate write and edit calls; --put-tool adds it with that rule about the put
+tool of the pi extension; --no-less removes it; without any of them the block
+keeps what it has.
 Module names come from filenames. map and lint do not expand includes.|}
 
 let fail fmt =
@@ -767,6 +771,10 @@ let less_heading = "## Writing less"
 
 let put_marker = "./ocai put <<"
 
+(* How the rule about one call offers put: from the shell, or as a tool of the
+   harness, which the pi extension registers. *)
+let put_tool_marker = "The `put` tool takes every change of a step"
+
 let writing_less ~put () =
   let sources = files (fun entry -> is_interface entry || is_implementation entry) "." in
   let reason = List.exists (fun (path, _) -> is_reason path) sources in
@@ -807,23 +815,33 @@ let writing_less ~put () =
     @ (let trap = if reason then " In Reason keep the space in `{ |`, since `{|` begins a string." else "" in
        match formatters with
        | [] -> []
-       | _ when put ->
+       | _ when put <> `No ->
            [ "**No layout.** Write each source file with as few line breaks and as little \
-              indentation as the syntax allows. `./ocai put` formats what it writes." ^ trap ]
+              indentation as the syntax allows. "
+             ^ (if put = `Tool then "The `put` tool" else "`./ocai put`")
+             ^ " formats what it writes." ^ trap ]
        | _ ->
            [ "**No layout.** Write each source file with as few line breaks and as little \
               indentation as the syntax allows. Format once at the end: "
              ^ String.concat ", " formatters ^ "." ^ trap ])
-    @ (if put then
+    @ (if put <> `No then
          let dir = if String.length longest < 16 then "some/long/directory" else longest in
+         let shell = put = `Shell in
          [ String.concat "\n"
-             [ "**One call for your changes.** `./ocai put` takes every change of a step on \
-                standard input. It writes them, formats and builds what changed, and prints \
-                the first error. Use it in place of `write` and `edit` calls and of the build \
-                after them:";
-               "";
-               "   ```";
-               "   " ^ put_marker ^ "'EOF'";
+             ([ (if shell then
+                   "**One call for your changes.** `./ocai put` takes every change of a step on \
+                    standard input. It writes them, formats and builds what changed, and prints \
+                    the first error. Use it in place of `write` and `edit` calls and of the build \
+                    after them:"
+                 else
+                   "**One call for your changes.** " ^ put_tool_marker
+                   ^ " as one text. It writes them, formats and builds what changed, and returns \
+                      the first error. Use it in place of `write` and `edit` calls and of the build \
+                      after them:");
+                "";
+                "   ```" ]
+             @ (if shell then [ "   " ^ put_marker ^ "'EOF'" ] else [])
+             @ [
                "   a=" ^ dir;
                "   == $a/new_file.ml";
                "   the whole text of a new file";
@@ -836,13 +854,15 @@ let writing_less ~put () =
                "   == $a/old_file.ml ~";
                "   text to find";
                "   ==>";
-               "   its replacement";
-               "   EOF";
-               "   ```";
-               "";
-               "   Keep the quotes of `'EOF'`: without them the shell reads the `$` and the \
-                backquotes of your code. Name a directory in the text, as above, and not in the \
-                shell before it. Look at several files in one shell call, not one `read` call each." ] ]
+               "   its replacement" ]
+             @ (if shell then [ "   EOF" ] else [])
+             @ [ "   ```";
+                 "";
+                 (if shell then
+                    "   Keep the quotes of `'EOF'`: without them the shell reads the `$` and the \
+                     backquotes of your code. Name a directory in the text, as above, and not in the \
+                     shell before it. Look at several files in one shell call, not one `read` call each."
+                  else "   Look at several files in one shell call, not one `read` call each.") ]) ]
        else
          [ "**Few calls.** Create a file with one `write` call. Put all changes to an \
             existing file in one `edit` call, and make each text to find the shortest \
@@ -904,8 +924,15 @@ let sync ~check ?less ?put file =
     if Sys.file_exists file then In_channel.with_open_bin file In_channel.input_all else ""
   in
   let had_less = find_sub ("\n" ^ less_heading ^ "\n") current <> None in
-  let put = match put with Some put -> put | None -> had_less && find_sub put_marker current <> None in
-  let less = match less with Some less -> less | None -> had_less || put in
+  let put =
+    match put with
+    | Some put -> put
+    | None ->
+        if had_less && find_sub put_marker current <> None then `Shell
+        else if had_less && find_sub put_tool_marker current <> None then `Tool
+        else `No
+  in
+  let less = match less with Some less -> less | None -> had_less || put <> `No in
   let block =
     String.concat "\n"
       ([ begin_mark; "## Project summary"; ""; lead ^ status; ""; "````text"; summary ^ "````" ]
@@ -1411,6 +1438,83 @@ let stanza_names = function
         fields
   | _ -> []
 
+let is_dune path = List.mem (Filename.basename path) [ "dune"; "dune-project"; "dune-workspace" ]
+
+(* What put does once the files are written: layout, then a build. [text]
+   gives what was written to a path. *)
+let after_writing ~format ~build ~text changed =
+  let read path = In_channel.with_open_bin path In_channel.input_all in
+  (* Layout is the formatter's work, so that it need not be written. *)
+  let run command arguments =
+    let log = Filename.temp_file "ocai" ".log" in
+    let code = Sys.command (Filename.quote_command command ~stdout:log ~stderr:log arguments) in
+    let output = read log in
+    (try Sys.remove log with Sys_error _ -> ());
+    (code, output)
+  in
+  let first_lines n output =
+    String.split_on_char '\n' output |> List.filter (( <> ) "") |> List.filteri (fun i _ -> i < n) |> String.concat "\n"
+  in
+  if format then (
+    let reason = List.filter is_reason changed in
+    let ocaml = List.filter (fun p -> (is_interface p || is_implementation p) && not (is_reason p)) changed in
+    let formatter command arguments files =
+      if files <> [] then
+        match run command (arguments @ files) with
+        | 0, _ -> Printf.printf "formatted with %s: %d\n" command (List.length files)
+        | 127, _ -> Printf.printf "%s is not on PATH: %d not formatted\n" command (List.length files)
+        | _, output ->
+            Printf.printf "%s could not format:\n%s\n" command (first_lines 6 output);
+            (* A brace and a bar after a closing parenthesis or a name open a
+               block and its first case: a string cannot stand there. *)
+            let trap text =
+              let rec from i =
+                match find_from text i "{|" with
+                | None -> false
+                | Some at ->
+                    let rec before k = if k >= 0 && (text.[k] = ' ' || text.[k] = '\n' || text.[k] = '\t') then before (k - 1) else k in
+                    let k = before (at - 1) in
+                    (k >= 0
+                     && (text.[k] = ')' || text.[k] = '_' || (text.[k] >= 'a' && text.[k] <= 'z')
+                         || (text.[k] >= 'A' && text.[k] <= 'Z') || (text.[k] >= '0' && text.[k] <= '9')))
+                    || from (at + 2)
+              in
+              from 0
+            in
+            if command = "refmt" && List.exists (fun path -> trap (text path)) files then
+              print_endline "In Reason {| begins a string: write { | with a space."
+    in
+    formatter "refmt" [ "--in-place" ] reason;
+    if Sys.file_exists ".ocamlformat" then formatter "ocamlformat" [ "--inplace" ] ocaml);
+  if build then
+    (* Only what Dune builds: a note or a recorded output needs no build. *)
+    let dirs =
+      List.filter (fun p -> is_interface p || is_implementation p || is_dune p) changed
+      |> List.map Filename.dirname |> List.sort_uniq compare
+    in
+    if dirs <> [] then
+      match run "dune" ("build" :: dirs) with
+      | 0, _ -> Printf.printf "built: %s\n" (String.concat " " dirs)
+      | _, output ->
+          Printf.printf "dune build %s failed:\n%s\n" (String.concat " " dirs) (first_lines 30 output);
+          exit 1
+
+(* The same for files that something else has just written, such as a tool of
+   the harness: put --after PATH... *)
+let put_after ~format ~build paths =
+  let changed =
+    List.map (fun raw ->
+        if not (Filename.is_relative raw) then fail "put --after: give %s relative to this directory" raw;
+        let parts = List.filter (fun part -> part <> "" && part <> ".") (String.split_on_char '/' raw) in
+        if parts = [] || List.mem ".." parts then fail "put --after: %s is not a file in this directory" raw;
+        let path = String.concat "/" parts in
+        if not (Sys.file_exists path) || Sys.is_directory path then fail "put --after: %s is not a file" path;
+        path)
+      paths
+    |> List.sort_uniq compare
+  in
+  after_writing ~format ~build ~text:(fun path -> In_channel.with_open_bin path In_channel.input_all) changed
+
 (* One call for all the changes of a step. About 30% of what an agent writes
    is the packaging of its tool calls: the path of every call, the JSON around
    it, the text an edit has to find. `put` reads every change of a step from
@@ -1618,7 +1722,6 @@ let put ~format ~build () =
               | names -> ". It has: " ^ String.concat ", " names))
     | _ -> Error (Printf.sprintf "several stanzas with (name %s) in %s; replace the file" name path)
   in
-  let is_dune path = List.mem (Filename.basename path) [ "dune"; "dune-project"; "dune-workspace" ] in
   List.iter (fun (header, lines) ->
       let body = String.concat "\n" lines in
       let words = List.filter (( <> ) "") (String.split_on_char ' ' header) in
@@ -1718,60 +1821,7 @@ let put ~format ~build () =
        ^ match error with Sys_error message -> message | Unix.Unix_error (code, _, at) -> at ^ ": " ^ Unix.error_message code | _ -> "");
      nothing ());
   List.iter print_endline (List.rev !notes);
-  (* Layout is the formatter's work, so that it need not be written. *)
-  let run command arguments =
-    let log = Filename.temp_file "ocai" ".log" in
-    let code = Sys.command (Filename.quote_command command ~stdout:log ~stderr:log arguments) in
-    let output = read log in
-    (try Sys.remove log with Sys_error _ -> ());
-    (code, output)
-  in
-  let first_lines n output =
-    String.split_on_char '\n' output |> List.filter (( <> ) "") |> List.filteri (fun i _ -> i < n) |> String.concat "\n"
-  in
-  if format then (
-    let reason = List.filter is_reason changed in
-    let ocaml = List.filter (fun p -> (is_interface p || is_implementation p) && not (is_reason p)) changed in
-    let formatter command arguments files =
-      if files <> [] then
-        match run command (arguments @ files) with
-        | 0, _ -> Printf.printf "formatted with %s: %d\n" command (List.length files)
-        | 127, _ -> Printf.printf "%s is not on PATH: %d not formatted\n" command (List.length files)
-        | _, output ->
-            Printf.printf "%s could not format:\n%s\n" command (first_lines 6 output);
-            (* A brace and a bar after a closing parenthesis or a name open a
-               block and its first case: a string cannot stand there. *)
-            let trap text =
-              let rec from i =
-                match find_from text i "{|" with
-                | None -> false
-                | Some at ->
-                    let rec before k = if k >= 0 && (text.[k] = ' ' || text.[k] = '\n' || text.[k] = '\t') then before (k - 1) else k in
-                    let k = before (at - 1) in
-                    (k >= 0
-                     && (text.[k] = ')' || text.[k] = '_' || (text.[k] >= 'a' && text.[k] <= 'z')
-                         || (text.[k] >= 'A' && text.[k] <= 'Z') || (text.[k] >= '0' && text.[k] <= '9')))
-                    || from (at + 2)
-              in
-              from 0
-            in
-            if command = "refmt" && List.exists (fun path -> trap (Hashtbl.find planned path)) files then
-              print_endline "In Reason {| begins a string: write { | with a space."
-    in
-    formatter "refmt" [ "--in-place" ] reason;
-    if Sys.file_exists ".ocamlformat" then formatter "ocamlformat" [ "--inplace" ] ocaml);
-  if build then
-    (* Only what Dune builds: a note or a recorded output needs no build. *)
-    let dirs =
-      List.filter (fun p -> is_interface p || is_implementation p || is_dune p) changed
-      |> List.map Filename.dirname |> List.sort_uniq compare
-    in
-    if dirs <> [] then
-      match run "dune" ("build" :: dirs) with
-      | 0, _ -> Printf.printf "built: %s\n" (String.concat " " dirs)
-      | _, output ->
-          Printf.printf "dune build %s failed:\n%s\n" (String.concat " " dirs) (first_lines 30 output);
-          exit 1
+  after_writing ~format ~build ~text:(Hashtbl.find planned) changed
 
 (* What the preprocessors made of a source file, and so what a deriver
    generated for a type. Dune keeps the tree it compiled beside each library's
@@ -1970,6 +2020,18 @@ let () =
     | [ _; ("-h" | "--help" | "help") ] -> print_endline usage
     | _ :: "put" :: flags when List.for_all (fun flag -> List.mem flag [ "--no-format"; "--no-build" ]) flags ->
         put ~format:(not (List.mem "--no-format" flags)) ~build:(not (List.mem "--no-build" flags)) ()
+    | _ :: "put" :: rest when List.mem "--after" rest -> (
+        let rec split flags = function
+          | "--after" :: paths -> (List.rev flags, paths)
+          | flag :: rest -> split (flag :: flags) rest
+          | [] -> (List.rev flags, [])
+        in
+        match split [] rest with
+        | flags, (_ :: _ as paths)
+          when List.for_all (fun flag -> List.mem flag [ "--no-format"; "--no-build" ]) flags
+               && not (List.exists (String.starts_with ~prefix:"-") paths) ->
+            put_after ~format:(not (List.mem "--no-format" flags)) ~build:(not (List.mem "--no-build" flags)) paths
+        | _ -> prerr_endline usage; exit 2)
     | [ _; "source"; query ] -> source query "."
     | [ _; "source"; query; dir ] -> source query dir
     | [ _; "expand"; file ] -> expand file None
@@ -1985,13 +2047,20 @@ let () =
     | _ :: "sync" :: rest ->
         let flag name = List.mem name rest in
         let less =
-          if flag "--less" || flag "--put" then Some true else if flag "--no-less" then Some false else None
+          if flag "--less" || flag "--put" || flag "--put-tool" then Some true
+          else if flag "--no-less" then Some false
+          else None
         in
-        let put = if flag "--put" then Some true else if flag "--less" || flag "--no-less" then Some false else None in
+        let put =
+          if flag "--put-tool" then Some `Tool
+          else if flag "--put" then Some `Shell
+          else if flag "--less" || flag "--no-less" then Some `No
+          else None
+        in
         (match List.filter (fun arg -> not (String.starts_with ~prefix:"--" arg)) rest with
          | _ when List.exists (fun arg ->
                       String.starts_with ~prefix:"--" arg
-                      && not (List.mem arg [ "--check"; "--less"; "--put"; "--no-less" ])) rest ->
+                      && not (List.mem arg [ "--check"; "--less"; "--put"; "--put-tool"; "--no-less" ])) rest ->
              prerr_endline usage; exit 2
          | [] -> sync ~check:(flag "--check") ?less ?put "AGENTS.md"
          | [ file ] -> sync ~check:(flag "--check") ?less ?put file

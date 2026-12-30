@@ -6,6 +6,9 @@
 #     ocai    plus the CLI and the summary that ./ocai sync generates
 #     less    as ocai, with the section on writing less (./ocai sync --less)
 #     put     as less, with the rule that asks for ./ocai put (./ocai sync --put)
+#     puttool as put, with that rule about the tool `put` (./ocai sync
+#             --put-tool) and the session given that tool by the pi
+#             extension, pi-extension/ocai.ts. Nothing else differs from put.
 #   and may end in _given (plain_given, ocai_given, less_given, put_given): the attempt
 #   then starts with the interfaces the task gives already in the tree, and
 #   the request says so. After _given, _ml (less_given_ml) asks for the new
@@ -61,7 +64,7 @@ ocaml_interface="$snap/cli/experiments/resync-sessions/given-ml/AuthSession.mli"
 case $tools in
   plain)
     access='Use only ordinary file, shell, OCaml and Dune tools. No skills.' ;;
-  ocai|less|put)
+  ocai|less|put|puttool)
     ( export PATH="$OCAI_SWITCH_BIN:$PATH" CAML_LD_LIBRARY_PATH="${OCAI_SWITCH_BIN%/bin}/lib/stublibs" DUNE_CACHE=disabled
       cd "$snap/cli" && ./ocai bootstrap "$project" )
     commit 'Install ocai'
@@ -118,7 +121,16 @@ case $tools in
   ocai) toolchain ./ocai sync; commit 'Project summary' ;;
   less) toolchain ./ocai sync --less; commit 'Project summary with the section on writing less' ;;
   put) toolchain ./ocai sync --put; commit 'Project summary with the section on writing less and ./ocai put' ;;
+  puttool) toolchain ./ocai sync --put-tool; commit 'Project summary with the section on writing less and the tool put' ;;
 esac
+# The tools of the session. The arm with the tool `put` loads the extension
+# that registers it, and of that extension only the tool.
+session_tools=read,bash,ls,edit,write; extension_flags=(); extension_env=()
+if [ "$tools" = puttool ]; then
+  test -f "$snap/cli/pi-extension/ocai.ts"
+  session_tools=$session_tools,put
+  extension_flags=(-e "$snap/cli/pi-extension/ocai.ts"); extension_env=(OCAI_PI=put)
+fi
 
 { printf 'Project instructions (AGENTS.md, loaded automatically):\n\n'; cat "$project/AGENTS.md"
   printf '\n\nTask:\n\n'; cat "$task"; printf '\n%s\n' "$access"; } > "$run/request"
@@ -147,8 +159,8 @@ case $check in
   patch:*) git -C "$project" apply --exclude=AGENTS.md "${check#patch:}" ;;
   '')
     ( . "$RESYNC_ENV"; cd "$project"
-      env "${drop[@]}" timeout "$limit" pi --print --mode json --no-session --no-context-files \
-        --no-skills --no-mcp --no-extensions --offline --tools read,bash,ls,edit,write \
+      env "${drop[@]}" "${extension_env[@]}" timeout "$limit" pi --print --mode json --no-session --no-context-files \
+        --no-skills --no-mcp --no-extensions "${extension_flags[@]}" --offline --tools "$session_tools" \
         --model "$model" --thinking medium < "$run/request" ) \
       | jq -c '. + {_t: now}' > "$run/events.jsonl" || echo "agent pipeline exit $?" > "$run/agent-exit" ;;
   *) echo "unknown TRIAL_CHECK: $check" >&2; exit 2 ;;

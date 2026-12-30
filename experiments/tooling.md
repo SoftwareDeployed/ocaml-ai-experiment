@@ -320,6 +320,8 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 
 **Change:** the rule about `put` says to keep the quotes of the here-document and to name a directory in the text. `less.t` covers it.
 
+**Change:** a pi extension, [`pi-extension/ocai.ts`](../pi-extension/ocai.ts), offers `put` as a tool of the harness, checks a file after each `write` and `edit` with the new `./ocai put --after`, and refuses changes to files listed in `.ocai-protected`. `./ocai sync --put-tool` writes the rule for the tool, and the trial has an arm for it, `puttool`. `less.t`, `put.t` and `tokens.t` cover the CLI's part. The extension was tried in two short sessions: the tool wrote, built and returned a build error as a failed call, a write with a syntax error came back with the error added, and an edit of a listed file was refused.
+
 Still open is a second large task in another project.
 
 ## Limits of the experiment

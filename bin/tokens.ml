@@ -670,10 +670,21 @@ let budget ranks path =
          done;
          ignore (path_field ())
      | "read" -> ignore (path_field ())
-     | "bash" ->
-         let command, cost = take [ Key "command" ] in
+     | "bash" | "put" ->
+         (* The tool put of the pi extension takes as its argument the text
+            that a shell command gives to ./ocai put. It is sorted the same
+            way: as the lines between the two that such a command adds. *)
+         let tool = name = "put" in
+         let command, cost = take [ Key (if tool then "changes" else "command") ] in
          let body = min cost (tokens command) in
-         let lines = put_lines command in
+         let lines =
+           if not tool then put_lines command
+           else
+             match put_lines ("./ocai put <<'OCAI_PUT_ENDS'\n" ^ command ^ "\nOCAI_PUT_ENDS") with
+             | Shell _ :: rest -> (
+                 match List.rev rest with Shell "OCAI_PUT_ENDS" :: inside -> List.rev inside | _ -> rest)
+             | lines -> lines
+         in
          (* The escaping of a command that carries the text of files is mostly of that text. *)
          let puts = List.exists (function Shell _ -> false | _ -> true) lines in
          add (if puts then "JSON escaping of file text" else "JSON escaping of commands") (cost - body);

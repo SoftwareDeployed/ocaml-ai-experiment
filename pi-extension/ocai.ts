@@ -1,0 +1,170 @@
+/**
+ * ocai for pi: three things the harness can do better than a shell command.
+ *
+ *   put      a tool that takes every change of a step as one text and gives it
+ *            to `./ocai put`, which writes, formats and builds. As a tool it
+ *            has no here-document to quote and no shell variable to set.
+ *   check    after a `write` or an `edit` of an OCaml, Reason or Dune file,
+ *            format it and build its directory, and add the first error to
+ *            the result, so that no call is needed to see it.
+ *   protect  refuse a `write`, an `edit` or a `put` that would change a file
+ *            listed in `.ocai-protected`. The shell can still change it.
+ *
+ * OCAI_PI selects them, as in OCAI_PI=put or OCAI_PI=check,protect. Without it
+ * all three are on. The project needs `./ocai`, which `ocai bootstrap` puts
+ * there.
+ *
+ * Load it with `pi -e pi-extension/ocai.ts`, or copy it to `.pi/extensions/`.
+ */
+
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateHead } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+
+const features = new Set(
+	(process.env.OCAI_PI ?? "put,check,protect")
+		.split(",")
+		.map((name) => name.trim())
+		.filter((name) => name !== ""),
+);
+
+const PROTECTED = ".ocai-protected";
+const DUNE_FILES = ["dune", "dune-project", "dune-workspace"];
+
+/** Run `./ocai` in the project without a shell, with `input` on standard input. */
+function ocai(cwd: string, args: string[], input: string, signal?: AbortSignal): Promise<{ code: number; output: string }> {
+	return new Promise((done, failed) => {
+		const child = spawn("./ocai", args, { cwd, signal, stdio: ["pipe", "pipe", "pipe"] });
+		let out = "";
+		let err = "";
+		child.stdout.on("data", (chunk) => (out += chunk));
+		child.stderr.on("data", (chunk) => (err += chunk));
+		child.on("error", failed);
+		// What was written comes before what went wrong, as on a terminal.
+		child.on("close", (code) => done({ code: code ?? 1, output: out + err }));
+		child.stdin.on("error", () => {});
+		child.stdin.end(input);
+	});
+}
+
+/** A path as the project names it, or nothing when it lies outside the project. */
+function inProject(cwd: string, raw: unknown): string | undefined {
+	if (typeof raw !== "string" || raw.trim() === "") return undefined;
+	const path = relative(cwd, resolve(cwd, raw.trim()));
+	return path === "" || path.startsWith("..") || isAbsolute(path) ? undefined : path;
+}
+
+/** The files the project lists as given: one path on a line, `#` for a comment. */
+function protectedPaths(cwd: string): Set<string> {
+	const file = join(cwd, PROTECTED);
+	if (!existsSync(file)) return new Set();
+	const paths = readFileSync(file, "utf8")
+		.split("\n")
+		.map((line) => line.trim())
+		.filter((line) => line !== "" && !line.startsWith("#"))
+		.map((line) => inProject(cwd, line))
+		.filter((path): path is string => path !== undefined);
+	return new Set(paths);
+}
+
+/** The files a text of changes names: lines NAME=DIRECTORY, then sections that begin with `== PATH`. */
+function pathsOfChanges(cwd: string, changes: string): string[] {
+	const names = new Map<string, string>();
+	const paths: string[] = [];
+	let sections = false;
+	for (const line of changes.split("\n")) {
+		if (line.startsWith("== ")) {
+			sections = true;
+			const word = line.slice(3).trim().split(/\s+/)[0] ?? "";
+			const expanded = word.replace(/\$\{?([A-Za-z0-9_]+)\}?/g, (_all, name) => names.get(name) ?? "");
+			const path = inProject(cwd, expanded);
+			if (path !== undefined) paths.push(path);
+		} else if (!sections) {
+			const named = /^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+			if (named) names.set(named[1], named[2].replace(/^(['"])(.*)\1$/, "$2"));
+		}
+	}
+	return paths;
+}
+
+/** Keep the beginning, where the first error is, and say where the rest went. */
+async function cut(output: string): Promise<string> {
+	const truncation = truncateHead(output, { maxLines: DEFAULT_MAX_LINES, maxBytes: DEFAULT_MAX_BYTES });
+	if (!truncation.truncated) return truncation.content;
+	const file = join(await mkdtemp(join(tmpdir(), "ocai-put-")), "output.txt");
+	await writeFile(file, output, "utf8");
+	return (
+		`${truncation.content}\n\n[Output cut: ${truncation.outputLines} of ${truncation.totalLines} lines ` +
+		`(${formatSize(truncation.outputBytes)} of ${formatSize(truncation.totalBytes)}). All of it is in ${file}]`
+	);
+}
+
+export default function (pi: ExtensionAPI) {
+	if (features.has("put")) {
+		pi.registerTool({
+			name: "put",
+			label: "put",
+			description: [
+				"Apply every change of a step to the project's files in one call. Nothing is written unless every section applies. Then the changed OCaml and Reason sources are formatted, their directories are built, and the first error is returned.",
+				"`changes` is one text: lines NAME=DIRECTORY first, used as $NAME in paths, then one section for each change:",
+				"== $NAME/file            the whole text of a file",
+				"== $NAME/file @ name     the new text of the definition of name; in a dune file, of the stanza with that name",
+				"== $NAME/file +          text to add at the end",
+				"== $NAME/file ~          text to find, then a line ==>, then its replacement",
+				'A line of a text cannot begin with "== ". Output is cut at 50KB or 2000 lines.',
+			].join("\n"),
+			promptSnippet: "Apply all the changes of a step to files in one call, then format and build them",
+			parameters: Type.Object({
+				changes: Type.String({
+					description: "Lines NAME=DIRECTORY, then sections that begin with a line == PATH, == PATH @ NAME, == PATH + or == PATH ~",
+				}),
+			}),
+			// It writes files and builds: not beside another call of the same message.
+			executionMode: "sequential",
+			async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+				if (!existsSync(join(ctx.cwd, "ocai"))) {
+					throw new Error("There is no ./ocai in this project. Install it with `ocai bootstrap DIRECTORY`, then call put again.");
+				}
+				if (features.has("protect")) {
+					const listed = protectedPaths(ctx.cwd);
+					const given = pathsOfChanges(ctx.cwd, params.changes).filter((path) => listed.has(path));
+					if (given.length > 0) {
+						throw new Error(`Nothing was written: ${given.join(", ")} is listed in ${PROTECTED} and is not to be changed.`);
+					}
+				}
+				const { code, output } = await ocai(ctx.cwd, ["put"], params.changes, signal);
+				const text = await cut(output.trim() === "" ? "Nothing to report." : output.trimEnd());
+				// A failed call keeps its text: it says what was not written, or what does not build.
+				return { content: [{ type: "text", text }], details: { code }, isError: code !== 0 };
+			},
+		});
+	}
+
+	if (features.has("check")) {
+		pi.on("tool_result", async (event, ctx) => {
+			if (event.isError || (event.toolName !== "write" && event.toolName !== "edit")) return undefined;
+			const path = inProject(ctx.cwd, (event.input as { path?: unknown }).path);
+			if (path === undefined || !existsSync(join(ctx.cwd, "ocai"))) return undefined;
+			if (!/\.(ml|mli|re|rei)$/.test(path) && !DUNE_FILES.includes(basename(path))) return undefined;
+			const { output } = await ocai(ctx.cwd, ["put", "--after", path], "", ctx.signal);
+			if (output.trim() === "") return undefined;
+			// The write itself worked: its result stays, with what the formatter and the build said after it.
+			return { content: [...event.content, { type: "text", text: await cut(output.trimEnd()) }] };
+		});
+	}
+
+	if (features.has("protect")) {
+		// Only the tools that write are stopped here. A shell command can still change a listed file.
+		pi.on("tool_call", async (event, ctx) => {
+			if (event.toolName !== "write" && event.toolName !== "edit") return undefined;
+			const path = inProject(ctx.cwd, (event.input as { path?: unknown }).path);
+			if (path === undefined || !protectedPaths(ctx.cwd).has(path)) return undefined;
+			return { block: true, reason: `${path} is listed in ${PROTECTED} and is not to be changed.` };
+		});
+	}
+}

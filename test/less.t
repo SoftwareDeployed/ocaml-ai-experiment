@@ -106,3 +106,47 @@ step goes through `./ocai put`, which also formats and builds.
   $ ../../bin/ocai.exe sync --less && grep -c 'ocai put <<' AGENTS.md
   0
   [1]
+
+`sync --put-tool` gives that rule for the `put` tool that the pi extension
+registers: the same text of changes, as the argument of a tool and not as
+the input of a command, so there is no here-document in it.
+
+  $ ../../bin/ocai.exe sync --put-tool
+  $ sed -n '/One call for your changes/,/Look at several files/p' AGENTS.md | cut -c1-70 | sed 's/^$/~/'
+  3. **One call for your changes.** The `put` tool takes every change of
+  ~
+     ```
+     a=packages/counters/native
+     == $a/new_file.ml
+     the whole text of a new file
+     == $a/old_file.ml @ name
+     the new text of the definition of name
+     == $a/dune @ name
+     the new text of the stanza with (name name)
+     == $a/old_file.ml +
+     text to add at the end
+     == $a/old_file.ml ~
+     text to find
+     ==>
+     its replacement
+     ```
+  ~
+     Look at several files in one shell call, not one `read` call each.
+  $ grep -o 'The `put` tool formats what it writes' AGENTS.md
+  The `put` tool formats what it writes
+  $ grep -c 'ocai put <<\|EOF' AGENTS.md
+  0
+  [1]
+
+A plain `sync` keeps the form the block has, the check agrees with it, and
+`--put` and `--less` change it.
+
+  $ ../../bin/ocai.exe sync --check
+  $ ../../bin/ocai.exe sync && grep -c 'The `put` tool takes' AGENTS.md
+  1
+  $ ../../bin/ocai.exe sync --put && grep -c 'The `put` tool takes' AGENTS.md
+  0
+  [1]
+  $ ../../bin/ocai.exe sync --put-tool && ../../bin/ocai.exe sync --less && grep -c 'The `put` tool\|ocai put' AGENTS.md
+  0
+  [1]
