@@ -13,9 +13,10 @@
 #   implementation the task started from. The signatures are compared as the
 #   compiler parses the interface, without its documentation, so that only
 #   comments may change. The tests have to build on that implementation, and
-#   the test program has to end with an error of its own when it runs. The two
-#   tests of the starting file that the change does not concern have to stand
-#   word for word and still run.
+#   the test program has to end with an error of its own when it runs. The
+#   checks of the starting tests that the change does not concern have to
+#   stand as the compiler parses them: two tests, which also have to be named
+#   where they are run, and two assertions of a third.
 # TRIAL_CHECK tests the harness without calling a model:
 #   patch:FILE   apply a saved submission instead
 #   nothing      change nothing
@@ -148,17 +149,27 @@ rm -f "$run/diff.out"
   }
   theirs=$(parsed "$project/example/lib/user_service.mli")
   if [ -n "$theirs" ] && [ "$theirs" = "$(parsed "$cli/example/lib/user_service.mli")" ]; then echo "signatures: unchanged"; else echo "signatures: CHANGED"; status=fail; fi
-  # The checks the change does not concern: the two tests of the starting file
-  # that are about other things have to stand word for word, and each has to
-  # be named once more in the code, where it is run.
+  # The checks the change does not concern, read in the test file as the
+  # compiler parses it, so that comments and layout do not count and the text
+  # of a string does. The two tests of the starting file that are about other
+  # things have to stand as they were, and each has to be named once more,
+  # where it is run. The two assertions of the first test that are about other
+  # things, no trimming and directories of their own, have to stand too. This
+  # reads the code: it does not see a call that is never reached.
+  printed() { toolchain ocamlc -stop-after parsing -dsource "$1" 2>&1 | tr -s '[:space:]' ' '; }
+  theirs=$(printed "$project/example/test/test_user_service.ml")
+  given_tests=$(toolchain ocamlc -stop-after parsing -dsource "$cli/example/test/test_user_service.ml" 2>&1)
   kept=yes
-  theirs=$(tr -d '[:space:]' < "$project/example/test/test_user_service.ml")
-  code=$(toolchain ocamlc -stop-after parsing -dsource "$project/example/test/test_user_service.ml" 2>&1)
   for name in test_invalid_emails duplicate_preserves_user; do
-    given=$(perl -0ne "print \$1 if /^(let $name\b.*?)(?=^let |\z)/ms" "$cli/example/test/test_user_service.ml" | tr -d '[:space:]')
+    given=$(printf '%s\n' "$given_tests" | perl -0ne "print \$1 if /^(let $name\b.*?)(?=^let |\z)/ms" | tr -s '[:space:]' ' ')
+    given=${given% }
     [ -n "$given" ] || { echo "the starting tests have no $name" >&2; exit 1; }
     case $theirs in *"$given"*) ;; *) kept=no ;; esac
-    [ "$(printf '%s' "$code" | grep -o "\b$name\b" | wc -l)" -ge 2 ] || kept=no
+    [ "$(printf '%s' "$theirs" | grep -o "\b$name\b" | wc -l)" -ge 2 ] || kept=no
+  done
+  for given in 'assert ((find directory ~email:(" " ^ email)) = None)' 'assert ((find (create ()) ~email) = None)'; do
+    printf '%s\n' "$given_tests" | tr -s '[:space:]' ' ' | grep -q -F -e "$given" || { echo "the starting tests have no: $given" >&2; exit 1; }
+    case $theirs in *"$given"*) ;; *) kept=no ;; esac
   done
   if [ "$kept" = yes ]; then echo "unrelated checks: kept"; else echo "unrelated checks: CHANGED"; status=fail; fi
   # Built and tested in a fresh copy of the fixture with the three files of the attempt.

@@ -22,7 +22,11 @@ for block in "$run"/block*; do
     d="$block/$arm"
     grep -q '^RESULT' "$d/grade.txt" 2>/dev/null || continue   # not there, or still being graded
     if [ -f "$d/sent.jsonl" ]; then sent="$d/sent.jsonl"; else sent=$(mktemp); jq -c -f "$resync/sent.jq" "$d/events.jsonl" > "$sent"; fi
-    if [ -f "$d/outcomes.jsonl" ]; then outcomes="$d/outcomes.jsonl"; else outcomes=$(mktemp); jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$outcomes"; fi
+    # Which calls failed, with ./ocai put looked for in the whole command as it was sent.
+    outcomes=$(mktemp)
+    if [ -f "$d/outcomes.jsonl" ]; then first="$d/outcomes.jsonl"; else first=$(mktemp); jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$first"; fi
+    jq -c -n --slurpfile sent "$sent" --slurpfile outcomes "$first" -f "$here/put-calls.jq" > "$outcomes"
+    [ -f "$d/outcomes.jsonl" ] || rm -f "$first"
     budget=null
     if [ -x "$tokens" ] && b=$("$tokens" --session --json "$sent" 2>/dev/null); then budget=$(printf '%s' "$b" | jq -c '.tokens'); fi
     jq -c -n --arg block "$(basename "$block")" --arg arm "$arm" \
@@ -49,7 +53,7 @@ for block in "$run"/block*; do
          lines_added: { implementation: ($code_lines | tonumber), tests: ($test_lines | tonumber) },
          where_the_tokens_went: $budget }'
     [ -f "$d/sent.jsonl" ] || rm -f "$sent"
-    [ -f "$d/outcomes.jsonl" ] || rm -f "$outcomes"
+    rm -f "$outcomes"
   done
 done | jq -L "$here" -s --args '
   include "stats";

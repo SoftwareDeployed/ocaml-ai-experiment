@@ -192,8 +192,8 @@
             "read": 0,
             "bash": 13
           },
-          "put_calls": 2,
-          "put_calls_failed": 1,
+          "put_calls": 3,
+          "put_calls_failed": 2,
           "calls_failed": 3,
           "passed": true,
           "lint_findings": 24,
@@ -307,8 +307,8 @@
             "read": 0,
             "bash": 16
           },
-          "put_calls": 1,
-          "put_calls_failed": 1,
+          "put_calls": 2,
+          "put_calls_failed": 2,
           "calls_failed": 3,
           "passed": true,
           "lint_findings": 25,
@@ -564,12 +564,12 @@
         "bash": 11
       },
       "put_calls": [
-        1,
         2,
         2,
+        3,
         3
       ],
-      "put_calls_failed": 3,
+      "put_calls_failed": 5,
       "calls_failed_median": 2.5,
       "lint_findings": [
         24,

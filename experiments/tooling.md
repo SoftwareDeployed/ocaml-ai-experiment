@@ -303,7 +303,7 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 - The section saved 65 output tokens a session, 9% (22 to 108), which is established.
 - `put` on top of it saved calls, a median two where there were five, and a saving of tokens is not established: 21 fewer (−48 to 89). Its agents replaced whole definitions by their names where the others sent only the lines they changed.
 - Generating the section for this task showed a second defect. It asked for a test executable of the agent's own where the task names the file its tests go into. Its first sentence was made to give way to such a task before the run, and none of the 16 attempts with the section stepped outside the three files. A review then found that its last sentence, against assertions, still stood, where 15 of the 16 rightly added assertions. The whole rule now gives way.
-- That review and the next found the grade of that run too loose in four places. It is stricter now, and all 24 attempts pass it.
+- That review and the two after it found the grade of that run too loose in several places. It is stricter now, and all 24 attempts pass it.
 
 **Change:** an arm of the trial starts with a test kit in the tree, a client for a Dream handler in a library of its own, with its interface in the request. It is what every agent had written anew in its own test: a request with the right headers, the cookie kept between calls, a line printed for each answer.
 
@@ -315,7 +315,7 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 
 **Result:** `put` with the second model, which writes its files from the shell. The planned check was four blocks with and without the rule, from the commit of the second run, reported whatever the outcome. In the [eighth run](output-tokens/README.md#eighth-measured-run-one-call-for-the-changes-with-the-second-model) all eight attempts passed the hidden suites.
 
-- The agents followed the rule: ten `put` commands in four sessions. They wrote no fewer tokens for it: 2,023 more, from 4,426 fewer to 8,472 more.
+- All four sessions with the rule used `put`, ten commands, and also changed files from the shell. They wrote no fewer tokens that four blocks can see: 2,023 more, from 4,426 fewer to 8,472 more.
 - Five of the ten commands ended in an error, and two of those were `put` used wrongly: a directory named in the shell before the text and not in it, and a here-document without quotes, in which the shell took the backquotes of Reason's variants for commands. The first cost a second sending of the whole batch.
 
 **Change:** the rule about `put` says to keep the quotes of the here-document and to name a directory in the text. `less.t` covers it.

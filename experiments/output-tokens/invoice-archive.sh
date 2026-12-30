@@ -41,7 +41,9 @@ for d in "$run"/block*/*/; do
   cp "$d/start" "$out/start"
   jq -r -s -f "$resync/calls.jq" "$d/summary.jsonl" | clean > "$out/calls.tsv"
   jq -c -f "$resync/sent.jq" "$d/events.jsonl" | clean > "$out/sent.jsonl"
-  jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$out/outcomes.jsonl"
+  jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$out/outcomes.first"
+  jq -c -n --slurpfile sent "$out/sent.jsonl" --slurpfile outcomes "$out/outcomes.first" -f "$here/put-calls.jq" > "$out/outcomes.jsonl"
+  rm -f "$out/outcomes.first"
   [ ! -f "$d/main.ml" ] || cp "$d/main.ml" "$out/main.ml"
   [ ! -f "$d/agent.patch" ] || clean < "$d/agent.patch" > "$out/agent.patch"
   # What the tests of the attempt print on the implementation the task started from.

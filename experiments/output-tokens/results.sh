@@ -60,7 +60,11 @@ for block in "$run"/block*; do
     recorded=$(added '[.]expected$' "$d/agent.patch")
     own="$test_source"$'\n'"$recorded"
     if [ -f "$d/sent.jsonl" ]; then sent="$d/sent.jsonl"; else sent=$(mktemp); jq -c -f "$resync/sent.jq" "$d/events.jsonl" > "$sent"; fi
-    if [ -f "$d/outcomes.jsonl" ]; then outcomes="$d/outcomes.jsonl"; else outcomes=$(mktemp); jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$outcomes"; fi
+    # Which calls failed, with ./ocai put looked for in the whole command as it was sent.
+    outcomes=$(mktemp)
+    if [ -f "$d/outcomes.jsonl" ]; then first="$d/outcomes.jsonl"; else first=$(mktemp); jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$first"; fi
+    jq -c -n --slurpfile sent "$sent" --slurpfile outcomes "$first" -f "$here/put-calls.jq" > "$outcomes"
+    [ -f "$d/outcomes.jsonl" ] || rm -f "$first"
     budget=null
     if [ -x "$tokens" ] && b=$("$tokens" --session --json "$sent" 2>/dev/null); then budget=$(printf '%s' "$b" | jq -c '.tokens'); fi
     # What the agent sent for that module with the write and edit tools: the
@@ -114,7 +118,7 @@ for block in "$run"/block*; do
                      guard_401: $guard_401, guard_403: $guard_403, sign_out: $sign_out, cross_site: $cross_site },
          where_the_tokens_went: $budget }'
     [ -f "$d/sent.jsonl" ] || rm -f "$sent"
-    [ -f "$d/outcomes.jsonl" ] || rm -f "$outcomes"
+    rm -f "$outcomes"
   done
 done | jq -L "$here" -s --args '
   include "stats";

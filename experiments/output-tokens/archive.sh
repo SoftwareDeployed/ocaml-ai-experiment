@@ -40,7 +40,9 @@ for d in "$run"/block*/*/; do
   jq -r -s -f "$resync/calls.jq" "$d/summary.jsonl" | clean > "$out/calls.tsv"
   clean < "$d/agent.patch" > "$out/agent.patch"
   jq -c -f "$resync/sent.jq" "$d/events.jsonl" | clean > "$out/sent.jsonl"
-  jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$out/outcomes.jsonl"
+  jq -c -s -f "$here/outcomes.jq" "$d/summary.jsonl" > "$out/outcomes.first"
+  jq -c -n --slurpfile sent "$out/sent.jsonl" --slurpfile outcomes "$out/outcomes.first" -f "$here/put-calls.jq" > "$out/outcomes.jsonl"
+  rm -f "$out/outcomes.first"
   for file in "$auth/dream/AuthSession.rei" "$auth/dream/AuthSession.mli" "$middleware/src/server_builder.mli"; do
     [ ! -f "$d/project/$file" ] || cp "$d/project/$file" "$out/final/$(basename "$file")"
   done

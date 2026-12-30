@@ -8,6 +8,6 @@
 {"tool":"bash","failed":false,"put":false}
 {"tool":"bash","failed":true,"put":true}
 {"tool":"bash","failed":false,"put":false}
-{"tool":"bash","failed":true,"put":false}
+{"tool":"bash","failed":true,"put":true}
 {"tool":"bash","failed":false,"put":true}
 {"tool":"bash","failed":true,"put":false}
