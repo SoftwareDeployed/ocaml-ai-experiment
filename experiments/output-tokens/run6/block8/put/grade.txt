@@ -1,0 +1,7 @@
+session of its own with the request as its one prompt: yes
+scope: only the three files
+signatures: unchanged
+build and tests: ok
+acceptance: ok
+its tests on the original: fail, as they should
+RESULT pass

@@ -1,0 +1,3 @@
+{"tool":"bash","failed":true,"put":false}
+{"tool":"read","failed":false,"put":false}
+{"tool":"bash","failed":true,"put":true}

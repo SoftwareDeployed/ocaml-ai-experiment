@@ -294,6 +294,16 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 - The programs are 82 tokens smaller (49 to 116). Each opens the module it calls, which no program without the section does. One of the eight dropped one of its two indexes, which the reports do not miss.
 - The harness of that run stopped on a session that made no tool call, after its events were saved. Thirteen sessions were graded afterwards from those events with the corrected script, and every program was graded once more from the archive.
 
+**Change:** `./ocai tokens --mine DIR` prints what a shorthand could save in the sources of a project: the module prefixes they write, with what opening each module would save where that pays, and the lines they write most often. Comments and the text of strings are left out. `tokens.t` covers it.
+
+**Result:** no run, since it finds nothing to try. In the 16 modules of the second run no name is written more than three times in a module, and opening the three modules they call would save 26 tokens in a module of 670. In Resync's own packages, outside generated code, opening every module where that pays would save 5% of 215,673 tokens. The long forms that a lint for tokens would name do not occur in what the agents write. So no prelude of operators was built, and no such lint.
+
+**Result:** on a third task, a change to existing code with its tests in this repository's own fixture, the planned check was eight blocks of three arms, reported whatever the outcome. In the [sixth run](output-tokens/README.md#sixth-measured-run-a-third-task) all 24 attempts passed every gate.
+
+- The section saved 65 output tokens a session, 9% (22 to 108), which is established.
+- `put` on top of it saved the calls, two where there were five, and not the tokens: 21 fewer (−48 to 89). Its agents replaced whole definitions by their names where the others changed three lines of them.
+- Generating the section for this task showed a second defect. It asked for a test executable of the agent's own where the task names the file its tests go into. It now gives way to such a task, and none of the 16 attempts with the section stepped outside the three files.
+
 Still open are a second large task in another project and a test kit in Resync.
 
 ## Limits of the experiment

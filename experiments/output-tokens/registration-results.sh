@@ -15,7 +15,7 @@ resync="$here/../resync-sessions"
 tokens=${OCAI_TOKENS:-$here/../../_build/default/bin/tokens.exe}
 # Lines the attempt adds to files that match a pattern.
 added() { awk -v file="$1" '/^diff --git /{on = ($0 ~ file)} on && /^\+/ && !/^\+\+\+/ {print substr($0, 2)}' "$2"; }
-line() { grep "^$1: " "$2/grade.txt" | cut -d' ' -f2- || true; }
+line() { sed -n "s/^$1: //p" "$2/grade.txt"; }
 
 for block in "$run"/block*; do
   for arm in "${arms[@]}"; do

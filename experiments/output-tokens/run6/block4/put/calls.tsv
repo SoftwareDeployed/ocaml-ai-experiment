@@ -1,0 +1,2 @@
+4.271	0.14	bash ./ocai help && ./ocai source register example/lib && ./ocai source find example/lib && ./ocai source create example/lib/user_service.ml . 2>/dev/null || true
+15.184	0.522	bash ./ocai put <<'EOF' a=example/lib == $a/user_service.ml @ find let find t ~email = Hashtbl.find_opt t (String.lowercase_ascii email) == $a/user_service.ml @ regi

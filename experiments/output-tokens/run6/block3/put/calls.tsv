@@ -1,0 +1,4 @@
+2.928	0.15	bash ./ocai help && ./ocai source register example/lib && ./ocai source find example/lib && ./ocai source valid_email example/lib
+13.008	0.62	bash ./ocai put <<'EOF' a=example/lib/user_service.ml == $a @ find let key = String.lowercase_ascii let find t ~email = Hashtbl.find_opt t (key email) == $a ~   else
+15.997	0.198	bash git diff --stat; ./ocai source register example/lib; dune build --root . @all && dune runtest --root .
+19.702	0.479	bash ./ocai put <<'EOF' == example/lib/user_service.ml @ register let register t ~email ~name =   if not (valid_email email) then Error Invalid_email   else     let 

@@ -1,0 +1,62 @@
+diff --git a/example/lib/user_service.ml b/example/lib/user_service.ml
+--- a/example/lib/user_service.ml
++++ b/example/lib/user_service.ml
+@@ -2,7 +2,8 @@
+ type error = Invalid_email | Already_exists
+ 
+ let create () = Hashtbl.create 16
+-let find t ~email = Hashtbl.find_opt t email
++let email_key = String.lowercase_ascii
++let find t ~email = Hashtbl.find_opt t (email_key email)
+ 
+ let alphanumeric = function
+   | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' -> true
+@@ -30,8 +31,10 @@
+ 
+ let register t ~email ~name =
+   if not (valid_email email) then Error Invalid_email
+-  else if Hashtbl.mem t email then Error Already_exists
+   else
+-    let user = User.create ~email ~name in
+-    Hashtbl.add t email user;
+-    Ok user
++    let key = email_key email in
++    if Hashtbl.mem t key then Error Already_exists
++    else
++      let user = User.create ~email ~name in
++      Hashtbl.add t key user;
++      Ok user
+diff --git a/example/lib/user_service.mli b/example/lib/user_service.mli
+--- a/example/lib/user_service.mli
++++ b/example/lib/user_service.mli
+@@ -9,7 +9,9 @@
+     [@], and a domain with at least two dot-separated labels. Local parts
+     use ASCII letters, digits, [_], [+], and [-] in nonempty dot-separated
+     segments. Domain labels use ASCII letters, digits, and interior hyphens.
+-    An exact duplicate email is rejected. Errors leave the directory unchanged. *)
++    Emails matching an existing address up to ASCII case in either part
++    return [Already_exists]. Errors leave the directory unchanged. *)
+ 
+ val find : t -> email:string -> User.t option
+-(** Look up the exact email, without trimming or changing case. *)
++(** Look up an email ignoring ASCII case, without trimming. The returned
++    user retains the email spelling and name from the first registration. *)
+diff --git a/example/test/test_user_service.ml b/example/test/test_user_service.ml
+--- a/example/test/test_user_service.ml
++++ b/example/test/test_user_service.ml
+@@ -7,9 +7,14 @@
+ let test_registration () =
+   let directory = create () in
+   let email = "Ada.L+tag@Example-site.org" and name = " Ada " in
+-  let other = "ada.l+tag@example-site.org" in
++  let variant = "ada.l+tag@example-site.org" in
++  let other = "ada.l+other@example-site.org" in
+   let user = Result.get_ok (register directory ~email ~name) in
+   check_user user ~email ~name;
++  check_user (Option.get (find directory ~email:variant)) ~email ~name;
++  assert (register directory ~email:variant ~name:"Replacement" = Error Already_exists);
++  check_user (Option.get (find directory ~email:"ADA.L+TAG@EXAMPLE-SITE.ORG"))
++    ~email ~name;
+   assert (find directory ~email:other = None);
+   assert (find directory ~email:(" " ^ email) = None);
+   assert (find (create ()) ~email = None);

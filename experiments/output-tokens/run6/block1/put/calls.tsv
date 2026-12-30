@@ -1,0 +1,2 @@
+2.709	0.018	bash ./ocai help && grep -n . example/lib/user_service.ml; git status --short
+13.144	0.478	bash ./ocai put <<'EOF' a=example/lib == $a/user_service.ml @ find let find t ~email = Hashtbl.find_opt t (String.lowercase_ascii email) == $a/user_service.ml @ regi

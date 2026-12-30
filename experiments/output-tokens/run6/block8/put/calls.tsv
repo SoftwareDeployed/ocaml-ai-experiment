@@ -1,0 +1,3 @@
+3.272	0.207	bash ./ocai help && ./ocai source register example/lib && ./ocai source find example/lib && ./ocai source create example/lib/user_service.ml.md 2>/dev/null || true
+13.793	0.468	bash ./ocai put <<'EOF' a=example/lib/user_service.ml == $a @ find let key = String.lowercase_ascii let find t ~email = Hashtbl.find_opt t (key email) == $a @ regist
+16.598	0.068	bash dune build --root . @all && dune runtest --root .

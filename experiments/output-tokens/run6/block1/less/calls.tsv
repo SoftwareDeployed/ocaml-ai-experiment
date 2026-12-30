@@ -1,0 +1,5 @@
+3.065	0.106	bash ./ocai help && ./ocai source register example/lib && ./ocai source find example/lib && git status --short
+13.72	0.009	edit example/lib/user_service.ml
+13.721	0.008	edit example/lib/user_service.mli
+13.721	0.008	edit example/test/test_user_service.ml
+15.524	0.475	bash dune build --root . @all && dune runtest --root .

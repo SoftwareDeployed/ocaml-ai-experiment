@@ -1,0 +1,2 @@
+3.008	0.114	bash ./ocai help && ./ocai source register example/lib && ./ocai source find example/lib && git status --short
+13.693	0.484	bash ./ocai put <<'EOF' a=example/lib == $a/user_service.ml @ find let key = String.lowercase_ascii let find t ~email = Hashtbl.find_opt t (key email) == $a/user_ser
