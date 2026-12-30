@@ -214,7 +214,7 @@ takes relative paths of files in this directory.
   ocai: put --after: ../outside.ml is not a file in this directory
   [1]
   $ ../bin/ocai.exe put --after 2>&1 | head -n 1
-  Usage: ocai brief [DIR]
+  Usage: [--no-format] [--no-build] [--before DIR] PATH... | --formatters
 
 A link that leads out of the directory is not followed.
 
@@ -224,3 +224,27 @@ A link that leads out of the directory is not followed.
   [1]
   $ cat "$outside/x.ml" && rm -r "$outside" lib/link
   let  x=1
+
+A source is built where it is compiled. That can be another directory, which
+copies it, or one above that takes in its subdirectories, and it can be several.
+Building only its own would say that it builds where nothing was compiled. The
+patterns are those of Dune.
+
+  $ mkdir -p ../shared && cd ../shared && echo '(lang dune 3.12)' > dune-project
+  $ mkdir -p common js native deep/inner none
+  $ echo '(library (name js) (modules both))' > js/dune && echo 'let both = 1' > js/both.ml
+  $ printf '%s\n' '; the sources of the other build' '(copy_files#' ' (files ../js/*.{ml,mli}))' '(copy_files ../common/one.ml)' '(library (name native) (flags (:standard -w -a)))' > native/dune
+  $ echo 'let one = Both.both' > common/one.ml && echo 'let two = 2' > common/two.ml
+  $ echo '(include_subdirs unqualified) (library (name deep))' > deep/dune && echo 'let three = 3' > deep/inner/three.ml
+  $ ../bin/ocai.exe put --after js/both.ml
+  built: js native
+  $ ../bin/ocai.exe put --after common/one.ml common/two.ml
+  built: native
+  not built, since no Dune file here compiles them: common/two.ml
+  $ ../bin/ocai.exe put --after deep/inner/three.ml
+  built: deep
+  $ echo 'let both = "1"' > js/both.ml && echo 'let one = Both.both + 1' > common/one.ml
+  $ ../bin/ocai.exe put --after js/both.ml 2>&1 | head -n 3
+  dune build js native failed:
+  File "native/one.ml", line 1, characters 10-19:
+  1 | let one = Both.both + 1

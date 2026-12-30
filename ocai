@@ -6,6 +6,8 @@ usage() {
     printf '%s\n' \
         'Usage: ./ocai COMMAND' \
         '  bootstrap PROJECT         Install the standalone CLI and usage skill' \
+        '  bootstrap --pi PROJECT    Install the pi extension that formats and builds' \
+        '                            after the write and edit calls of an agent' \
         '  benchmark replay [DIR]    Rebuild and grade saved invoice trials offline' \
         '  benchmark run ARGS...     Time new plain vs ocai trials (see run --help)' \
         '  benchmark grade EXE       Check a compiled invoice implementation' \
@@ -38,9 +40,10 @@ usage() {
 case ${1:-help} in
     help|-h|--help) usage; exit 0 ;;
     bootstrap)
-        [ "$#" -eq 2 ] && [ -n "$2" ] || { usage >&2; exit 2; }
+        shift
+        case $#:${1:-} in 2:--pi) [ -n "$2" ] || { usage >&2; exit 2; } ;; 1:?*) ;; *) usage >&2; exit 2 ;; esac
         repo=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
-        exec dune exec --no-print-directory --root "$repo" ./bin/bootstrap.bc -- "$repo" "$2" ;;
+        exec dune exec --no-print-directory --root "$repo" ./bin/bootstrap.bc -- "$repo" "$@" ;;
     benchmark)
         shift
         case ${1:-help} in

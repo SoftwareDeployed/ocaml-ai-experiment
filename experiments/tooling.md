@@ -362,7 +362,10 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 - `AGENTS.md` is read by every harness, and `sync --on-write` had it say that files are formatted and built, which holds only in pi with the extension. The extension now tells the model itself, by the formatters that are there, and the flag is gone.
 - Where `dune` is not on the `PATH` of pi every change would have brought the same complaint. The check is off there, the model is told nothing, and whoever started pi is told once.
 - An editor that is connected to pi can show a change for review and say that the call worked before the file has changed. The check would have built the old file. It now looks only at files that changed on disk.
-- A project says which features it uses in a file of its own beside the extension. `extension.t` covers each of these.
+- A third of Resync's sources, 150 of 455, are compiled in more than one place, most of them copied from the build for the browser into the native one. The check built the directory of a source, and said that it builds where nothing or half of it had been compiled. It now reads the Dune files and builds every directory that compiles the source, and names one that nothing compiles (`put.t`).
+- A review found more ways to go wrong. A moved file passed for a new one and was formatted: now its layout right before the change counts too. An editor that saved while the formatter ran would have lost its text: now what was written meanwhile stays. An `ocamlformat` of another version than the project asks for made every file look like one with a layout of its own: now that is said, and the model is not told that OCaml files are formatted.
+- The installed skill came along with the check, and every agent began by reading it. The check now stands alone: `bin/after.ml`, 367 lines on the standard library alone, does the work for `./ocai put` and for the extension, and `./ocai bootstrap --pi PROJECT` puts it into `.pi/extensions/ocai/` with the extension and nothing else.
+- A project says which features it uses in a file of its own beside the extension. `extension.t`, `reason.t` and `put.t` cover these.
 
 Still open is a second large task in another project.
 

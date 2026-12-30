@@ -8,7 +8,7 @@ repo=$PWD
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin"
-cp "$repo/bin/ocai.ml" "$repo/bin/merlin_query.ml" "$work/bin/"
+cp "$repo/bin/after.ml" "$repo/bin/ocai.ml" "$repo/bin/merlin_query.ml" "$work/bin/"
 cp "$repo/bin/consumer.dune" "$work/bin/dune"
 cp -R "$repo/test" "$work/test"
 # Tests of tools that are not installed.

@@ -6,7 +6,7 @@ let usage = {|Usage: ocai brief [DIR]
        ocai source NAME[,NAME...] [DIR]
        ocai expand FILE [TYPE]
        ocai put [--no-format] [--no-build] < CHANGES
-       ocai put [--no-format] [--no-build] --after PATH...
+       ocai put [--no-format] [--no-build] [--before DIR] --after PATH...
        ocai lint [DIR]
        ocai sync [--check] [--less|--put|--put-tool] [FILE]
 
@@ -39,12 +39,13 @@ text to add at the end, == PATH ~ with text to find, a line ==>, and its
 replacement, or nothing after it to take the text out. Nothing is written
 unless every section applies, and no path leaves the current directory. It
 then formats changed sources with refmt and, where there is an .ocamlformat,
-with ocamlformat, builds their directories and prints the first error. A
-source is formatted if it is new or was in the formatter's layout at the last
-commit. One with a layout of its own is left in it, and named. A line of a
-text cannot begin with "== ".
+with ocamlformat, builds the directories that compile them, copies included,
+and prints the first error. A source is formatted if it is new or was in the
+formatter's layout before. One with a layout of its own is left in it, and
+named. A line of a text cannot begin with "== ".
 put --after PATH... does only that last part for files that something else
-has just written: it formats them and builds their directories.
+has just written. --before DIR names a directory that holds, under the same
+paths, what was in them right before.
 lint reports public values without documentation, values that can raise without
 saying so, undocumented types whose deriver adds public values, and modules
 behind an interface that use the file system, clock, randomness or standard
@@ -1451,142 +1452,7 @@ let stanza_names = function
         fields
   | _ -> []
 
-let is_dune path = List.mem (Filename.basename path) [ "dune"; "dune-project"; "dune-workspace" ]
-
-(* The exit code of a program and what it wrote to standard output. *)
-let captured ?stdin command arguments =
-  let out = Filename.temp_file "ocai" ".out" in
-  let code = Sys.command (Filename.quote_command command ?stdin ~stdout:out ~stderr:Filename.null arguments) in
-  let output = In_channel.with_open_bin out In_channel.input_all in
-  (try Sys.remove out with Sys_error _ -> ());
-  (code, output)
-
-(* Whether a text is as the formatter writes it. [`No_formatter] where there is
-   none to ask, and [`Unreadable] where it cannot read the text. *)
-let layout path text =
-  let copy = Filename.temp_file "ocai" (Filename.extension path) in
-  Out_channel.with_open_bin copy (fun out -> output_string out text);
-  let code, printed =
-    if is_reason path then captured "refmt" [ copy ]
-    else captured ~stdin:copy "ocamlformat" [ "--name"; path; "-" ]
-  in
-  (try Sys.remove copy with Sys_error _ -> ());
-  match code with
-  | 0 -> if String.trim printed = String.trim text then `Formatted else `Own
-  | 127 -> `No_formatter
-  | _ -> `Unreadable
-
-(* Whether a changed source is to be formatted: it is new, or it was as the
-   formatter writes it. That is asked of the last commit and not of the text
-   before the change, since a step can take several changes, and a new file
-   can be unreadable after the first. Outside a repository [before] has to do:
-   the text before the change, if there was one. *)
-let formats ~before path =
-  match captured "git" [ "show"; "HEAD:./" ^ path ] with
-  | 0, committed -> ( match layout path committed with `Formatted | `No_formatter -> true | `Own | `Unreadable -> false)
-  | _ -> (
-      fst (captured "git" [ "rev-parse"; "--quiet"; "--verify"; "HEAD" ]) = 0
-      || match before path with None -> true | Some text -> layout path text <> `Own)
-
-(* What put does once the files are written: layout, then a build. [text]
-   gives what was written to a path, and [before] what was there before the
-   change, if anything was. *)
-let after_writing ~format ~build ~text ~before changed =
-  let read path = In_channel.with_open_bin path In_channel.input_all in
-  (* Layout is the formatter's work, so that it need not be written. But a
-     file with a layout of its own keeps it: formatted, it would bury the
-     change among lines that nobody meant to touch. *)
-  let run command arguments =
-    let log = Filename.temp_file "ocai" ".log" in
-    let code = Sys.command (Filename.quote_command command ~stdout:log ~stderr:log arguments) in
-    let output = read log in
-    (try Sys.remove log with Sys_error _ -> ());
-    (code, output)
-  in
-  let first_lines n output =
-    String.split_on_char '\n' output |> List.filter (( <> ) "") |> List.filteri (fun i _ -> i < n) |> String.concat "\n"
-  in
-  if format then (
-    let sources =
-      List.filter (fun p -> is_reason p || ((is_interface p || is_implementation p) && Sys.file_exists ".ocamlformat")) changed
-    in
-    let sources, own = List.partition (formats ~before) sources in
-    let reason, ocaml = List.partition is_reason sources in
-    let formatter command arguments files =
-      if files <> [] then
-        match run command (arguments @ files) with
-        | 0, _ -> Printf.printf "formatted with %s: %d\n" command (List.length files)
-        | 127, _ -> Printf.printf "%s is not on PATH: %d not formatted\n" command (List.length files)
-        | _ ->
-            (* A formatter stops at the first file it cannot read and leaves
-               those after it as they were. So each file is formatted on its
-               own, and only those that fail are reported. *)
-            let failed =
-              List.filter_map (fun file ->
-                  match run command (arguments @ [ file ]) with 0, _ -> None | _, said -> Some (file, said))
-                files
-            in
-            let formatted = List.length files - List.length failed in
-            if formatted > 0 then Printf.printf "formatted with %s: %d\n" command formatted;
-            (* Each file that fails, with what the formatter said of it. *)
-            List.iter (fun (_, said) -> Printf.printf "%s could not format:\n%s\n" command (first_lines 6 said)) failed;
-            let failed = List.map fst failed in
-            (* A brace and a bar after a closing parenthesis or a name open a
-               block and its first case: a string cannot stand there. *)
-            let trap text =
-              let rec from i =
-                match find_from text i "{|" with
-                | None -> false
-                | Some at ->
-                    let rec before k = if k >= 0 && (text.[k] = ' ' || text.[k] = '\n' || text.[k] = '\t') then before (k - 1) else k in
-                    let k = before (at - 1) in
-                    (k >= 0
-                     && (text.[k] = ')' || text.[k] = '_' || (text.[k] >= 'a' && text.[k] <= 'z')
-                         || (text.[k] >= 'A' && text.[k] <= 'Z') || (text.[k] >= '0' && text.[k] <= '9')))
-                    || from (at + 2)
-              in
-              from 0
-            in
-            if command = "refmt" && List.exists (fun path -> trap (text path)) failed then
-              print_endline "In Reason {| begins a string: write { | with a space."
-    in
-    formatter "refmt" [ "--in-place" ] reason;
-    formatter "ocamlformat" [ "--inplace" ] ocaml;
-    if own <> [] then Printf.printf "left in their own layout: %s\n" (String.concat " " own));
-  if build then
-    (* Only what Dune builds: a note or a recorded output needs no build. *)
-    let dirs =
-      List.filter (fun p -> is_interface p || is_implementation p || is_dune p) changed
-      |> List.map Filename.dirname |> List.sort_uniq compare
-    in
-    if dirs <> [] then
-      match run "dune" ("build" :: dirs) with
-      | 0, _ -> Printf.printf "built: %s\n" (String.concat " " dirs)
-      | _, output ->
-          Printf.printf "dune build %s failed:\n%s\n" (String.concat " " dirs) (first_lines 30 output);
-          exit 1
-
-(* The same for files that something else has just written, such as a tool of
-   the harness: put --after PATH... *)
-let put_after ~format ~build paths =
-  (* A link may lead out of this directory, which the spelling of a path does
-     not show. So the place a path leads to is looked at too. *)
-  let root = Unix.realpath "." in
-  let inside = if String.ends_with ~suffix:"/" root then root else root ^ "/" in
-  let changed =
-    List.map (fun raw ->
-        if not (Filename.is_relative raw) then fail "put --after: give %s relative to this directory" raw;
-        let parts = List.filter (fun part -> part <> "" && part <> ".") (String.split_on_char '/' raw) in
-        if parts = [] || List.mem ".." parts then fail "put --after: %s is not a file in this directory" raw;
-        let path = String.concat "/" parts in
-        if not (Sys.file_exists path) || Sys.is_directory path then fail "put --after: %s is not a file" path;
-        if not (String.starts_with ~prefix:inside (Unix.realpath path)) then
-          fail "put --after: %s leads out of this directory" path;
-        path)
-      paths
-    |> List.sort_uniq compare
-  in
-  after_writing ~format ~build ~before:(fun _ -> None) ~text:(fun path -> In_channel.with_open_bin path In_channel.input_all) changed
+let is_dune = After.is_dune
 
 (* One call for all the changes of a step. About 30% of what an agent writes
    is the packaging of its tool calls: the path of every call, the JSON around
@@ -1894,7 +1760,7 @@ let put ~format ~build () =
        ^ match error with Sys_error message -> message | Unix.Unix_error (code, _, at) -> at ^ ": " ^ Unix.error_message code | _ -> "");
      nothing ());
   List.iter print_endline (List.rev !notes);
-  after_writing ~format ~build ~text:(Hashtbl.find planned) ~before:(fun path -> List.assoc path before) changed
+  if not (After.follow ~format ~build ~before:(fun path -> List.assoc path before) changed) then exit 1
 
 (* What the preprocessors made of a source file, and so what a deriver
    generated for a type. Dune keeps the tree it compiled beside each library's
@@ -2093,18 +1959,7 @@ let () =
     | [ _; ("-h" | "--help" | "help") ] -> print_endline usage
     | _ :: "put" :: flags when List.for_all (fun flag -> List.mem flag [ "--no-format"; "--no-build" ]) flags ->
         put ~format:(not (List.mem "--no-format" flags)) ~build:(not (List.mem "--no-build" flags)) ()
-    | _ :: "put" :: rest when List.mem "--after" rest -> (
-        let rec split flags = function
-          | "--after" :: paths -> (List.rev flags, paths)
-          | flag :: rest -> split (flag :: flags) rest
-          | [] -> (List.rev flags, [])
-        in
-        match split [] rest with
-        | flags, (_ :: _ as paths)
-          when List.for_all (fun flag -> List.mem flag [ "--no-format"; "--no-build" ]) flags
-               && not (List.exists (String.starts_with ~prefix:"-") paths) ->
-            put_after ~format:(not (List.mem "--no-format" flags)) ~build:(not (List.mem "--no-build" flags)) paths
-        | _ -> prerr_endline usage; exit 2)
+    | _ :: "put" :: rest when List.mem "--after" rest -> exit (After.main (List.filter (( <> ) "--after") rest))
     | [ _; "source"; query ] -> source query "."
     | [ _; "source"; query; dir ] -> source query dir
     | [ _; "expand"; file ] -> expand file None

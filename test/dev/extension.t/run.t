@@ -95,9 +95,9 @@ nothing and nothing is looked at.
 
   $ last() { printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = 2\n"}}]]'; }
   $ last | TOLD=$PWD/told pi check > /dev/null && cat told
-  After the `write` and `edit` calls of a message an extension looks at the OCaml, Reason and Dune files they changed. The message's last result says what came of it, after the words `After the changes of this message:`, with the first error.
-  - It builds the directories of those files. Do not run `dune build` for that. It does not build what depends on them: check that yourself, once, when the work is done.
-  - It formats a Reason file that is new, or was in the formatter's layout at the last commit. Do not run a formatter. Write such a file with as few line breaks and as little indentation as the syntax allows. In Reason keep the space in `{ |`, since `{|` begins a string.
+  After the `write` and `edit` calls of a message an extension looks at the OCaml, Reason and Dune files they changed. The message's last result then says what came of it, after the words `After the changes of this message:`, with the first error. Without these words nothing was looked at.
+  - It builds the directories that compile those files, also where a build copies them, and names them. Do not run `dune build` for that. It does not build what depends on them: check that yourself, once, when the work is done.
+  - It formats a Reason file that is new, or has been in the formatter's layout. Do not run a formatter. Write such a file with as few line breaks and as little indentation as the syntax allows. In Reason keep the space in `{ |`, since `{|` begins a string.
   - A file with a layout of its own is left in it, and the result names it. There, write your change in the layout around it.
   $ last | TOLD=$PWD/told pi put > /dev/null && cat told
   nothing
@@ -135,12 +135,13 @@ the old file.
   write
     Pending review. Nothing written yet.
 
-A project has the extension in `.pi/extensions/ocai/`, beside a file that says
-which of the three it uses. There `put` is not among them.
+A project has the extension in `.pi/extensions/ocai/` with the program that does
+the work, and needs no `./ocai` for it. A file of its own says which of the three
+it uses. There `put` is not among them.
 
-  $ mkdir -p .pi/extensions/ocai && cp ../../../../pi-extension/ocai.ts .pi/extensions/ocai/
-  $ printf '%s\n' 'import { ocai } from "./ocai.ts";' 'export default ocai("check");' > .pi/extensions/ocai/index.ts
-  $ TOLD=$PWD/told pi project <<'END' && head -n 1 told | cut -c1-60 && rm -r told .pi
+  $ ocamlrun ../../../../bin/bootstrap.bc ../../../.. --pi . && mv ocai kept && git status --short .pi
+  ?? .pi/
+  $ TOLD=$PWD/told pi project <<'END' && head -n 1 told | cut -c1-60 && rm -r told .pi && mv kept ocai
   > [[{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = 1 + true\n"}}],
   >  [{"call": "put", "arguments": {"changes": "== lib/b.ml\nlet two = 2"}}],
   >  [{"call": "write", "arguments": {"path": "lib/b.ml", "content": "let two = A.one + 1\n"}}]]
@@ -240,7 +241,7 @@ after a time, with all that it started. These stand in for `./ocai` and write
 down the processes they are and start.
 
   $ rm ocai .ocai-protected
-  $ fake() { printf '%s\n' '#!/bin/sh' 'echo $$ >> processes' "$@" > ocai && chmod +x ocai; }
+  $ fake() { printf '%s\n' '#!/bin/sh' 'case "$*" in *--formatters) exit;; esac' 'echo $$ >> processes' "$@" > ocai && chmod +x ocai; }
   $ change() { rm -f lib/f.ml; printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/f.ml", "content": "let f = 1\n"}}]]'; }
   $ processes() { for p in $(cat processes); do if kill -0 "$p" 2> /dev/null; then echo runs; else echo ended; fi; done; rm processes; }
   $ fake 'echo building' 'sleep 300 &' 'echo $! >> processes' 'wait'
@@ -308,16 +309,15 @@ session ends before that, it is not started.
   $ processes
   ended
 
-A check that fails without a word, or cannot run, says that much.
+A check that fails without a word says that much. One that cannot be started at
+all is off from the beginning.
 
-  $ printf '%s\n' '#!/bin/sh' 'exit 3' > ocai && change | pi check
+  $ fake 'exit 3' && change | pi check && rm processes
   write
     After the changes of this message:
-    ./ocai put --after ended with 3 and said nothing: whether they build is not known.
+    The build ended with 3 and said nothing: whether they build is not known.
   $ chmod -x ocai && change | pi check
   write
-    After the changes of this message:
-    ./ocai did not run, spawn ./ocai EACCES: whether they build is not known.
 
 Without `./ocai` in the project the tool says so, and the check stays silent.
 

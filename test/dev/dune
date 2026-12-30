@@ -8,4 +8,5 @@
  (enabled_if
   (and %{bin-available:pi} %{bin-available:refmt} %{bin-available:timeout}
    %{bin-available:setsid}))
- (deps ../../bin/ocai.exe ../../pi-extension/ocai.ts))
+ (deps ../../bin/ocai.exe ../../bin/bootstrap.bc ../../bin/after.ml
+  (glob_files ../../pi-extension/*)))

@@ -288,3 +288,31 @@ new.
   $ cat New.re && git diff --stat Own.re | tail -n 1
   let d = 4;
    1 file changed, 1 insertion(+)
+
+A file that was moved is not new: it keeps the layout it had before the change,
+which --before gives. An editor that saves the file while the formatter works
+keeps what it saved. What git ignores is left alone.
+
+  $ git mv Own.re Moved.re && mkdir -p before && cp Moved.re before/ && printf 'let  e=5;\n' >> Moved.re
+  $ ../bin/ocai.exe put --no-build --before before --after Moved.re
+  left in their own layout: Moved.re
+  $ mkdir -p shim && printf '%s\n' '#!/bin/sh' "[ \"\$1\" = --version ] || echo '/* saved */' >> New.re" 'exec "$REFMT" "$@"' > shim/refmt && chmod +x shim/refmt
+  $ printf 'let  d=5;\n' > New.re && REFMT=$(command -v refmt) PATH=$PWD/shim:$PATH ../bin/ocai.exe put --no-build --after New.re
+  not formatted, since something else wrote them meanwhile: New.re
+  $ head -n 2 New.re
+  let  d=5;
+  /* saved */
+  $ echo generated > .gitignore && mkdir generated && printf 'let  a=1;\n' > generated/G.re
+  $ ../bin/ocai.exe put --after generated/G.re && cat generated/G.re
+  let  a=1;
+
+ocamlformat works by the settings of the project, which can ask for a version of
+it. Where it does not work, that is said and nothing is formatted.
+
+  $ echo 'version = 0.0.1' > .ocamlformat && printf 'let  a=1\n' > a.ml
+  $ printf '%s\n' '#!/bin/sh' 'echo "ocamlformat: expected version 0.0.1 and got 0.28.1" >&2' 'exit 1' > shim/ocamlformat && chmod +x shim/ocamlformat
+  $ PATH=$PWD/shim:$PATH ../bin/ocai.exe put --no-build --after a.ml && cat a.ml
+  ocamlformat does not work here: ocamlformat: expected version 0.0.1 and got 0.28.1: 1 not formatted
+  let  a=1
+  $ REFMT=$(command -v refmt) PATH=$PWD/shim:$PATH ../bin/ocai.exe put --after --formatters
+  refmt
