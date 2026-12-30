@@ -5,3 +5,8 @@
  (modules bootstrap)
  (modes byte)
  (libraries unix))
+
+(executable
+ (name tokens)
+ (modules tokens)
+ (libraries unix yojson))

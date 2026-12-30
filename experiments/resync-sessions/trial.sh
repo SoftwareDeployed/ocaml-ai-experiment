@@ -143,10 +143,18 @@ grade() {   # LABEL BUILD_TARGET [COMMAND...]
   echo "lint findings in the auth package: $(printf '%s\n' "$lint" | grep -cE '^[^ :]+:[0-9]+: ' || true) (16 at the start)"
   # Reported, not graded: is what the task gave still there word for word, and
   # is every changed source as the project's formatter writes it?
-  given_text() { awk -v file="$1" '/^diff --git /{on = ($0 ~ file)} on && /^\+/ && !/^\+\+\+/ {print substr($0, 2)}' "$snap/reference.patch" | tr -s '[:space:]' ' '; }
-  as_given() { # FILE PATTERN: the text the reference adds to FILE is in it, whatever the line breaks
+  # Layout does not count: a formatter may move every line break, and the two
+  # declarations need not stay next to each other. Each paragraph of what the
+  # reference adds has to be in the file once all white space is taken out.
+  given_text() { awk -v file="$1" '/^diff --git /{on = ($0 ~ file)} on && /^\+/ && !/^\+\+\+/ {print substr($0, 2)}' "$snap/reference.patch" | awk 'BEGIN { RS = "" } { gsub(/[[:space:]]/, ""); print }'; }
+  as_given() { # FILE PATTERN
     [ -f "$project/$1" ] || { echo no; return; }
-    case "$(tr -s '[:space:]' ' ' < "$project/$1")" in *"$(given_text "$2")"*) echo yes ;; *) echo no ;; esac
+    local have paragraph result=yes
+    have=$(tr -d '[:space:]' < "$project/$1")
+    while IFS= read -r paragraph; do
+      case $have in *"$paragraph"*) ;; *) result=no ;; esac
+    done < <(given_text "$2")
+    echo "$result"
   }
   echo "as the task gives them: AuthSession.rei $(as_given "$auth/dream/AuthSession.rei" 'dream/AuthSession[.]rei$'), server_builder.mli $(as_given "$middleware/src/server_builder.mli" 'src/server_builder[.]mli$')"
   formatted() { # NAME, text on standard input: is it as the project's formatter writes it?

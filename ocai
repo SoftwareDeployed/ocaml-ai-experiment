@@ -17,6 +17,7 @@ usage() {
         '  source NAME[,NAME...] [DIR]  Show the definitions of names, as written' \
         '  expand FILE [TYPE]        Show what derivers generated in FILE at the last build' \
         '  lint [DIR]                Check interfaces are documented and say how they fail' \
+        '  tokens [FILE...]          Count the tokens a model would write; --session, --dictionary' \
         '  sync [--check] [--less] [FILE]  Write the brief into AGENTS.md, or check it is current;' \
         '                            --less adds a section on writing fewer output tokens' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
@@ -50,6 +51,7 @@ case ${1:-help} in
         dune build "$exe"
         exec "${DUNE_BUILD_DIR:-_build}/default/$exe" "$@" ;;
     brief|map|show|source|expand|lint|sync) exec dune exec bin/ocai.exe -- "$@" ;;
+    tokens) shift; exec dune exec --no-print-directory bin/tokens.exe -- "$@" ;;
     type|definition|refs) [ "$#" -eq 3 ] || { usage >&2; exit 2; } ;;
     holes) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
     check|verify|selftest) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;

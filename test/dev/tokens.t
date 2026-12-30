@@ -1,0 +1,64 @@
+`tokens` counts what text costs a model to write. It splits the text the way
+the vocabulary's tokenizer does, then merges bytes by rank. The vocabulary is
+not in the repository, so these tests use a small one of their own: the 256
+bytes and four merges.
+
+  $ for i in $(seq 0 255); do printf "$(printf '\\%03o' "$i")" | base64; done | awk '{ print $0 " " NR - 1 }' > vocabulary
+  $ n=256; for token in le let ' x' '=>'; do echo "$(printf '%s' "$token" | base64) $n"; n=$((n + 1)); done >> vocabulary
+  $ export OCAI_VOCABULARY=$PWD/vocabulary
+
+A word takes the character before it, digits go by threes, punctuation is a
+run that may start with one space, a line break ends the white space before
+it, and the last space of an indentation goes with what follows.
+
+  $ printf 'let x1 = HTTPServer.get(a, "b")\n  if x then y\n\n\tdon'"'"'t 1209600 ((f)) /* c */\n' > sample
+  $ ../../bin/tokens.exe --pieces sample | paste -sd' ' -
+  "let" " x" "1" " =" " HTTPServer" ".get" "(a" "," " \"" "b" "\")\n" " " " if" " x" " then" " y" "\n\n" "\tdon't" " " "120" "960" "0" " ((" "f" "))" " /*" " c" " */\n"
+
+A piece that is in the vocabulary is one token. Otherwise its bytes are joined
+pair by pair, lowest rank first: ` let` becomes a space and `let`, and ` =>` a
+space and `=>`.
+
+  $ printf 'let x => let\n' | ../../bin/tokens.exe
+  7
+  $ printf 'let' > a && printf 'x => x' > b && ../../bin/tokens.exe a b -
+        1  a
+        4  b
+        0  -
+        5  total
+
+`--session` says where the output tokens of a session went, from what the
+model sent: code by kind of file, comments, paths, the JSON around the
+arguments, text to find and commands.
+
+  $ cat > sent.jsonl <<'END'
+  > {"output":200,"reasoning":4,"ms":900,"parts":[{"thinking":"let"},{"call":"write","arguments":{"path":"lib/a.ml","content":"(* x *)\nlet x\n"}},{"call":"edit","arguments":{"path":"lib/a.mli","edits":[{"oldText":"let","newText":"(** x *)\nlet x"}]}}]}
+  > {"output":40,"reasoning":0,"ms":300,"parts":[{"call":"bash","arguments":{"command":"dune build lib/a.ml 'x/y'"}},{"text":"let"}]}
+  > END
+  $ ../../bin/tokens.exe --session sent.jsonl
+  sent.jsonl: 240 output tokens reported, 3 tool calls
+         4    1.7%  implementation code
+         0    0.0%  test code
+         3    1.2%  interface signatures
+         0    0.0%  build files
+         0    0.0%  recorded test output
+         7    2.9%  documentation comments of interfaces
+         6    2.5%  other comments
+        25   10.4%  paths
+        87   36.2%  argument names and JSON structure
+         3    1.2%  JSON escaping of file text
+         1    0.4%  text to find, in edits
+        17    7.1%  shell commands without their paths
+         2    0.8%  messages and reasoning summaries
+         4    1.7%  hidden reasoning
+        81   33.8%  not accounted
+  $ ../../bin/tokens.exe --session --json sent.jsonl | cut -c1-74
+  {"file":"sent.jsonl","reported":240,"calls":3,"tokens":{"implementation co
+
+Without a vocabulary it says how to get one.
+
+  $ OCAI_VOCABULARY=nowhere ../../bin/tokens.exe a
+  ocai: no vocabulary at nowhere. Run ./ocai tokens --fetch once, or set OCAI_VOCABULARY.
+  [1]
+  $ ../../bin/tokens.exe --bogus 2>&1 | head -n 1
+  Usage: ocai tokens [FILE...]

@@ -11,6 +11,8 @@ mkdir "$work/bin"
 cp "$repo/bin/ocai.ml" "$repo/bin/merlin_query.ml" "$work/bin/"
 cp "$repo/bin/consumer.dune" "$work/bin/dune"
 cp -R "$repo/test" "$work/test"
+# Tests of tools that are not installed.
+rm -rf "$work/test/dev"
 echo '(lang dune 3.12)' > "$work/dune-project"
 cd "$work"
 export DUNE_CACHE=disabled
