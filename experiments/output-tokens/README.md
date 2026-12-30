@@ -302,6 +302,21 @@ Where the tokens went, as the median of each arm:
 - **It did not touch the packaging**: paths, argument names and text to find are 1,326 tokens without it and 1,271 with it.
 - **What is left with both** is 4,057 tokens, of which 1,289 are those three rows and 564 are shell commands. That is what the second run is about.
 
+What the shell commands were for, by the program each one runs (`./ocai tokens --commands`), paths included:
+
+| Median tokens per attempt | `ocai` | `less` | `less_given` |
+| --- | ---: | ---: | ---: |
+| Looking at files: `rg`, `head`, `sed` and the like | 331 | 427 | 348 |
+| `./ocai` lookups | 334 | 160 | 160 |
+| `dune` | 122 | 80 | 89 |
+| Formatters | 0 | 58 | 64 |
+| `git` | 37 | 28 | 25 |
+| Names for paths, `a=some/directory` | 0 | 124 | 129 |
+| Other | 37 | 113 | 89 |
+
+- **Looking things up is an eighth of what is left**: 508 tokens in `less_given`. With the section the agents call `./ocai` half as much and read with `rg` and `head` instead, for fewer tokens in all.
+- **Naming a directory once in each call buys little.** The names cost 124 tokens, and the paths row fell by 51 with them included.
+
 ### A check on the control: the day, or a line of help
 
 The control arm of this run differs from the same arm a day earlier in two ways. One is the day. The other is the help of the CLI, which every agent of that arm reads once: since the `--less` option exists, `./ocai help` says in one line that the option "adds a section on writing fewer output tokens". The request is the same byte for byte.
@@ -326,6 +341,12 @@ One attempt of the `put_given` arm was run first and is not counted, to see that
 - **The measure** is the output tokens the API reports: `less_given` minus `put_given` within a block, as a mean with its 95% interval.
 - **What `put` is for**, counted in each arm: calls to `write`, `edit` and `./ocai put`; the tokens spent on paths, on argument names and JSON structure, and on text to find; and how many `put` calls failed, since a call that has to be sent again costs more than it saves.
 - **The gates** of the first run, and how many attempts wrote the one test.
+
+## Third measured run: another model
+
+Everything above is one model, `openai-codex/gpt-6.3-astra`, and the dictionary of what is cheap to write differs from one model family to the next.
+
+The plan, written before the run: four blocks of the arms `ocai` and `less_given` with `anthropic/claude-sonnet-5-6`, from the commit of the second run, on the same task with the same suites, the order alternating, reported whatever the outcome. The measures are the output tokens the API reports and the seconds, `ocai` minus `less_given` within blocks, and the gates of the first run. One attempt is run first and not counted, to see that the harness reads this provider's answers.
 
 ## Risks
 

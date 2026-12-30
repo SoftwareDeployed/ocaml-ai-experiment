@@ -9,4 +9,4 @@ def median: sort | if length % 2 == 1 then .[(length - 1) / 2] else (.[length / 
   ( $all[0].tokens | keys_unsorted[] | . as $key
     | ([ $all[].tokens[$key] ] | median) as $m
     | "| \($key) | \($m | round) | \(($m / $total * 1000 | round) / 10)% |" ),
-  "", "\($all | length) sessions; median \($total | round) output tokens and \([ $all[].calls ] | median) tool calls a session"
+  "", "\($all | length) sessions; median \($total | round) output tokens and \([ $all[].calls ] | median) calls a session"

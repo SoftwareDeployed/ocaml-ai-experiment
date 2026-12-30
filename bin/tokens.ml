@@ -722,6 +722,97 @@ let budget ranks path =
   add "not accounted" (!reported - counted);
   (!reported, !calls, List.map (fun key -> (key, Option.value ~default:0 (Hashtbl.find_opt tally key))) categories)
 
+(* What the shell commands of a session were for: each simple command of a
+   call by the program it runs. The text given to ./ocai put is not a
+   command and is left out. *)
+let purposes =
+  [ "looking at files"; "./ocai lookups"; "./ocai put"; "dune"; "formatters"; "git"; "names for paths"; "other" ]
+
+let purpose text =
+  let words =
+    String.map (fun c -> if c = '\t' || c = '\n' then ' ' else c) text |> String.split_on_char ' ' |> List.filter (( <> ) "")
+  in
+  let assignment word =
+    match String.index_opt word '=' with
+    | Some at when at > 0 -> String.for_all (fun c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c = '_') (String.sub word 0 at)
+    | _ -> false
+  in
+  let rec program = function word :: rest when assignment word -> program rest | rest -> rest in
+  match program words with
+  | [] -> if words = [] then "other" else "names for paths"
+  | ("./ocai" | "ocai") :: "put" :: _ -> "./ocai put"
+  | ("./ocai" | "ocai") :: _ -> "./ocai lookups"
+  | "dune" :: _ -> "dune"
+  | ("refmt" | "ocamlformat") :: _ -> "formatters"
+  | "git" :: _ -> "git"
+  | word :: _
+    when List.mem word
+           [ "rg"; "grep"; "head"; "tail"; "sed"; "awk"; "cat"; "ls"; "find"; "wc"; "cut"; "sort"; "uniq"; "tr"; "nl"; "tree";
+             "ocamlfind"; "opam"; "xargs"; "file"; "stat"; "diff"; "cmp"; "od" ] ->
+      "looking at files"
+  | _ -> "other"
+
+(* The simple commands of a shell command: split at ; | & and line breaks
+   that are not inside quotes or a command substitution. *)
+let simple_commands command =
+  let n = String.length command in
+  let found = ref [] and current = Buffer.create 64 and quote = ref None and depth = ref 0 in
+  let flush () =
+    if String.trim (Buffer.contents current) <> "" then found := Buffer.contents current :: !found;
+    Buffer.clear current
+  in
+  for i = 0 to n - 1 do
+    let c = command.[i] in
+    match !quote with
+    | Some q ->
+        Buffer.add_char current c;
+        if c = q then quote := None
+    | None ->
+        if c = '\'' || c = '"' then (quote := Some c; Buffer.add_char current c)
+        else if c = '(' && i > 0 && command.[i - 1] = '$' then (incr depth; Buffer.add_char current c)
+        else if c = ')' && !depth > 0 then (decr depth; Buffer.add_char current c)
+        else if c = '&' && ((i > 0 && command.[i - 1] = '>') || (i + 1 < n && command.[i + 1] = '>')) then
+          (* A redirection such as 2>&1, not the end of a command. *)
+          Buffer.add_char current c
+        else if !depth = 0 && (c = ';' || c = '|' || c = '&' || c = '\n') then flush ()
+        else Buffer.add_char current c
+  done;
+  flush ();
+  List.rev !found
+
+let commands ranks path =
+  let tally = Hashtbl.create 8 in
+  let add key n = Hashtbl.replace tally key (n + Option.value ~default:0 (Hashtbl.find_opt tally key)) in
+  let reported = ref 0 and calls = ref 0 in
+  In_channel.with_open_bin path (fun channel ->
+      let rec read () =
+        match In_channel.input_line channel with
+        | None -> ()
+        | Some "" -> read ()
+        | Some line ->
+            (match Yojson.Safe.from_string line with
+             | `Assoc message as json ->
+                 (match List.assoc_opt "output" message with Some (`Int n) -> reported := !reported + n | _ -> ());
+                 (match List.assoc_opt "parts" message with
+                  | Some (`List parts) ->
+                      List.iter (fun (part : Yojson.Safe.t) ->
+                          if text_at part [ Key "call" ] = "bash" then (
+                            incr calls;
+                            let shell =
+                              put_lines (text_at part [ Key "arguments"; Key "command" ])
+                              |> List.filter_map (function Shell text -> Some text | _ -> None)
+                              |> String.concat "\n"
+                            in
+                            List.iter (fun simple -> add (purpose simple) (count ranks simple)) (simple_commands shell)))
+                        parts
+                  | _ -> ());
+                 ignore json
+             | _ -> ());
+            read ()
+      in
+      read ());
+  (!reported, !calls, List.map (fun key -> (key, Option.value ~default:0 (Hashtbl.find_opt tally key))) purposes)
+
 (* What the same thing costs written two ways, and which operators are one
    token: the answers differ from one vocabulary to the next. *)
 let dictionary ranks =
@@ -768,6 +859,7 @@ let usage =
   {|Usage: ocai tokens [FILE...]
        ocai tokens --pieces [FILE]
        ocai tokens --session [--json] SENT.jsonl...
+       ocai tokens --commands [--json] SENT.jsonl...
        ocai tokens --dictionary
        ocai tokens --fetch
 
@@ -775,6 +867,8 @@ Counts the tokens of files, or of standard input without a file or with -.
 --session prints where the output tokens of a session went, from the sent.jsonl
 that the trial archive keeps: code by kind, comments, paths, the JSON around
 tool arguments, text to find, commands.
+--commands prints what the shell commands of a session were for, by the
+program each one runs: looking at files, ./ocai, dune, formatters, git.
 --pieces prints the pieces the text is split into before bytes are merged.
 --dictionary prints which operators are one token and what OCaml forms cost.
 --fetch downloads the vocabulary (o200k_base) to the cache; OCAI_VOCABULARY
@@ -800,13 +894,13 @@ let () =
           go e)
       in
       go 0
-  | "--session" :: rest ->
+  | (("--session" | "--commands") as mode) :: rest ->
       let as_json = List.mem "--json" rest in
       let files = List.filter (fun a -> a <> "--json") rest in
       if files = [] then (prerr_endline usage; exit 2);
       let ranks = load (vocabulary_path ()) in
       List.iter (fun file ->
-          let reported, calls, rows = budget ranks file in
+          let reported, calls, rows = if mode = "--session" then budget ranks file else commands ranks file in
           if as_json then
             print_endline
               (Yojson.Safe.to_string
@@ -814,7 +908,8 @@ let () =
                     [ ("file", `String file); ("reported", `Int reported); ("calls", `Int calls);
                       ("tokens", `Assoc (List.map (fun (key, n) -> (key, `Int n)) rows)) ]))
           else (
-            Printf.printf "%s: %d output tokens reported, %d tool calls\n" file reported calls;
+            Printf.printf "%s: %d output tokens reported, %d %s\n" file reported calls
+              (if mode = "--session" then "tool calls" else "shell calls");
             List.iter (fun (key, n) ->
                 Printf.printf "  %6d  %5.1f%%  %s\n" n
                   (if reported = 0 then 0. else 100. *. float_of_int n /. float_of_int reported) key)

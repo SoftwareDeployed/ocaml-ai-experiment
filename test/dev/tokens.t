@@ -100,3 +100,20 @@ lines that address a change as paths, the rest as the text of files.
          2    1.7%  text to find, in edits
         16   13.3%  shell commands without their paths
          7    5.8%  not accounted
+
+`--commands` says what the shell commands of a session were for, by the
+program each one runs. The text given to `./ocai put` is not a command.
+
+  $ cat > shell.jsonl <<'END'
+  > {"output":200,"reasoning":0,"ms":1,"parts":[{"call":"bash","arguments":{"command":"a=lib/core; rg -n x $a | head -5; ./ocai show X $a && dune build $a 2>&1 | tail -3; git status"}},{"call":"bash","arguments":{"command":"refmt --in-place a.re\n./ocai put <<'EOF'\n== a.ml\nlet x; dune\nEOF\necho \"done; not git\""}}]}
+  > END
+  $ ../../bin/tokens.exe --commands shell.jsonl
+  shell.jsonl: 200 output tokens reported, 2 shell calls
+        27   13.5%  looking at files
+        18    9.0%  ./ocai lookups
+        18    9.0%  ./ocai put
+        20   10.0%  dune
+        21   10.5%  formatters
+        11    5.5%  git
+        10    5.0%  names for paths
+        23   11.5%  other
