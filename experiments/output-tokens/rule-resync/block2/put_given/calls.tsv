@@ -1,0 +1,10 @@
+1.732	0.12	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $r; git status --short; find $a 
+5.241	0.021	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware/src; cat $a/native/Auth.ml $a/js/Auth.re $a/dream/AuthSession.rei $r/server_
+5.241	0.034	bash d=$(ocamlfind query dream); grep -n -B2 -A25 "origin_referrer_check\\|val invalidate_session\\|val set_session_field\\|val session_field\\|val memory_sessions\\|val 
+10.895	0.032	bash cat packages/reason-realtime/stream/native/dune packages/reason-realtime/stream/js/dune 2>/dev/null; grep -rn "universal_reason_react_auth\\|auth/js\\|auth/native
+63.419	1.777	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth r=packages/reason-realtime/dream-middleware/src == $a/dune (dirs js native dream test) == $a/js/dune (
+68.773	0.06	bash git diff --stat; a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re 2>&1 | head -150; which pg_ctl postgres pg_isready
+77.655	0.161	bash a=packages/universal-reason-react/auth; python3 - <<'EOF' import subprocess def redo(p, subs):     s = subprocess.check_output(['git','show','HEAD:'+p]).decode(
+95.201	0.941	bash ./ocai put <<'EOF' a=packages/universal-reason-react/auth/test == $a/dune + (test (name auth_session_test) (modules auth_session_test) (modes native)  (librarie
+98.576	1.24	bash a=packages/universal-reason-react/auth/test; ./ocai put <<'EOF' == packages/universal-reason-react/auth/test/dune ~ (test (name auth_session_test) (modules auth
+103.606	1.473	bash d=packages/reason-realtime/dream-middleware/test; timeout 600 dune build $d/dream_middleware_test.exe 2>&1 | head; timeout 300 ./_build/default/$d/dream_middlew

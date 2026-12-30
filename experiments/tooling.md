@@ -322,6 +322,16 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 
 **Change:** a pi extension, [`pi-extension/ocai.ts`](../pi-extension/ocai.ts), offers `put` as a tool of the harness, checks a file after each `write` and `edit` with the new `./ocai put --after`, and refuses changes to files listed in `.ocai-protected`. `./ocai sync --put-tool` writes the rule for the tool, and the trial has an arm for it, `puttool`. `less.t`, `put.t` and `tokens.t` cover the CLI's part. The extension was tried in two short sessions: the tool wrote, built and returned a build error as a failed call, a write with a syntax error came back with the error added, and an edit of a listed file was refused.
 
+**Result:** the planned check was six blocks with the second model, `put` from the shell against `put` as a tool, reported whatever the outcome. In the [ninth run](output-tokens/README.md#ninth-measured-run-put-as-a-tool-of-the-harness) all 12 attempts passed the hidden suites.
+
+- The agents called the tool, 11 calls in six sessions, and wrote no fewer tokens that six blocks can see: 1,260 more, from 1,928 fewer to 4,448 more.
+- The two errors of the shell did not come back in either arm, with the warnings the rule has since the eighth run. The tool went wrong in its own way: a path with a name that no line defined, after which 13 sections were sent again.
+- Five attempts of twelve left no test. The rule about the test had been reworded to give way to a task that names where its tests go, and had come to begin with that exception.
+
+**Change:** the rule about the test states itself first, says that a test which is run and then removed is not one, and names its one exception last. In a [check](output-tokens/README.md#a-check-on-the-rule-about-the-test) of four attempts each, every attempt at the Resync task with the second model left one test, and every attempt at the maintenance task with the first passed every gate. `less.t` covers the wording.
+
+**Change:** `put` formats the files of a call one by one when the formatter fails on one of them. The formatter stops at the first file it cannot read, so the files after it had been left without their layout: in the ninth run the new module itself, once. `reason.t` covers it.
+
 Still open is a second large task in another project.
 
 ## Limits of the experiment

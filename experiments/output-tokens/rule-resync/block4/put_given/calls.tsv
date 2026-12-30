@@ -1,0 +1,8 @@
+2.606	0.132	bash a=packages/universal-reason-react/auth; m=packages/reason-realtime/dream-middleware; ./ocai help; ./ocai brief $a; ./ocai brief $m; find $a -type f -not -path '
+5.713	0.029	bash a=packages/universal-reason-react/auth; s=packages/reason-realtime/dream-middleware/src; cat $a/js/Auth.re $a/native/Auth.ml $a/package.json $a/dream/AuthSessio
+12.918	0.034	bash d=$(ocamlfind query melange-json-native); ls $d $d/.. ; cat $d/*.ml | head -150; e=$(ocamlfind query melange-json); ls $e; cat $e/*.ml | head -200; grep -rn "de
+18.733	0.019	bash D=$(ocamlfind query dream); ls $D $D/*; cat $(find $D -name session.ml -path '*server*' | head -1); grep -rn "Dream\\.sql_pool\\|sql_pool" $(find $D -name sql.ml 
+26.497	0.015	bash D=$(ocamlfind query dream); cat $D/sql/session.ml; sed -n 20,100p $D/sql/sql.ml; grep -n "session_field\\|session_field =\\|let invalidate_session\\|memory_session
+81.859	1.423	bash cat > /tmp/c.py <<'EOF' import re a='packages/universal-reason-react/auth' def sub(f,o,n):     s=open(f).read(); assert o in s,(f,o); open(f,'w').write(s.replac
+85.588	2.324	bash d=packages/universal-reason-react/auth/dream/test; sed -i 's/melange-json-native.ppx)))/melange-json-native.ppx lwt_ppx)))/' $d/dune; dune build packages/univer
+95.187	1.395	bash d=packages/universal-reason-react/auth/dream/test; python3 - <<'EOF' f='packages/universal-reason-react/auth/dream/test/session_test.ml' s=open(f).read() i=s.in

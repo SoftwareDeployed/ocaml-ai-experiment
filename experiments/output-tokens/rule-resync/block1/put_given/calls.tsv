@@ -1,0 +1,12 @@
+2.081	0.133	bash ./ocai help; a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware; ./ocai brief $a; ./ocai brief $r/src; git status --short
+4.169	0.021	bash a=packages/universal-reason-react/auth; r=packages/reason-realtime/dream-middleware/src; cat $r/server_builder.ml $a/js/Auth.re $a/native/Auth.ml $a/dream/AuthS
+6.768	0.628	bash a=packages/universal-reason-react/auth; cat demos/todo-multiplayer/shared/js/Model.re | head -40; ls demos/todo-multiplayer/shared/*; cat demos/todo-multiplayer
+9.656	0.084	bash d="$(ocamlfind query dream)"; cat $d/server/session.ml; cat $d/sql/session.ml; cat $d/../melange-json-native/melange_json.ml; grep -n "exception\\|of_json_error\\
+18.515	0.016	bash d="$(ocamlfind query dream)/../melange-json"; cat $d/ppx/ppx_deriving_json_js.ml; cat $d/melange/melange_json.ml | sed -n 30,200p; cat $d/melange/errors.ml | he
+64.313	0.209	bash d="$(ocamlfind query dream)"; ./ocai source encryption_secret,decryption_secrets "$d/cipher"; ./ocai source scope,router "$d" | head -60; ocamlfind list 2>/dev/
+67.285	0.033	bash which postgres pg_ctl initdb psql; ls /usr/lib/postgresql 2>/dev/null; echo $DB_URL; ocamlfind list 2>/dev/null | grep caqti-driver; d="$(ocamlfind query dream)
+111.169	1.941	bash cat > /tmp/put.txt <<'EOF' a=packages/universal-reason-react/auth s=packages/reason-realtime/dream-middleware/src/server_builder.ml == $a/dune ~ (dirs js native
+115.539	1.446	bash a=packages/universal-reason-react/auth; dune build $a/js packages/reason-realtime/dream-middleware 2>&1 | head; dune test $a/dream/test 2>&1; dune test $a/test 
+122.284	0.312	bash a=packages/universal-reason-react/auth; dune promote 2>&1; dune test $a packages/reason-realtime/dream-middleware >/tmp/t.log 2>&1; echo "exit $?"; grep -E "FAI
+124.874	0.171	bash dune test packages/universal-reason-react/auth packages/reason-realtime/dream-middleware >/tmp/t.log 2>&1; echo "exit $?"; grep -v caqti /tmp/t.log | grep -iE -
+129.611	0.181	bash dune promote 2>&1; dune test packages/universal-reason-react/auth packages/reason-realtime/dream-middleware >/tmp/t.log 2>&1; echo "exit $?"; rm /tmp/t.log; wc 

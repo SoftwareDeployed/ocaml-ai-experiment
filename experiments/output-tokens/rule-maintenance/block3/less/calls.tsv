@@ -1,0 +1,5 @@
+3.101	0.014	bash ./ocai help && head -100 example/lib/user_service.ml example/lib/user_service.mli example/test/test_user_service.ml
+14.188	0.008	edit example/lib/user_service.ml
+14.189	0.007	edit example/lib/user_service.mli
+14.189	0.007	edit example/test/test_user_service.ml
+16.557	0.399	bash dune build --root . @all && dune runtest --root .

@@ -1,0 +1,1 @@
+{"total":92,"model_s":80.9,"tool_s":5,"other_s":6.1,"turns":7,"input_tokens":16,"cache_read":221910,"output_tokens":13594,"tokens_per_model_s":168.1,"slow_tools":["bash 2.2s"],"errors":0}

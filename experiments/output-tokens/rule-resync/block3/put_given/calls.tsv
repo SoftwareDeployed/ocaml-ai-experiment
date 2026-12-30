@@ -1,0 +1,7 @@
+1.751	0.124	bash cat ./ocai | head -5; ./ocai help; ./ocai brief packages/universal-reason-react/auth; ./ocai brief packages/reason-realtime/dream-middleware; git status --short
+5.606	0.023	bash a=packages/universal-reason-react/auth; m=packages/reason-realtime/dream-middleware/src; cat $a/js/Auth.re $a/native/Auth.ml $a/js/dune $m/server_builder.ml; ca
+5.607	0.184	bash L=$(ocamlfind query dream); ./ocai source sql_pool,invalidate_session,set_session_field,session_field,origin_referrer_check,set_secret,memory_sessions,cookie_se
+23.2	0.015	bash L=$(ocamlfind query dream); cat $L/server/session.ml $L/sql/session.ml; cat $L/server/router.ml | sed -n '/let scope/,+30p;/apply/,+6p;/let rec match_/,+60p' | 
+74.996	2.193	bash a=packages/universal-reason-react/auth; cat $a/package.json; grep -rn "universal-reason-react/auth\\|universal_reason_react_auth" --include=dune --include=*.json
+79.937	0.987	bash t=packages/universal-reason-react/auth/dream/test; sed -i '/let ignored _ = /d;/ignore ignored;/d' $t/auth_session_test.ml; dune test $t 2>&1; dune promote 2>&1
+85.225	1.495	bash a=packages/universal-reason-react/auth; ./ocai expand $a/js/Auth.re user; ./ocai expand $a/js/Auth.re auth_state; dune build $a/js 2>&1 && dune test $a packages

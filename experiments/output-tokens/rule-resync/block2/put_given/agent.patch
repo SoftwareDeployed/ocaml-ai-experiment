@@ -1,0 +1,640 @@
+diff --git a/packages/reason-realtime/dream-middleware/src/server_builder.ml b/packages/reason-realtime/dream-middleware/src/server_builder.ml
+index 9ac3843..3a3fd2f 100644
+--- a/packages/reason-realtime/dream-middleware/src/server_builder.ml
++++ b/packages/reason-realtime/dream-middleware/src/server_builder.ml
+@@ -8,6 +8,7 @@ type t = {
+   middleware : Dream.route option;
+   extra_routes : Dream.route list;
+   pre_start : (unit -> unit) list;
++  dream_middlewares : Dream.middleware list;
+ }
+ 
+ let getenv ~var ~default =
+@@ -56,6 +57,7 @@ let make
+     middleware = None;
+     extra_routes = [];
+     pre_start = [];
++    dream_middlewares = [];
+   }
+ 
+ let doc_root t = t.doc_root
+@@ -102,6 +104,19 @@ let ui_routes ~doc_root =
+ 
+ let with_pre_start f t = { t with pre_start = f :: t.pre_start }
+ 
++let with_dream_middleware middleware t =
++  { t with dream_middlewares = t.dream_middlewares @ [ middleware ] }
++
++let handler t =
++  (* /readyz may be probed cross-origin by widgets embedding this server's
++     realtime endpoint from another app, so allow any origin. *)
++  let ready _ =
++    Dream.respond ~status:`OK ~headers:[("Access-Control-Allow-Origin", "*")] "ok"
++  in
++  let routes = Option.to_list t.middleware @ t.extra_routes in
++  Cloudflare_compat.wrap ~enabled:t.cloudflare ~ready
++    (Dream.router [ Dream.get "/readyz" ready; Dream.scope "/" t.dream_middlewares routes ])
++
+ let run t =
+   (match t.adapter with
+    | Some adapter ->
+@@ -111,15 +126,7 @@ let run t =
+             Printf.eprintf "Failed to connect notification listener: %s\n%!" msg)
+    | None -> ());
+   List.iter (fun f -> f ()) (List.rev t.pre_start);
+-  (* /readyz may be probed cross-origin by widgets embedding this server's
+-     realtime endpoint from another app, so allow any origin. *)
+-  let ready _ =
+-    Dream.respond ~status:`OK ~headers:[("Access-Control-Allow-Origin", "*")] "ok"
+-  in
+-  let readyz_route = Dream.get "/readyz" ready in
+-  let middleware_routes = match t.middleware with Some m -> [ m ] | None -> [] in
+-  let all_routes = middleware_routes @ [ readyz_route ] @ t.extra_routes in
+-  let app = Cloudflare_compat.wrap ~enabled:t.cloudflare ~ready (Dream.router all_routes) in
++  let app = handler t in
+   let with_pool =
+     match t.db_uri with
+     | Some db_uri -> Dream.sql_pool ~size:10 db_uri @@ app
+diff --git a/packages/universal-reason-react/auth/dream/AuthSession.re b/packages/universal-reason-react/auth/dream/AuthSession.re
+new file mode 100644
+index 0000000..c8845c6
+--- /dev/null
++++ b/packages/universal-reason-react/auth/dream/AuthSession.re
+@@ -0,0 +1,131 @@
++type store =
++  | Memory
++  | Cookie
++  | Sql;
++let installed: Dream.field(unit) = Dream.new_field(~name="resync.auth", ());
++let key = "resync.auth.user";
++
++let middleware = (~store=Memory, ~lifetime=14. *. 24. *. 60. *. 60., ()) => {
++  let sessions =
++    switch (store) {
++    | Memory => Dream.memory_sessions(~lifetime, ())
++    | Cookie => Dream.cookie_sessions(~lifetime)
++    | Sql => Dream.sql_sessions(~lifetime)
++    };
++  handler =>
++    sessions(request => {
++      Dream.set_field(request, installed, ());
++      handler(request);
++    });
++};
++
++let check = request =>
++  if (Dream.field(request, installed) == None) {
++    failwith("AuthSession.middleware is not installed");
++  };
++
++let user = request => {
++  check(request);
++  Option.map(
++    text => Auth.user_of_json(Melange_json.of_string(text)),
++    Dream.session_field(request, key),
++  );
++};
++
++let state = request =>
++  switch (user(request)) {
++  | None => Auth.Anonymous
++  | Some(user) => Auth.Authenticated(user)
++  };
++
++let sign_out = request => {
++  check(request);
++  Dream.invalidate_session(request);
++};
++
++let sign_in = (request, user) =>
++  Lwt.bind(sign_out(request), () =>
++    Dream.set_session_field(
++      request,
++      key,
++      Melange_json.to_string(Auth.user_to_json(user)),
++    )
++  );
++
++let guard = (~allowed, ~redirect_to=?, handler, request) =>
++  switch (user(request), redirect_to) {
++  | (Some(user), _) when allowed(user) => handler(user, request)
++  | (Some(_), _) => Dream.empty(`Forbidden)
++  | (None, Some(target)) =>
++    Dream.redirect(~status=`See_Other, request, target)
++  | (None, None) => Dream.empty(`Unauthorized)
++  };
++
++let require = (~redirect_to=?, handler) =>
++  guard(~allowed=_ => true, ~redirect_to?, handler);
++
++let require_role = (~role, ~redirect_to=?, handler) =>
++  guard(
++    ~allowed=(user: Auth.user) => user.role == role,
++    ~redirect_to?,
++    handler,
++  );
++
++let json = (handler, request) =>
++  Lwt.map(
++    response => {
++      Dream.set_header(response, "Content-Type", "application/json");
++      response;
++    },
++    handler(request),
++  );
++
++let current = request =>
++  Dream.json(
++    Melange_json.to_string(Auth.auth_state_to_json(state(request))),
++  );
++
++let routes = (~path="/auth", ~sign_in as authenticate, ()) => {
++  let post = (target, handler) =>
++    Dream.post(target, json(Dream.origin_referrer_check(handler)));
++  [
++    Dream.scope(
++      path,
++      [],
++      [
++        Dream.get("/session", current),
++        post("/sign-in", request =>
++          Lwt.bind(
++            authenticate(request),
++            fun
++            | Ok(user) =>
++              Lwt.bind(sign_in(request, user), () => current(request))
++            | Error(message) =>
++              Dream.json(
++                ~status=`Unauthorized,
++                Yojson.Basic.to_string(
++                  `Assoc([("error", `String(message))]),
++                ),
++              ),
++          )
++        ),
++        post("/sign-out", request =>
++          Lwt.bind(sign_out(request), () => current(request))
++        ),
++      ],
++    ),
++  ];
++};
++
++let with_sessions = (~store=?, ~lifetime=?, ~secret=?, server) => {
++  let server =
++    switch (secret) {
++    | None => server
++    | Some(secret) =>
++      Server_builder.with_dream_middleware(Dream.set_secret(secret), server)
++    };
++  Server_builder.with_dream_middleware(
++    middleware(~store?, ~lifetime?, ()),
++    server,
++  );
++};
+diff --git a/packages/universal-reason-react/auth/dream/dune b/packages/universal-reason-react/auth/dream/dune
+new file mode 100644
+index 0000000..9459711
+--- /dev/null
++++ b/packages/universal-reason-react/auth/dream/dune
+@@ -0,0 +1,2 @@
++(library (name universal_reason_react_auth_dream) (public_name resync.universal_reason_react_auth_dream) (modules AuthSession) (wrapped false) (modes native)
++ (libraries dream lwt yojson melange-json-native universal_reason_react_auth_native reason_realtime_dream_middleware))
+diff --git a/packages/universal-reason-react/auth/dune b/packages/universal-reason-react/auth/dune
+index 8f49e18..e1bb6bc 100644
+--- a/packages/universal-reason-react/auth/dune
++++ b/packages/universal-reason-react/auth/dune
+@@ -1 +1 @@
+-(dirs js native test)
++(dirs js native dream test)
+diff --git a/packages/universal-reason-react/auth/js/Auth.re b/packages/universal-reason-react/auth/js/Auth.re
+index 7d873c9..8d84f26 100644
+--- a/packages/universal-reason-react/auth/js/Auth.re
++++ b/packages/universal-reason-react/auth/js/Auth.re
+@@ -1,12 +1,22 @@
+-type user = {id: string, role: string};
++open Melange_json.Primitives;
+ 
++[@deriving json]
++[@json.allow_extra_fields]
++type user = {
++  id: string,
++  role: string,
++};
++
++[@deriving json]
+ type auth_state =
+   | Anonymous
+   | Authenticated(user);
+ 
+ type t = {signal: StoreSignal.t(auth_state)};
+ 
+-let make = (~initial=Anonymous, ()) => {signal: StoreSignal.make(initial)};
++let make = (~initial=Anonymous, ()) => {
++  signal: StoreSignal.make(initial),
++};
+ 
+ let state = t => t.signal.get();
+ let set_state = (t, next) => t.signal.set(next);
+diff --git a/packages/universal-reason-react/auth/js/Auth.rei b/packages/universal-reason-react/auth/js/Auth.rei
+index 92a63ba..60b26a0 100644
+--- a/packages/universal-reason-react/auth/js/Auth.rei
++++ b/packages/universal-reason-react/auth/js/Auth.rei
+@@ -7,6 +7,11 @@ type auth_state =
+   | Anonymous
+   | Authenticated(user);
+ 
++let user_to_json: user => Melange_json.t;
++let user_of_json: Melange_json.t => user;
++let auth_state_to_json: auth_state => Melange_json.t;
++let auth_state_of_json: Melange_json.t => auth_state;
++
+ type t;
+ 
+ let make: (~initial: auth_state=?, unit) => t;
+diff --git a/packages/universal-reason-react/auth/js/dune b/packages/universal-reason-react/auth/js/dune
+index 86a0eac..a08a9f8 100644
+--- a/packages/universal-reason-react/auth/js/dune
++++ b/packages/universal-reason-react/auth/js/dune
+@@ -3,7 +3,6 @@
+  (public_name resync.universal_reason_react_auth_js)
+  (modules Auth)
+  (wrapped false)
+- (libraries universal_reason_react_store_js)
++ (libraries universal_reason_react_store_js melange-json)
+  (modes melange)
+- (preprocess
+-  (pps melange.ppx)))
++ (preprocess (pps melange-json.ppx melange.ppx)))
+diff --git a/packages/universal-reason-react/auth/native/Auth.ml b/packages/universal-reason-react/auth/native/Auth.ml
+index 65514c0..09b640b 100644
+--- a/packages/universal-reason-react/auth/native/Auth.ml
++++ b/packages/universal-reason-react/auth/native/Auth.ml
+@@ -1,11 +1,15 @@
++open Melange_json.Primitives
++
+ type user = {
+   id : string;
+   role : string;
+ }
++[@@deriving json] [@@json.allow_extra_fields]
+ 
+ type auth_state =
+   | Anonymous
+   | Authenticated of user
++[@@deriving json]
+ 
+ type t = {
+   signal : auth_state StoreSignal.t;
+diff --git a/packages/universal-reason-react/auth/native/Auth.mli b/packages/universal-reason-react/auth/native/Auth.mli
+index c757977..c57f335 100644
+--- a/packages/universal-reason-react/auth/native/Auth.mli
++++ b/packages/universal-reason-react/auth/native/Auth.mli
+@@ -7,6 +7,11 @@ type auth_state =
+   | Anonymous
+   | Authenticated of user
+ 
++val user_to_json : user -> Melange_json.t
++val user_of_json : Melange_json.t -> user
++val auth_state_to_json : auth_state -> Melange_json.t
++val auth_state_of_json : Melange_json.t -> auth_state
++
+ type t
+ 
+ val make : ?initial:auth_state -> unit -> t
+diff --git a/packages/universal-reason-react/auth/native/dune b/packages/universal-reason-react/auth/native/dune
+index a15175d..d82b037 100644
+--- a/packages/universal-reason-react/auth/native/dune
++++ b/packages/universal-reason-react/auth/native/dune
+@@ -3,5 +3,6 @@
+  (public_name resync.universal_reason_react_auth_native)
+  (modules Auth)
+  (wrapped false)
+- (libraries universal_reason_react_store_native)
+- (modes native))
++ (libraries universal_reason_react_store_native melange-json-native)
++ (modes native)
++ (preprocess (pps melange-json-native.ppx)))
+diff --git a/packages/universal-reason-react/auth/test/auth_session_test.expected b/packages/universal-reason-react/auth/test/auth_session_test.expected
+new file mode 100644
+index 0000000..5923329
+--- /dev/null
++++ b/packages/universal-reason-react/auth/test/auth_session_test.expected
+@@ -0,0 +1,56 @@
++user: {"id":"u1","role":"admin"}
++anonymous: ["Anonymous"]
++record: {"user":{"id":"u1","role":"admin"},"auth":["Authenticated",{"id":"u1","role":"admin"}]}
++user { "id":"u1","role":"admin","extra":1}: accepted
++user null: Of_json_error
++user []: Of_json_error
++user { "id":"u1"}: Of_json_error
++user { "id":1,"role":"a"}: Of_json_error
++state ["Authenticated",{ "id":"u1","role":"admin","extra":1}]: accepted
++state "Anonymous": Of_json_error
++state []: Of_json_error
++state ["Other"]: Of_json_error
++state ["Anonymous",1]: Of_json_error
++state ["Authenticated"]: Of_json_error
++store: memory
++anonymous session: 200 ["Anonymous"] [application/json]
++anonymous private: 401  []
++anonymous redirect: 303  [] -> /login
++anonymous admin: 401  []
++sign in: 200 ["Authenticated",{"id":"u1","role":"admin"}] [application/json]
++signed session: 200 ["Authenticated",{"id":"u1","role":"admin"}] [application/json]
++signed private: 200 hello u1 []
++admin as admin: 200 hello u1 []
++refused sign in: 401 {"error":"no such user"} [application/json]
++after refusal: 200 ["Authenticated",{"id":"u1","role":"admin"}] [application/json]
++cross site: 400  [application/json]
++no origin: 400  [application/json]
++session id changed: true
++admin as guest: 403  []
++same request: 200 u2 ["Authenticated",{"id":"u2","role":"guest"}] []
++sign out: 200 ["Anonymous"] [application/json]
++after sign out: 200 ["Anonymous"] [application/json]
++store: cookie
++anonymous session: 200 ["Anonymous"] [application/json]
++anonymous private: 401  []
++anonymous redirect: 303  [] -> /login
++anonymous admin: 401  []
++sign in: 200 ["Authenticated",{"id":"u1","role":"admin"}] [application/json]
++signed session: 200 ["Authenticated",{"id":"u1","role":"admin"}] [application/json]
++signed private: 200 hello u1 []
++admin as admin: 200 hello u1 []
++refused sign in: 401 {"error":"no such user"} [application/json]
++after refusal: 200 ["Authenticated",{"id":"u1","role":"admin"}] [application/json]
++cross site: 400  [application/json]
++no origin: 400  [application/json]
++session id changed: true
++admin as guest: 403  []
++same request: 200 u2 ["Authenticated",{"id":"u2","role":"guest"}] []
++sign out: 200 ["Anonymous"] [application/json]
++after sign out: 200 ["Anonymous"] [application/json]
++after restart: 200 ["Authenticated",{"id":"u1","role":"admin"}] [application/json]
++missing middleware: AuthSession.middleware is not installed
++plain routes: 200 ["Anonymous"] [application/json]
++order, innermost first: second,first
++refused route: 503  []
++readyz: 200 ok []
+diff --git a/packages/universal-reason-react/auth/test/auth_session_test.re b/packages/universal-reason-react/auth/test/auth_session_test.re
+new file mode 100644
+index 0000000..03b4aa4
+--- /dev/null
++++ b/packages/universal-reason-react/auth/test/auth_session_test.re
+@@ -0,0 +1,245 @@
++open Melange_json.Primitives;
++[@deriving json]
++type record = {
++  user: Auth.user,
++  auth: Auth.auth_state,
++};
++
++let say = (label, value) => print_endline(label ++ ": " ++ value);
++let decode = (label, decoder, text) =>
++  say(
++    label ++ " " ++ text,
++    switch (decoder(Melange_json.of_string(text))) {
++    | _ => "accepted"
++    | exception (Melange_json.Of_json_error(_)) => "Of_json_error"
++    },
++  );
++
++let call = (~method_=`GET, ~cookie=?, ~headers=[], app, target) => {
++  let headers =
++    switch (cookie) {
++    | Some(cookie) => [("Cookie", cookie), ...headers]
++    | None => headers
++    };
++  Dream.test(app, Dream.request(~method_, ~target, ~headers, ""));
++};
++let body = response => Lwt_main.run(Dream.body(response));
++let cookie = response =>
++  switch (Dream.headers(response, "Set-Cookie")) {
++  | [value, ..._] => Some(List.hd(String.split_on_char(';', value)))
++  | [] => None
++  };
++let show = (label, response) =>
++  say(
++    label,
++    Printf.sprintf(
++      "%d %s [%s]%s",
++      Dream.status_to_int(Dream.status(response)),
++      body(response),
++      Option.value(~default="", Dream.header(response, "Content-Type")),
++      switch (Dream.header(response, "Location")) {
++      | Some(target) => " -> " ++ target
++      | None => ""
++      },
++    ),
++  );
++
++let same = [("Host", "site.test"), ("Origin", "http://site.test")];
++let admin: Auth.user = {
++  id: "u1",
++  role: "admin",
++};
++let guest: Auth.user = {
++  id: "u2",
++  role: "guest",
++};
++let who = ref(admin);
++let sign_in = _ =>
++  Lwt.return(who^.id == "" ? Error("no such user") : Ok(who^));
++
++let page = (user: Auth.user, _) => Dream.respond("hello " ++ user.id);
++let stateText = request =>
++  Melange_json.to_string(
++    Auth.auth_state_to_json(AuthSession.state(request)),
++  );
++let routes =
++  AuthSession.routes(~sign_in, ())
++  @ [
++    Dream.get("/private", AuthSession.require(page)),
++    Dream.get("/redirect", AuthSession.require(~redirect_to="/login", page)),
++    Dream.get("/admin", AuthSession.require_role(~role="admin", page)),
++    Dream.get("/now", request =>
++      Lwt.bind(
++        AuthSession.sign_in(request, guest),
++        () => {
++          let user =
++            Option.fold(
++              ~none="none",
++              ~some=(user: Auth.user) => user.id,
++              AuthSession.user(request),
++            );
++          Dream.respond(user ++ " " ++ stateText(request));
++        },
++      )
++    ),
++  ];
++
++let tag = (name, handler, request) =>
++  Lwt.bind(
++    handler(request),
++    response => {
++      Dream.add_header(response, "X-Order", name);
++      Lwt.return(response);
++    },
++  );
++let server = () =>
++  Server_builder.make(~doc_root=".", ())
++  |> Server_builder.with_routes(routes);
++
++let flow = (label, app) => {
++  say("store", label);
++  show("anonymous session", call(app, "/auth/session"));
++  show("anonymous private", call(app, "/private"));
++  show("anonymous redirect", call(app, "/redirect"));
++  show("anonymous admin", call(app, "/admin"));
++  who := admin;
++  let post = (~cookie=?, ~headers=same, target) =>
++    call(~method_=`POST, ~cookie?, ~headers, app, target);
++  let first = post("/auth/sign-in");
++  show("sign in", first);
++  let session = cookie(first);
++  let get = target => call(~cookie=?session, app, target);
++  show("signed session", get("/auth/session"));
++  show("signed private", get("/private"));
++  show("admin as admin", get("/admin"));
++  who :=
++    {
++      id: "",
++      role: "",
++    };
++  show("refused sign in", post(~cookie=?session, "/auth/sign-in"));
++  show("after refusal", get("/auth/session"));
++  show(
++    "cross site",
++    post(
++      ~headers=[("Host", "site.test"), ("Origin", "http://evil.test")],
++      "/auth/sign-in",
++    ),
++  );
++  show("no origin", post(~headers=[], "/auth/sign-out"));
++  who := guest;
++  let second = post(~cookie=?session, "/auth/sign-in");
++  say(
++    "session id changed",
++    string_of_bool(cookie(second) != None && cookie(second) != session),
++  );
++  show("admin as guest", call(~cookie=?cookie(second), app, "/admin"));
++  show("same request", call(app, "/now"));
++  let out = post(~cookie=?cookie(second), "/auth/sign-out");
++  show("sign out", out);
++  let after =
++    switch (cookie(out)) {
++    | Some(value) => Some(value)
++    | None => cookie(second)
++    };
++  show("after sign out", call(~cookie=?after, app, "/auth/session"));
++};
++
++let () = {
++  say("user", Melange_json.to_string(Auth.user_to_json(admin)));
++  say(
++    "anonymous",
++    Melange_json.to_string(Auth.auth_state_to_json(Anonymous)),
++  );
++  say(
++    "record",
++    Melange_json.to_string(
++      record_to_json(
++        record_of_json(
++          record_to_json({
++            user: admin,
++            auth: Authenticated(admin),
++          }),
++        ),
++      ),
++    ),
++  );
++  decode(
++    "user",
++    Auth.user_of_json,
++    {|{ "id":"u1","role":"admin","extra":1}|},
++  );
++  List.iter(
++    decode("user", Auth.user_of_json),
++    ["null", "[]", {|{ "id":"u1"}|}, {|{ "id":1,"role":"a"}|}],
++  );
++  decode(
++    "state",
++    Auth.auth_state_of_json,
++    {|["Authenticated",{ "id":"u1","role":"admin","extra":1}]|},
++  );
++  List.iter(
++    decode("state", Auth.auth_state_of_json),
++    [
++      {|"Anonymous"|},
++      "[]",
++      {|["Other"]|},
++      {|["Anonymous",1]|},
++      {|["Authenticated"]|},
++    ],
++  );
++
++  flow(
++    "memory",
++    Server_builder.handler(AuthSession.with_sessions(server())),
++  );
++  flow(
++    "cookie",
++    Server_builder.handler(
++      AuthSession.with_sessions(~store=Cookie, ~secret="secret", server()),
++    ),
++  );
++  let restart = () =>
++    Server_builder.handler(
++      AuthSession.with_sessions(
++        ~store=Cookie,
++        ~secret="secret",
++        ~lifetime=60.,
++        server(),
++      ),
++    );
++  who := admin;
++  let session =
++    cookie(call(~method_=`POST, ~headers=same, restart(), "/auth/sign-in"));
++  show("after restart", call(~cookie=?session, restart(), "/auth/session"));
++
++  say(
++    "missing middleware",
++    switch (AuthSession.user(Dream.request(""))) {
++    | _ => "no failure"
++    | exception (Failure(message)) => message
++    },
++  );
++  show(
++    "plain routes",
++    call(
++      Dream.router(AuthSession.routes(~path="/me", ~sign_in, ()))
++      |> AuthSession.middleware(~store=Memory, ()),
++      "/me/session",
++    ),
++  );
++
++  let refuse = (_, _) => Dream.empty(`Service_Unavailable);
++  let ordered =
++    server()
++    |> Server_builder.with_dream_middleware(tag("first"))
++    |> Server_builder.with_dream_middleware(tag("second"));
++  let response = call(Server_builder.handler(AuthSession.with_sessions(ordered)), "/private");
++  say("order, innermost first", String.concat(",", Dream.headers(response, "X-Order")));
++  let refused =
++    Server_builder.handler(
++      server() |> Server_builder.with_dream_middleware(refuse),
++    );
++  show("refused route", call(refused, "/private"));
++  show("readyz", call(refused, "/readyz"));
++};
+diff --git a/packages/universal-reason-react/auth/test/dune b/packages/universal-reason-react/auth/test/dune
+index b8f93d7..f723ae2 100644
+--- a/packages/universal-reason-react/auth/test/dune
++++ b/packages/universal-reason-react/auth/test/dune
+@@ -14,3 +14,5 @@
+  (alias runtest)
+  (deps (:exe auth_test.exe))
+  (action (run %{exe})))
++(test (name auth_session_test) (modules auth_session_test) (modes native) (preprocess (pps melange-json-native.ppx))
++ (libraries dream lwt.unix melange-json-native universal_reason_react_auth_native universal_reason_react_auth_dream reason_realtime_dream_middleware))
