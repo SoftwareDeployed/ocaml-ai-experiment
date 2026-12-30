@@ -17,7 +17,8 @@ usage() {
         '  source NAME[,NAME...] [DIR]  Show the definitions of names, as written' \
         '  expand FILE [TYPE]        Show what derivers generated in FILE at the last build' \
         '  lint [DIR]                Check interfaces are documented and say how they fail' \
-        '  sync [--check] [FILE]     Write the brief into AGENTS.md, or check it is current' \
+        '  sync [--check] [--less] [FILE]  Write the brief into AGENTS.md, or check it is current;' \
+        '                            --less adds a section on writing fewer output tokens' \
         '  type FILE LINE:COL        Show the innermost inferred type' \
         '  definition FILE LINE:COL  Locate the implementation' \
         '  refs FILE LINE:COL        Find project occurrences, including definitions' \

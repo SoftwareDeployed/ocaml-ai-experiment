@@ -1,0 +1,54 @@
+`sync --less` adds a section that asks agents to write fewer output tokens. It
+is written in the project's terms, so it names only what the project has.
+
+  $ mkdir app && cd app
+  $ echo '(lang dune 3.12)' > dune-project
+  $ echo '(library (name counters))' > dune
+  $ echo 'let next n = n + 1' > counter.ml
+  $ ../../bin/ocai.exe sync --less
+  $ sed -n '/^## Writing less/,/^<!-- END/p' AGENTS.md | cut -c1-76 | sed 's/^$/~/'
+  ## Writing less
+  ~
+  Output tokens are the cost of a task: every token you write, in files and in
+  ~
+  1. **Dense code.** Open the modules you call instead of qualifying each name
+  2. **Few calls.** Create a file with one `write` call. Put all changes to an
+  3. **One test.** Write at most one test executable of your own, with one obs
+  <!-- END ocai sync -->
+
+Without a formatter it does not ask for code without layout. With one it names
+the command, and for Reason sources the Reason forms.
+
+  $ touch .ocamlformat
+  $ ../../bin/ocai.exe sync --check
+  ocai: AGENTS.md is out of date; run ./ocai sync
+  [1]
+  $ ../../bin/ocai.exe sync
+  $ grep -o 'Format once at the end: .*' AGENTS.md
+  Format once at the end: `ocamlformat --inplace FILES` for OCaml.
+  $ echo 'let previous = n => n - 1;' > Step.re
+  $ ../../bin/ocai.exe sync
+  $ grep -o 'Format once at the end: .*' AGENTS.md
+  Format once at the end: `refmt --in-place FILES` for Reason, `ocamlformat --inplace FILES` for OCaml.
+  $ grep -c 'in Reason `fun | A => … | B => …`' AGENTS.md
+  1
+
+A long directory of the project is the example of a path worth naming once.
+
+  $ mkdir -p packages/counters/native && echo 'let zero = 0' > packages/counters/native/zero.ml
+  $ ../../bin/ocai.exe sync
+  $ grep -o '\*\*Short paths.\*\*.*' AGENTS.md
+  **Short paths.** Begin a shell command by naming each long directory once, as in `a=packages/counters/native`, and write `$a` after that.
+
+The block keeps the section until it is taken out, and the check agrees with
+either form.
+
+  $ ../../bin/ocai.exe sync --check
+  $ ../../bin/ocai.exe sync && grep -c '^## Writing less' AGENTS.md
+  1
+  $ ../../bin/ocai.exe sync --no-less && grep -c '^## Writing less' AGENTS.md
+  0
+  [1]
+  $ ../../bin/ocai.exe sync --check
+  $ ../../bin/ocai.exe sync --more 2>&1 | head -n 1
+  Usage: ocai brief [DIR]

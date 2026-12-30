@@ -145,15 +145,15 @@ Done when the 32 archived sessions give the budget of this document within 2%. T
 
 ### Step 1: the brief
 
-1. `./ocai sync` adds a section on writing less to the block it generates in `AGENTS.md`. It derives the section from the project: the formatter commands that exist (`refmt`, `ocamlformat` with the project's `.ocamlformat`), the recipe for a printing test, short paths, few calls.
-2. The rule on comments names what to keep: documentation of interfaces, and reasons the code cannot show.
-3. Measured run: six pairs with the current CLI in both arms and the section in one.
+1. `./ocai sync --less` adds a section on writing less to the block it generates in `AGENTS.md`. It derives the section from the project: the formatter commands that exist (`refmt`, and `ocamlformat` where there is an `.ocamlformat`), a long directory of the project as the example of a path to name once, the recipe for a printing test, few calls. Without a formatter it does not ask for code without layout. **Done**, with `less.t`.
+2. The rule on comments names what to keep: documentation of interfaces, word for word, and reasons the code cannot show. The rule on tests asks for one observation for each behaviour the task lists. **Done.**
+3. Measured run: [six blocks](#first-measured-run-the-brief-and-the-interfaces-in-the-tree) with the current CLI in every arm and the section in two.
 
 The two pilot sessions wrote a mean 5,190 tokens.
 
 ### Step 2: nothing given is retyped
 
-1. The trial harness gets a variant that starts with the task's interfaces in the tree, as the pilot did. It is a different task setup and is reported as one.
+1. The trial harness gets a variant that starts with the task's interfaces in the tree, as the pilot did. It is a different task setup and is reported as one. **Done**: an arm of `trial.sh` whose name ends in `_given`.
 2. `./ocai intf FILE` writes the interface of an implementation, from the signature the compiler inferred and the comments in the implementation, for the tasks in which the agent designs the interface. `show` already prints that signature.
 3. `./ocai new lib|test NAME DIR` writes a Dune stanza that follows the project's naming, since a library name here is 8 tokens and is written twice.
 
@@ -189,6 +189,24 @@ The pilot showed the form works and the coverage does not look after itself. So 
 Six pairs or more with everything, against the current CLI. The run that starts with the interfaces in the tree is reported apart from the one that does not, since that part is how a task is handed over and not tooling. Then a second task in another project, since everything here was designed from traces of one task. Then a second model family, with its own dictionary.
 
 Steps 0 to 2 are small and carry most of the expected saving. Steps 3 and 4 are where OCaml's features come in and are worth less on this task. Step 5 is the largest piece of work.
+
+## First measured run: the brief, and the interfaces in the tree
+
+Steps 1 and 2 are measured together, in blocks of three attempts with the order rotating from block to block.
+
+| Arm | What the agent starts with |
+| --- | --- |
+| `ocai` | the current CLI and the summary `./ocai sync` generates, as in the fourth Resync run |
+| `less` | the same, with the section that `./ocai sync --less` adds |
+| `less_given` | as `less`, and the two interfaces the task gives are already in the tree, which the request says |
+
+The plan, written before the run: six blocks on the Resync sessions task and its suites, from the commit that freezes `sync --less` and these arms, reported whatever the outcome.
+
+- **The measure** is the output tokens the API reports. Step 1 is `ocai` minus `less` within a block and step 2 is `less` minus `less_given`, each as a mean with its 95% interval over the six blocks. Seconds are reported the same way.
+- **The gates**, counted for each arm: the hidden suites pass; `AuthSession.rei` and the two declarations of `Server_builder` are as the task gives them, whatever the line breaks; no changed source differs from what the formatter writes; the lint reports no more findings than in the `ocai` arm.
+- **Tests.** For each arm, how many of the agents' own tests check the codecs, the 401 and 403 guards, sign-out and the cross-site refusal. The promoted output of every printing test is read against the task by the operator, and what is wrong in it is listed.
+
+Where the section costs something that the gates do not see, the run should show it in the last point.
 
 ## Risks
 
