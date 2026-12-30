@@ -50,9 +50,9 @@ arguments, text to find and commands.
          0    0.0%  JSON escaping of commands
          1    0.4%  text to find, in edits
         17    7.1%  shell commands without their paths
-         2    0.8%  messages and reasoning summaries
-         4    1.7%  hidden reasoning
-        81   33.8%  not accounted
+         1    0.4%  messages to the user
+         4    1.7%  reasoning
+        82   34.2%  not accounted
   $ ../../bin/tokens.exe --session --json sent.jsonl | cut -c1-74
   {"file":"sent.jsonl","reported":240,"calls":3,"tokens":{"implementation co
 
@@ -100,6 +100,21 @@ lines that address a change as paths, the rest as the text of files.
          2    1.7%  text to find, in edits
         16   13.3%  shell commands without their paths
          7    5.8%  not accounted
+
+So is text that the shell writes to a file. Text for another program stays a
+command.
+
+  $ cat > shell-write.jsonl <<'END'
+  > {"output":90,"reasoning":0,"ms":1,"parts":[{"call":"bash","arguments":{"command":"cat > lib/a.mli <<'EOF'\nlet x\nEOF\npython3 - <<'PY'\nlet x\nPY"}}]}
+  > END
+  $ ../../bin/tokens.exe --session shell-write.jsonl | grep -v ' 0  '
+  shell-write.jsonl: 90 output tokens reported, 1 tool calls
+         3    3.3%  interface signatures
+         9   10.0%  paths
+        14   15.6%  argument names and JSON structure
+         5    5.6%  JSON escaping of file text
+        41   45.6%  shell commands without their paths
+        18   20.0%  not accounted
 
 `--commands` says what the shell commands of a session were for, by the
 program each one runs. The text given to `./ocai put` is not a command.

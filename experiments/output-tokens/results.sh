@@ -52,7 +52,7 @@ for block in "$run"/block*; do
       --arg start "$(cat "$d/start" 2>/dev/null || echo 0)" \
       --arg result "$(tail -n 1 "$d/grade.txt" | cut -d' ' -f2)" \
       --arg lint "$(grep -oE 'auth package: [0-9]+' "$d/grade.txt" | grep -oE '[0-9]+$')" \
-      --arg unformatted "$(grep -oE 'sources left unformatted: [0-9]+' "$d/grade.txt" | grep -oE '[0-9]+$' || echo 0)" \
+      --arg unformatted "$(grep -oE 'sources left unformatted: [0-9]+' "$d/grade.txt" | grep -oE '[0-9]+$' || echo null)" \
       --argjson interface "$(as_given "$interface" 'dream/AuthSession[.]rei$')" \
       --argjson declarations "$(as_given "$declarations" 'src/server_builder[.]mli$')" \
       --arg test_lines "$(printf '%s\n' "$test_source" | grep -c . || true)" \
@@ -72,7 +72,9 @@ for block in "$run"/block*; do
          put_calls: ([ $outcomes[] | select(.put) ] | length),
          put_calls_failed: ([ $outcomes[] | select(.put and .failed) ] | length),
          calls_failed: ([ $outcomes[] | select(.failed) ] | length),
-         passed: ($result == "pass"), lint_findings: ($lint | tonumber), sources_left_unformatted: ($unformatted | tonumber),
+         passed: ($result == "pass"), lint_findings: ($lint | tonumber),
+         # An older harness does not say; then it is not known.
+         sources_left_unformatted: (if $unformatted == "null" then null else ($unformatted | tonumber) end),
          as_given: { interface: $interface, declarations: $declarations },
          own_test: { lines: ($test_lines | tonumber), observations: ($observations | tonumber), codecs: $codecs,
                      guard_401: $guard_401, guard_403: $guard_403, sign_out: $sign_out, cross_site: $cross_site },
@@ -112,7 +114,7 @@ done | jq -s --args '
                        put_calls: ([ $s[].put_calls ] | sort), put_calls_failed: ([ $s[].put_calls_failed ] | add),
                        calls_failed_median: ([ $s[].calls_failed ] | median),
                        lint_findings: ([ $s[].lint_findings ] | sort),
-                       sources_left_unformatted: ([ $s[].sources_left_unformatted ] | add),
+                       sources_left_unformatted: ([ $s[].sources_left_unformatted ] | if any(. == null) then null else add end),
                        interface_as_given: ([ $s[] | select(.as_given.interface) ] | length),
                        declarations_as_given: ([ $s[] | select(.as_given.declarations) ] | length),
                        own_test: { wrote_one: ([ $s[] | select(.own_test.lines > 0) ] | length),

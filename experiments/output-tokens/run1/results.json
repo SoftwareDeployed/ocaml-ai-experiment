@@ -59,9 +59,9 @@
             "JSON escaping of commands": 16,
             "text to find, in edits": 258,
             "shell commands without their paths": 546,
-            "messages and reasoning summaries": 155,
-            "hidden reasoning": 146,
-            "not accounted": 407
+            "messages to the user": 100,
+            "reasoning": 146,
+            "not accounted": 462
           }
         },
         "less": {
@@ -110,9 +110,9 @@
             "JSON escaping of commands": 14,
             "text to find, in edits": 259,
             "shell commands without their paths": 638,
-            "messages and reasoning summaries": 155,
-            "hidden reasoning": 143,
-            "not accounted": 343
+            "messages to the user": 102,
+            "reasoning": 143,
+            "not accounted": 396
           }
         },
         "less_given": {
@@ -161,9 +161,9 @@
             "JSON escaping of commands": 14,
             "text to find, in edits": 249,
             "shell commands without their paths": 555,
-            "messages and reasoning summaries": 164,
-            "hidden reasoning": 180,
-            "not accounted": 344
+            "messages to the user": 98,
+            "reasoning": 180,
+            "not accounted": 410
           }
         }
       }
@@ -222,9 +222,9 @@
             "JSON escaping of commands": 18,
             "text to find, in edits": 224,
             "shell commands without their paths": 569,
-            "messages and reasoning summaries": 185,
-            "hidden reasoning": 247,
-            "not accounted": 411
+            "messages to the user": 99,
+            "reasoning": 247,
+            "not accounted": 497
           }
         },
         "less": {
@@ -273,9 +273,9 @@
             "JSON escaping of commands": 13,
             "text to find, in edits": 236,
             "shell commands without their paths": 584,
-            "messages and reasoning summaries": 175,
-            "hidden reasoning": 174,
-            "not accounted": 363
+            "messages to the user": 114,
+            "reasoning": 174,
+            "not accounted": 424
           }
         },
         "less_given": {
@@ -324,9 +324,9 @@
             "JSON escaping of commands": 10,
             "text to find, in edits": 239,
             "shell commands without their paths": 444,
-            "messages and reasoning summaries": 133,
-            "hidden reasoning": 92,
-            "not accounted": 269
+            "messages to the user": 104,
+            "reasoning": 92,
+            "not accounted": 298
           }
         }
       }
@@ -385,9 +385,9 @@
             "JSON escaping of commands": 18,
             "text to find, in edits": 241,
             "shell commands without their paths": 536,
-            "messages and reasoning summaries": 153,
-            "hidden reasoning": 155,
-            "not accounted": 386
+            "messages to the user": 103,
+            "reasoning": 155,
+            "not accounted": 436
           }
         },
         "less": {
@@ -436,9 +436,9 @@
             "JSON escaping of commands": 14,
             "text to find, in edits": 240,
             "shell commands without their paths": 546,
-            "messages and reasoning summaries": 176,
-            "hidden reasoning": 145,
-            "not accounted": 466
+            "messages to the user": 117,
+            "reasoning": 145,
+            "not accounted": 525
           }
         },
         "less_given": {
@@ -487,9 +487,9 @@
             "JSON escaping of commands": 14,
             "text to find, in edits": 232,
             "shell commands without their paths": 574,
-            "messages and reasoning summaries": 146,
-            "hidden reasoning": 134,
-            "not accounted": 391
+            "messages to the user": 99,
+            "reasoning": 134,
+            "not accounted": 438
           }
         }
       }
@@ -548,9 +548,9 @@
             "JSON escaping of commands": 15,
             "text to find, in edits": 242,
             "shell commands without their paths": 456,
-            "messages and reasoning summaries": 164,
-            "hidden reasoning": 177,
-            "not accounted": 373
+            "messages to the user": 111,
+            "reasoning": 177,
+            "not accounted": 426
           }
         },
         "less": {
@@ -599,9 +599,9 @@
             "JSON escaping of commands": 15,
             "text to find, in edits": 298,
             "shell commands without their paths": 710,
-            "messages and reasoning summaries": 172,
-            "hidden reasoning": 193,
-            "not accounted": 363
+            "messages to the user": 95,
+            "reasoning": 193,
+            "not accounted": 440
           }
         },
         "less_given": {
@@ -650,9 +650,9 @@
             "JSON escaping of commands": 13,
             "text to find, in edits": 244,
             "shell commands without their paths": 465,
-            "messages and reasoning summaries": 151,
-            "hidden reasoning": 149,
-            "not accounted": 351
+            "messages to the user": 109,
+            "reasoning": 149,
+            "not accounted": 393
           }
         }
       }
@@ -711,9 +711,9 @@
             "JSON escaping of commands": 15,
             "text to find, in edits": 243,
             "shell commands without their paths": 498,
-            "messages and reasoning summaries": 138,
-            "hidden reasoning": 115,
-            "not accounted": 393
+            "messages to the user": 94,
+            "reasoning": 115,
+            "not accounted": 437
           }
         },
         "less": {
@@ -762,9 +762,9 @@
             "JSON escaping of commands": 15,
             "text to find, in edits": 263,
             "shell commands without their paths": 628,
-            "messages and reasoning summaries": 175,
-            "hidden reasoning": 186,
-            "not accounted": 388
+            "messages to the user": 112,
+            "reasoning": 186,
+            "not accounted": 451
           }
         },
         "less_given": {
@@ -813,9 +813,9 @@
             "JSON escaping of commands": 16,
             "text to find, in edits": 261,
             "shell commands without their paths": 665,
-            "messages and reasoning summaries": 161,
-            "hidden reasoning": 196,
-            "not accounted": 491
+            "messages to the user": 106,
+            "reasoning": 196,
+            "not accounted": 546
           }
         }
       }
@@ -874,9 +874,9 @@
             "JSON escaping of commands": 16,
             "text to find, in edits": 246,
             "shell commands without their paths": 542,
-            "messages and reasoning summaries": 162,
-            "hidden reasoning": 126,
-            "not accounted": 393
+            "messages to the user": 109,
+            "reasoning": 126,
+            "not accounted": 446
           }
         },
         "less": {
@@ -925,9 +925,9 @@
             "JSON escaping of commands": 14,
             "text to find, in edits": 204,
             "shell commands without their paths": 687,
-            "messages and reasoning summaries": 142,
-            "hidden reasoning": 163,
-            "not accounted": 362
+            "messages to the user": 94,
+            "reasoning": 163,
+            "not accounted": 410
           }
         },
         "less_given": {
@@ -976,9 +976,9 @@
             "JSON escaping of commands": 18,
             "text to find, in edits": 251,
             "shell commands without their paths": 806,
-            "messages and reasoning summaries": 169,
-            "hidden reasoning": 204,
-            "not accounted": 398
+            "messages to the user": 102,
+            "reasoning": 204,
+            "not accounted": 465
           }
         }
       }
@@ -1052,9 +1052,9 @@
         "JSON escaping of commands": 16,
         "text to find, in edits": 242.5,
         "shell commands without their paths": 539,
-        "messages and reasoning summaries": 158.5,
-        "hidden reasoning": 150.5,
-        "not accounted": 393
+        "messages to the user": 101.5,
+        "reasoning": 150.5,
+        "not accounted": 441.5
       }
     },
     "less": {
@@ -1124,9 +1124,9 @@
         "JSON escaping of commands": 14,
         "text to find, in edits": 249.5,
         "shell commands without their paths": 633,
-        "messages and reasoning summaries": 173.5,
-        "hidden reasoning": 168.5,
-        "not accounted": 363
+        "messages to the user": 107,
+        "reasoning": 168.5,
+        "not accounted": 432
       }
     },
     "less_given": {
@@ -1196,9 +1196,9 @@
         "JSON escaping of commands": 14,
         "text to find, in edits": 246.5,
         "shell commands without their paths": 564.5,
-        "messages and reasoning summaries": 156,
-        "hidden reasoning": 164.5,
-        "not accounted": 371
+        "messages to the user": 103,
+        "reasoning": 164.5,
+        "not accounted": 424
       }
     }
   },

@@ -427,7 +427,7 @@ let categories =
   [ "implementation code"; "test code"; "interface signatures"; "build files"; "recorded test output";
     "documentation comments of interfaces"; "other comments"; "paths"; "argument names and JSON structure";
     "JSON escaping of file text"; "JSON escaping of commands"; "text to find, in edits";
-    "shell commands without their paths"; "messages and reasoning summaries"; "hidden reasoning"; "not accounted" ]
+    "shell commands without their paths"; "messages to the user"; "reasoning"; "not accounted" ]
 
 let ends path suffixes = List.exists (fun suffix -> Filename.check_suffix path suffix) suffixes
 
@@ -498,25 +498,41 @@ let paths command =
 
 (* The lines of a command, with those given to ./ocai put sorted into what
    they are: the address of a change, text to find, the line between it and
-   its replacement, or text for a file. *)
+   its replacement, or text for a file. Text that the shell writes to a file,
+   as in cat > FILE <<'EOF', is text for that file too. *)
 type line = Shell of string | Address of string | Find of string | Between of string | Fresh of string * string
 
 let put_lines command =
   let is_name c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c = '_' in
-  (* The word that ends the text, if this line begins one for ./ocai put. *)
+  (* The word that ends a text that begins on this line, and where the text
+     goes: to ./ocai put, to a file, or to another program. *)
   let ending line =
-    match index_from line 0 "ocai put" with
-    | None -> None
-    | Some at -> (
-        match index_from line at "<<" with
-        | None -> None
-        | Some here ->
-            let n = String.length line in
-            let i = here + 2 in
-            let i = if i < n && line.[i] = '-' then i + 1 else i in
-            let i = if i < n && (line.[i] = '\'' || line.[i] = '"') then i + 1 else i in
-            let rec stop k = if k < n && is_name line.[k] then stop (k + 1) else k in
-            if stop i > i then Some (String.sub line i (stop i - i)) else None)
+    match index_from line 0 "<<" with
+    | Some here when here + 2 < String.length line && line.[here + 2] <> '<' ->
+        let n = String.length line in
+        let i = here + 2 in
+        let i = if i < n && line.[i] = '-' then i + 1 else i in
+        let i = if i < n && (line.[i] = '\'' || line.[i] = '"') then i + 1 else i in
+        let rec stop k = if k < n && is_name line.[k] then stop (k + 1) else k in
+        if stop i = i then None
+        else
+          let word = String.sub line i (stop i - i) in
+          if contains line "ocai put" then Some (word, `Put)
+          else
+            (* The file a redirection or tee names. *)
+            let words = List.filter (( <> ) "") (String.split_on_char ' ' line) in
+            let rec target = function
+              | (">" | ">>" | "tee") :: path :: _ when path <> "-a" && not (String.starts_with ~prefix:"<<" path) -> Some path
+              | "tee" :: "-a" :: path :: _ -> Some path
+              | word :: rest ->
+                  let n = String.length word in
+                  if n > 2 && String.sub word 0 2 = ">>" then Some (String.sub word 2 (n - 2))
+                  else if n > 1 && word.[0] = '>' && word.[1] <> '&' then Some (String.sub word 1 (n - 1))
+                  else target rest
+              | [] -> None
+            in
+            Some (word, match target words with Some path -> `File path | None -> `Other)
+    | _ -> None
   in
   let expand variables raw =
     let n = String.length raw and out = Buffer.create 64 in
@@ -538,8 +554,18 @@ let put_lines command =
     | [] -> List.rev found
     | line :: rest -> (
         match ending line with
-        | Some word -> inside word [] None (Shell line :: found) rest
+        | Some (word, `Put) -> inside word [] None (Shell line :: found) rest
+        | Some (word, `File path) -> written word path (Shell line :: found) rest
+        | Some (word, `Other) -> passed word (Shell line :: found) rest
         | None -> outside (Shell line :: found) rest)
+  and written word path found = function
+    | [] -> List.rev found
+    | line :: rest when String.trim line = word -> outside (Shell line :: found) rest
+    | line :: rest -> written word path (Fresh (path, line) :: found) rest
+  and passed word found = function
+    | [] -> List.rev found
+    | line :: rest when String.trim line = word -> outside (Shell line :: found) rest
+    | line :: rest -> passed word (Shell line :: found) rest
   and inside word variables section found = function
     | [] -> List.rev found
     | line :: rest when String.trim line = word -> outside (Shell line :: found) rest
@@ -648,6 +674,7 @@ let budget ranks path =
          let command, cost = take [ Key "command" ] in
          let body = min cost (tokens command) in
          let lines = put_lines command in
+         (* The escaping of a command that carries the text of files is mostly of that text. *)
          let puts = List.exists (function Shell _ -> false | _ -> true) lines in
          add (if puts then "JSON escaping of file text" else "JSON escaping of commands") (cost - body);
          (* Each line by what it is. Lines are counted apart, which a line break allows. *)
@@ -699,7 +726,9 @@ let budget ranks path =
             (match Yojson.Safe.from_string line with
              | `Assoc message ->
                  (match List.assoc_opt "output" message with Some (`Int n) -> reported := !reported + n | _ -> ());
-                 (match List.assoc_opt "reasoning" message with Some (`Int n) -> add "hidden reasoning" n | _ -> ());
+                 (* Reasoning is reported as a number of tokens, shown as text, or
+                    both, and the text may be a summary. It counts once: the larger. *)
+                 let shown = ref 0 in
                  (match List.assoc_opt "parts" message with
                   | Some (`List parts) ->
                       List.iter (fun (part : Yojson.Safe.t) ->
@@ -709,11 +738,12 @@ let budget ranks path =
                               call (text_at part [ Key "call" ])
                                 (match List.assoc_opt "arguments" fields with Some (`Assoc _ as arguments) -> arguments | _ -> `Assoc [])
                           | `Assoc _ ->
-                              add "messages and reasoning summaries"
-                                (tokens (text_at part [ Key "text" ]) + tokens (text_at part [ Key "thinking" ]))
+                              add "messages to the user" (tokens (text_at part [ Key "text" ]));
+                              shown := !shown + tokens (text_at part [ Key "thinking" ])
                           | _ -> ())
                         parts
-                  | _ -> ())
+                  | _ -> ());
+                 add "reasoning" (max !shown (match List.assoc_opt "reasoning" message with Some (`Int n) -> n | _ -> 0))
              | _ -> ());
             read ()
       in
