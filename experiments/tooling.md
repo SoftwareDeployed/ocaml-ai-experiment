@@ -391,6 +391,15 @@ A second model, in a [third run](output-tokens/README.md#third-measured-run-anot
 - `put` no longer formats and type-checks by itself. The check does, for these changes as for any other.
 - A review found four faults, each now with a test. pi's `write` reads `~` as the home directory, so `== ~/file` changed a file there. A line that was taken out left an empty one. A text under review that could not be read whole was taken for none, and lost. And `--plan` wrote through a link. 120,000 random changes were then made by pi's own `edit` and `write`, and each file held what was planned.
 
+**Change:** the check works in a pi that an app has started, and beside an editor that shows changes for review.
+
+- Paseo starts pi without `dune` on its `PATH`, and beside Neovim, where each change waits for review. The check was off there. With `dune` it would have been silent: a change was not on disk when the message ended, and nothing looked again. No earlier try had shown it, since each ran in a terminal with the toolchain set up.
+- Where `dune` is not on the `PATH` everything now runs through `opam exec --`, and the model is told to do the same.
+- A change under review is checked once it is on disk, together with the others of the same prompt, since one can need another. The agent gets what came of it with the result of a call, or with the next prompt. It is not formatted: somebody has read it as it is.
+- pi-ide adds to the prompt by replacing the whole of it, and sections that come later are left out of that. So the model was not told of the check while an editor was connected. The check now adds its part to such a prompt.
+- A review by CodeRabbit had five findings. Four are fixed: a blank file that waits for review could be written over where no tool reads the text there, `put` did not stop while its program was built, it went by `.ocai-protected` also where `protect` is not loaded, and `./ocai package` took a commit that lacks a part of the package. The fifth stays: a file with Windows line ends is type-checked and not formatted. None of the 845 sources here and in Resync has them.
+- [dune-ai-context](https://github.com/zenfey/dune-ai-context) writes the interfaces of installed libraries into a project for an agent to read. In Resync it wrote 18 of 52, all of libraries whose own `.mli` files are installed, and without their documentation. So it is not used.
+
 Still open is a second large task in another project.
 
 ## Limits of the experiment

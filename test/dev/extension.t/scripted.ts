@@ -4,8 +4,10 @@
  *
  * SCRIPT names a JSON file: a list of messages, each a list of calls
  * { "call": NAME, "arguments": {...} }. After the last one the model says that
- * it is done. SEEN names the file that gets the tool results as the model is
- * given them, which is what the extension is there to change. TOLD, if set,
+ * it is done, and so it does for an empty list: what follows is for the next
+ * prompt. SEEN names the file that gets the tool results as the model is given
+ * them, which is what the extension is there to change, and the messages that are
+ * not a prompt (session.sh has the two there are). TOLD, if set,
  * names the file that gets the section of its instructions about the check.
  */
 
@@ -26,14 +28,13 @@ export default function (pi: ExtensionAPI) {
 			const told = /<after_changes>\n?([\s\S]*?)\n?<\/after_changes>/.exec(JSON.stringify(messages.filter((message) => message.role === "system")).replaceAll("\\n", "\n"));
 			writeFileSync(process.env.TOLD, `${told?.[1] ?? "nothing"}\n`);
 		}
-		const results = messages.filter((message) => message.role === "toolResult") as unknown as {
-			toolName: string;
-			isError: boolean;
-			content: { type: string; text?: string }[];
-		}[];
+		type Part = { type: string; text?: string };
+		const parts = (content: string | Part[]) => (typeof content === "string" ? [{ type: "text", text: content }] : content);
+		const given = messages as unknown as { role: string; toolName: string; isError: boolean; content: string | Part[] }[];
+		const results = given.filter(({ role, content }) => role === "toolResult" || (role === "user" && !["Follow the script.", "Go on."].includes(parts(content)[0]?.text ?? "")));
 		for (const result of results.slice(shown)) {
-			appendFileSync(seen, `${result.toolName}${result.isError ? " failed" : ""}\n`);
-			for (const part of result.content) {
+			appendFileSync(seen, result.role === "user" ? "message\n" : `${result.toolName}${result.isError ? " failed" : ""}\n`);
+			for (const part of parts(result.content)) {
 				for (const line of (part.text ?? "").trimEnd().split("\n")) appendFileSync(seen, `  ${line}`.trimEnd() + "\n");
 			}
 		}
@@ -44,7 +45,7 @@ export default function (pi: ExtensionAPI) {
 	model.setResponses([
 		...script.map((calls) => (context: { messages: readonly { role: string }[] }) => {
 			record(context.messages);
-			return fauxAssistantMessage(calls.map((call) => fauxToolCall(call.call, call.arguments as never)));
+			return fauxAssistantMessage(calls.length === 0 ? fauxText("Done.") : calls.map((call) => fauxToolCall(call.call, call.arguments as never)));
 		}),
 		(context: { messages: readonly { role: string }[] }) => {
 			record(context.messages);

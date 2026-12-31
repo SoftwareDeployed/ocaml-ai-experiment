@@ -130,7 +130,8 @@ nothing and nothing is looked at.
   $ last | TOLD=$PWD/told pi put > /dev/null && cat told
   nothing
   $ without() { echo "$PATH" | tr ':' '\n' | while read -r d; do [ -x "$d/$1" ] || echo "$d"; done | paste -s -d ':' -; }
-  $ last | PATH=$(without dune) TOLD=$PWD/told pi check && cat told
+  $ mkdir ../opam && printf '%s\n' '#!/bin/sh' "echo \"[ERROR] Command not found 'dune'\" >&2" 'exit 127' > ../opam/opam && chmod +x ../opam/opam
+  $ last | PATH=$PWD/../opam:$(without dune) TOLD=$PWD/told pi check && cat told
   write
   nothing
   $ rm told
@@ -154,6 +155,29 @@ own, so that a change of one line is a change of one line.
   -let  b=2;
   +let  b=3;
   let c = 4;
+
+An extension that is loaded before this one can have replaced the whole prompt.
+The model is told all the same.
+
+  $ last | TOLD=$PWD/told pi check forced > /dev/null && head -n 1 told | cut -c1-60 && rm told
+  After the `write` and `edit` calls of a message an extension
+
+A pi that an app has started may have no `dune` on its PATH, and opam knows where
+it is. What needs it runs through `opam exec --` then, and the model is told to do
+the same. If that fails too, `put` says why. This stands in for opam.
+
+  $ lacking=$PWD/../opam:$(without dune) && printf '%s\n' '[[{"call": "put", "arguments": {"changes": "== x.txt\nx"}}]]' | PATH=$lacking pi put
+  put failed
+    put cannot run: dune is not on the PATH, and opam exec -- dune fails: [ERROR] Command not found 'dune'. Nothing was changed.
+  $ cat > ../opam/opam <<END
+  > #!/bin/sh
+  > [ "\$1 \$2" = "exec --" ] && shift 2 && PATH='$PATH' exec "\$@"
+  > END
+  $ printf '%s\n' '[[{"call": "write", "arguments": {"path": "lib/y.ml", "content": "let y = A.one\n"}}]]' | PATH=$lacking TOLD=$PWD/told pi check && grep opam told && rm -r told lib/y.ml ../opam
+  write
+    After the changes of this message:
+    compiles: lib
+  - `dune` and the formatters are not on the PATH. Run what needs them through opam, as in `opam exec -- dune build`.
 
 Somebody else can write a file at the same time. If it holds more than the change
 it is type-checked, and their part of it is not formatted. `put` has the calls of
@@ -182,8 +206,7 @@ its message run one after the other.
 
 Where a change is only proposed, and shown in an editor for review, the call
 works and the file is as it was. Nothing is said of a build then: it would be of
-the old file. That goes for a proposal to delete something as well, while another
-change comes to the disk.
+the old file. If the file changes on disk it is looked at, whoever changed it.
 
   $ last | pi check staged
   write
@@ -199,6 +222,80 @@ change comes to the disk.
     (no output)
   put
     already so: notes.md
+    After files that waited for review have changed on disk:
+    compiles: lib
+
+A change that waited for review is checked once it is on disk, together with the
+others of the same prompt, since one can need the other. It is not formatted:
+somebody has read it as it is.
+
+  $ pi check staged <<'END' && cat lib/n.re && rm lib/n.re lib/m.ml
+  > [[{"call": "write", "arguments": {"path": "lib/n.re", "content": "let  n=M.m;\n"}},
+  >   {"call": "write", "arguments": {"path": "lib/m.ml", "content": "let m = 1\n"}}],
+  >  [{"call": "accept", "arguments": {"path": "lib/n.re"}}],
+  >  [{"call": "accept", "arguments": {"path": "lib/m.ml"}}]]
+  > END
+  write
+    Pending review. Nothing written yet.
+  write
+    Pending review. Nothing written yet.
+  accept
+    lib/n.re is saved.
+  accept
+    lib/m.ml is saved.
+    After files that waited for review have changed on disk:
+    compiles: lib
+  let  n=M.m;
+
+If one of them is turned down nobody says so. The others are checked when the next
+prompt comes, and the model is given that with it. By then it has been told what
+becomes of a change that waits for review.
+
+  $ TOLD=$PWD/told pi check staged <<'END' && tail -n 1 told && rm told lib/m.ml
+  > [[{"call": "write", "arguments": {"path": "lib/m.ml", "content": "let m = 1 + true\n"}},
+  >   {"call": "edit", "arguments": {"path": "lib/a.ml", "edits": [{"oldText": "1", "newText": "2"}]}}],
+  >  [{"call": "accept", "arguments": {"path": "lib/m.ml"}}],
+  >  [],
+  >  [{"call": "bash", "arguments": {"command": "echo at work again"}}]]
+  > END
+  write
+    Pending review. Nothing written yet.
+  edit
+    Pending review. Nothing written yet.
+  accept
+    lib/m.ml is saved.
+  message
+    After files that waited for review have changed on disk:
+    not on disk, since they wait for review or were turned down: lib/a.ml
+    does not compile: lib/m.ml
+    File "lib/m.ml", line 1, characters 12-16:
+    1 | let m = 1 + true
+                    ^^^^
+    Error: The constructor "true" has type "bool"
+           but an expression was expected of type "int"
+  bash
+    at work again
+  - A file with a layout of its own is left in it, and the result names it. There, write your change in the layout around it.
+
+One that is accepted while the agent is idle is checked when the next prompt comes.
+
+  $ ACCEPT=lib/m.ml pi check staged <<'END' && rm lib/m.ml
+  > [[{"call": "write", "arguments": {"path": "lib/m.ml", "content": "let m = A.none\n"}}],
+  >  [],
+  >  [{"call": "bash", "arguments": {"command": "echo at work again"}}]]
+  > END
+  write
+    Pending review. Nothing written yet.
+  message
+    After files that waited for review have changed on disk:
+    does not compile: lib/m.ml
+    File "lib/m.ml", line 1, characters 8-14:
+    1 | let m = A.none
+                ^^^^^^
+    Error: Unbound value "A.none"
+    Hint: Did you mean "one"?
+  bash
+    at work again
 
 A project installs the package in its `.pi/settings.json`, which also says which
 of the three it uses. Here `put` is not among them, and there is no `./ocai`: the
@@ -394,6 +491,20 @@ The call fails then. Here a line is too long for the tool that reads it.
   edit
     Pending review. Nothing written yet.
 
+Without a tool that reads it `put` leaves a blank file alone that waits for review:
+it would write over the text there.
+
+  $ : > blank.txt && pi put blind <<'END' && rm blank.txt
+  > [[{"call": "put", "arguments": {"changes": "== blank.txt\nfirst"}}],
+  >  [{"call": "put", "arguments": {"changes": "== blank.txt +\nsecond"}}]]
+  > END
+  put
+    blank.txt: replaced
+    not on disk yet: blank.txt
+    Pending review. Nothing written yet.
+  put failed
+    blank.txt waits for review, and put cannot read the text there: this session has no tool for it. Nothing was changed.
+
 `protect` refuses a change of a listed file by any of the three tools and under
 any name of it, and leaves other files alone.
 
@@ -431,6 +542,12 @@ any name of it, and leaves other files alone.
   dune
   f.ml
   own.re
+
+Where `protect` is not loaded the list is not looked at.
+
+  $ printf '%s\n' '[[{"call": "put", "arguments": {"changes": "== lib/a.ml\nlet one = 11"}}]]' | pi put && echo 'let one = 10' > lib/a.ml
+  put
+    lib/a.ml: replaced
 
 Nobody asked for the check, so it does not hold a session up. It is stopped
 after a time, with all that it started. These stand in for `./ocai` and write

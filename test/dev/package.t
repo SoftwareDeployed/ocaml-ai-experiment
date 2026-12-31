@@ -19,3 +19,10 @@ others. The next one follows on what is published.
   2
   $ ocamlrun ../../../bin/package.bc nothing 2> /dev/null
   [1]
+
+A commit that lacks a part of the package makes none.
+
+  $ git rm -q package.json && git commit -q -m second && ocamlrun ../../../bin/package.bc > said 2>&1; echo "exit $?" && short < said && git rev-list --count pi
+  exit 1
+  package: COMMIT has no package.json
+  2

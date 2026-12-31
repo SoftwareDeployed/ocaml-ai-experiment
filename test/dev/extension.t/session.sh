@@ -7,13 +7,16 @@
 # A session that has not ended after 20 seconds is ended, and that is said: no
 # session here has a reason to take a quarter of that, and the check's own limit
 # is 120.
-# Usage: session.sh FEATURES [codemode|staged] < SCRIPT.json
+# Usage: session.sh FEATURES [codemode|staged|blind|forced]... < SCRIPT.json
 #   FEATURES is the value of OCAI_PI, or - to leave it unset. Their program is
 #   then the ./ocai of the project. With project instead, the session has what
 #   the project's .pi/settings.json installs, as pi finds it, and builds its
 #   program. With codemode it has pi's tool of that name too, whose scripts can
-#   call the others, and with staged a `write` and an `edit` that only propose
-#   (staged.ts).
+#   call the others, with staged a `write` and an `edit` that only propose, and
+#   the tools of an editor (staged.ts), with blind the same but for the one that
+#   reads a proposal. With forced an extension that is loaded before has replaced
+#   the whole prompt (forced.ts).
+#   An empty list in the script ends an answer, and the next prompt follows.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
@@ -31,16 +34,22 @@ tools=read,bash,edit,write
 case $1 in *put*|-|project) tools=$tools,put ;; esac
 features=$1; shift
 if [ "$features" = project ]; then extension=--approve; else extension="--no-extensions -e $here/../../../pi-extension/ocai.ts"; fi
-case ${1-} in
-  codemode) tools=$tools,codemode; set -- -e builtin:codemode ;;
-  staged) tools=$tools,read_ide_draft; set -- -e "$here/staged.ts" ;;
-  *) set -- ;;
-esac
+for with in "$@"; do
+  shift
+  case $with in
+    codemode) tools=$tools,codemode; set -- "$@" -e builtin:codemode ;;
+    staged) tools=$tools,accept,read_ide_draft; set -- "$@" -e "$here/staged.ts" ;;
+    blind) tools=$tools,accept; set -- "$@" -e "$here/staged.ts" ;;
+    forced) extension="--no-extensions -e $here/forced.ts${extension#--no-extensions}" ;;
+  esac
+done
+next=
+case $(cat "$work/script.json") in *'[]'*) next='Go on.' ;; esac
 status=0
 PI_CODING_AGENT_DIR="$work/agent" SCRIPT="$work/script.json" SEEN="$work/seen" \
   timeout --foreground -k 1 20 \
   pi --print --no-session --no-context-files --no-skills --no-mcp --offline $extension "$@" -e "$here/scripted.ts" \
-    --tools "$tools" --model scripted/script 'Follow the script.' < /dev/null > "$work/out" 2>&1 || status=$?
+    --tools "$tools" --model scripted/script 'Follow the script.' ${next:+"$next"} < /dev/null > "$work/out" 2>&1 || status=$?
 case $status in
   0) ;;
   124|137) echo "the session with $features did not end"; exit 1 ;;
