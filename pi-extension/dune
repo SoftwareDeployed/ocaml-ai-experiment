@@ -1,0 +1,4 @@
+; What the check runs. It needs no more than the standard library, unlike the CLI.
+(executable
+ (name main)
+ (libraries ocai_after))

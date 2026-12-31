@@ -1,31 +1,43 @@
 /**
  * ocai for pi: three things the harness can do better than a shell command.
  *
- *   put      a tool that takes every change of a step as one text and gives it
- *            to `./ocai put`, which writes, formats and builds. As a tool it
- *            has no here-document to quote and no shell variable to set.
- *   check    after the `write` and `edit` calls of a message, format the
- *            OCaml and Reason files they changed, type-check them wherever
- *            they are compiled, and add the errors to the message's last
- *            result, so that no call is needed to see them. What did not
- *            compile before is looked up ahead of the first change, and left
- *            out. A file with a layout of its own keeps it. The model is told
- *            of all this in its instructions, by this extension and not by
- *            AGENTS.md, which other harnesses read too.
- *   protect  refuse a `write`, an `edit` or a `put` that would change a file
- *            listed in `.ocai-protected`, under whatever name: links are
- *            followed. The shell can still change it.
+ *   put      a tool that takes every change of a step as one text. `ocai put`
+ *            works out what each file is to hold, and changes none unless every
+ *            section applies. Then each is changed by a call of pi's own `write`
+ *            or `edit`. So an editor that shows changes for review shows these
+ *            too, and other extensions see them. From there on each file is on
+ *            its own, as with calls that the model makes itself: one can fail,
+ *            or be turned down in review, and the others stay.
+ *   check    after the `write` and `edit` calls of a message, also those that
+ *            `put` makes, format the OCaml and Reason files they changed,
+ *            type-check them wherever they are compiled, and add the errors to
+ *            the message's last result, so that no call is needed to see them.
+ *            What did not compile before is looked up ahead of the first change,
+ *            and left out. A file with a layout of its own keeps it. A change that
+ *            an editor shows for review is looked at once it is on disk, and not
+ *            formatted, since somebody has read it as it is. The model is told of
+ *            all this in its instructions, by this extension and not by AGENTS.md,
+ *            which other harnesses read too.
+ *   protect  refuse a `write` or an `edit` that would change a file listed in
+ *            `.ocai-protected`, under whatever name: links are followed. The
+ *            shell can still change it.
  *
- * OCAI_PI selects them, as in OCAI_PI=put or OCAI_PI=check,protect. Without it
- * all three are on. The check is stopped after 120 seconds, or as many as
- * OCAI_PI_SECONDS says. pi has to be started where `dune` is on the PATH.
+ * This is a pi package. In a project,
  *
- * `./ocai bootstrap --pi PROJECT` puts the check into a project, all of it in
- * `.pi/extensions/ocai/`: this file, the program that does the work (after.ml
- * and main.ml, which Dune builds there), and an index.ts that says which of the
- * three the project uses. `put` needs `./ocai` in the project as well.
+ *   pi install -l git:github.com/SoftwareDeployed/ocaml-ai-experiment@COMMIT
  *
- * To try it without that: `pi -e pi-extension/ocai.ts`, where there is `./ocai`.
+ * adds it to `.pi/settings.json`, which can also say which of check.ts, put.ts
+ * and protect.ts to load. OCAI_PI narrows that for one session, as in
+ * OCAI_PI=check, and OCAI_PI= leaves everything out. To try it without
+ * installing: `pi -e pi-extension/ocai.ts`.
+ *
+ * What does the work is written in OCaml. Dune builds it in the package the
+ * first time. Where `dune` is not on the PATH, as in a pi that an app has
+ * started, all of it runs through `opam exec --`.
+ *
+ * The check is stopped after 120 seconds, or as many as OCAI_PI_SECONDS says.
+ * OCAI_PROGRAM names an `ocai` to run in place of the one built here, as the
+ * tests do.
  */
 
 import { spawn } from "node:child_process";
@@ -34,8 +46,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateHead } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
+import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateHead, withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 /** Nobody asked for the check, so it must not hold a session up for long. */
@@ -48,18 +60,44 @@ const STILL_RUNS = ", and something it started may still run";
 
 const PROTECTED = ".ocai-protected";
 const DUNE_FILES = ["dune", "dune-project", "dune-workspace"];
+/** What pi-ide offers only while an editor is connected, which then shows changes for review. */
+const EDITOR_TOOLS = ["read_editor_buffer", "reveal_file"];
+/** These words come before what the check says of changes that were under review. */
+const REVIEWED = "After files that waited for review have changed on disk:";
 
 /** A program with the arguments that come before those of a call. */
 type Program = { file: string; args: string[] };
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+/** Where this package is, and what Dune builds there: apart from the `_build` of somebody who works on it. */
+const PACKAGE = dirname(dirname(fileURLToPath(import.meta.url)));
+const BUILT = join(PACKAGE, "_build_pi");
+
+/** The programs of this package: what Dune builds, its arguments, and those that do the same for an `ocai`. */
+const CHECK = { target: "pi-extension/main.exe", args: [] as string[], ocai: ["put", "--after"] };
+const PLAN = { target: "bin/ocai.exe", args: ["put", "--plan"], ocai: ["put", "--plan"] };
+
+/** `put` tells the check which files it is about to change, and waits until it has looked at them. */
+const CHANGING = "ocai:changing";
+type Changing = { ctx: ExtensionContext; paths: string[]; wait: (work: Promise<unknown>) => void };
+/** `put` asks which files are not to be changed. `protect` answers, where it is loaded. */
+const ASKING = "ocai:asking";
+type Asking = { cwd: string; paths: string[]; refuse: (path: string) => void };
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** What the model is told of the check, for the formatters that work here. */
-function aboutCheck(formatters: string[]): string {
+function aboutCheck(formatters: string[], put: boolean, review: boolean, opam: boolean): string {
 	const rules = [
-		"After the `write` and `edit` calls of a message an extension looks at the OCaml, Reason and Dune files they changed. The message's last result then says what came of it, after the words `After the changes of this message:`. Without these words nothing was looked at.",
+		"After the `write` and `edit` calls of a message" + (put ? ", also those that `put` makes," : "") + " an extension looks at the OCaml, Reason and Dune files they changed. The message's last result then says what came of it, after the words `After the changes of this message:`. Without these words nothing was looked at.",
 		"- It type-checks those files wherever they are compiled, also where a build copies them, and shows the errors in them, and those in other files there that Dune did not report before your changes. Do not run `dune build` for that. It does not link, bundle or test, nor look at what uses them in other directories: do that yourself, once, when the work is done.",
 	];
+	if (opam) rules.push("- `dune` and the formatters are not on the PATH. Run what needs them through opam, as in `opam exec -- dune build`.");
+	if (review) {
+		rules.push(
+			`- A change that waits for review in an editor is looked at when it is on disk, together with the others of the same prompt. What came of it follows the words \`${REVIEWED}\`, in a result or in a message that comes with the next prompt. It is not formatted: write it in the layout that it is to keep.`,
+		);
+		return rules.join("\n");
+	}
 	const languages = [formatters.includes("ocamlformat") ? "an OCaml" : "", formatters.includes("refmt") ? "a Reason" : ""].filter((name) => name !== "");
 	if (languages.length > 0) {
 		rules.push(
@@ -197,6 +235,8 @@ function start(
 	};
 	const abort = () => stop("aborted");
 
+	// A character can come in two parts.
+	for (const pipe of [child.stdout, child.stderr]) pipe.setEncoding("utf8");
 	child.stdout.on("data", (chunk) => (out += chunk));
 	child.stderr.on("data", (chunk) => (err += chunk));
 	child.on("error", (error) => settle({ error }));
@@ -305,24 +345,86 @@ function protectedPaths(cwd: string): Set<string> {
 	return new Set(paths);
 }
 
-/** The files a text of changes names: lines NAME=DIRECTORY, then sections that begin with `== PATH`. */
-function pathsOfChanges(cwd: string, changes: string): string[] {
-	const names = new Map<string, string>();
-	const paths: string[] = [];
-	let sections = false;
-	for (const line of changes.split("\n")) {
-		if (line.startsWith("== ")) {
-			sections = true;
-			const word = line.slice(3).trim().split(/\s+/)[0] ?? "";
-			const expanded = word.replace(/\$\{?([A-Za-z0-9_]+)\}?/g, (_all, name) => names.get(name) ?? "");
-			const path = inProject(cwd, expanded);
-			if (path !== undefined) paths.push(path);
-		} else if (!sections) {
-			const named = /^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
-			if (named) names.set(named[1], named[2].replace(/^(['"])(.*)\1$/, "$2"));
-		}
+/** What a file of the project holds on disk, or nothing if there is none to read. */
+function onDisk(cwd: string, path: string): string | undefined {
+	try {
+		return readFileSync(join(cwd, path), "utf8");
+	} catch {
+		return undefined;
 	}
-	return paths;
+}
+
+/** A path of the project as pi's tools are to be given it. They read `~` as the home directory. */
+const given = (path: string) => (/^[\w.]/.test(path) ? path : `./${path}`);
+
+/** The file of the project that a call writes, if it writes one. */
+function written(cwd: string, call: { toolName: string; input: unknown }): string | undefined {
+	return call.toolName === "write" || call.toolName === "edit" ? inProject(cwd, (call.input as { path?: unknown }).path) : undefined;
+}
+
+/**
+ * The call that gives a file its new text, or nothing if it has it. `write`
+ * makes one that is new or blank. Any other is changed by an `edit` of the lines
+ * that differ. That fails if somebody else has changed them, and it goes by the
+ * text that an editor has under review, where there is one.
+ */
+function callFor(path: string, before: string | undefined, after: string): { name: "write" | "edit"; input: Record<string, unknown> } | undefined {
+	if (before === undefined || before.trim() === "") return before === after ? undefined : { name: "write", input: { path: given(path), content: after } };
+	// `edit` keeps the line endings of a file, and the mark some begin with.
+	const lines = (text: string) => text.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n").split("\n");
+	const old = lines(before);
+	const now = lines(after);
+	if (old.join("\n") === now.join("\n")) return undefined;
+	let top = 0;
+	while (top < old.length && top < now.length && old[top] === now[top]) top++;
+	let bottom = 0;
+	while (bottom < old.length - top && bottom < now.length - top && old[old.length - 1 - bottom] === now[now.length - 1 - bottom]) bottom++;
+	// The text to find has to be in the file once, and pi compares loosely: not
+	// by the kind of quotes and dashes or the spaces that end a line. If its
+	// letters and digits alone are there once, so is the text. And a line has to
+	// be left in the place of others: no line is not the same as an empty one.
+	const letters = (text: string) => text.normalize("NFKC").replace(/\W/g, "");
+	const all = letters(old.join("\n"));
+	for (let more = 1; ; more *= 2) {
+		const oldText = old.slice(top, old.length - bottom).join("\n");
+		const own = letters(oldText);
+		if ((top === 0 && bottom === 0) || (now.length - bottom > top && own !== "" && all.indexOf(own) === all.lastIndexOf(own))) {
+			return { name: "edit", input: { path: given(path), edits: [{ oldText, newText: now.slice(top, now.length - bottom).join("\n") }] } };
+		}
+		top = Math.max(0, top - more);
+		bottom = Math.max(0, bottom - more);
+	}
+}
+
+const textOf = (result: { content?: { type: string; text?: string }[] }) => (result.content ?? []).map((part) => part.text ?? "").join("\n");
+
+/**
+ * The text of a file that an editor has under review, or nothing if there is
+ * none. pi-ide has a tool that reads it, some pages at a time. If there is one
+ * that cannot be read whole, a change would lose the rest of it.
+ */
+async function draftOf(ctx: ExtensionToolContext, path: string, signal?: AbortSignal): Promise<string | undefined> {
+	const unread = (why: string) => new Error(`${path} waits for review, and put cannot read the text there: ${why} Nothing was changed.`);
+	if (!ctx.tools.some((tool) => tool.name === "read_ide_draft")) {
+		// An `edit` goes by that text. A `write`, which a blank file gets, does not.
+		if ((onDisk(ctx.cwd, path) ?? "").trim() === "") throw unread("this session has no tool for it.");
+		return undefined;
+	}
+	const pages: string[] = [];
+	for (let offset = 1; ; ) {
+		const { result, isError } = await ctx.executeTool("read_ide_draft", { path: given(path), offset }, { signal });
+		if (isError) {
+			const why = textOf(result);
+			// Accepted or turned down by now, or it never was under review.
+			if (pages.length === 0 && /\bno\b[^.]*\bdraft\b/i.test(why)) return undefined;
+			throw unread(why);
+		}
+		const page = (result.details as { truncation?: { content: string; outputLines: number } } | undefined)?.truncation;
+		if (page === undefined) return [...pages, textOf(result)].join("\n");
+		if (page.outputLines === 0) throw unread(`line ${offset} is too long.`);
+		pages.push(page.content);
+		offset += page.outputLines;
+	}
 }
 
 /** Keep the beginning, where the first error is, and say where the rest went. */
@@ -337,59 +439,181 @@ async function cut(output: string): Promise<string> {
 	);
 }
 
-/** The extension with the features that OCAI_PI selects, or else those named here. */
+/** The extension with the features named here, or with those of them that OCAI_PI names too. */
 export function ocai(selected = "put,check,protect") {
-	return (pi: ExtensionAPI) => extension(pi, new Set((process.env.OCAI_PI ?? selected).split(",").map((name) => name.trim())));
+	const names = (list: string) => list.split(",").map((name) => name.trim());
+	const wanted = names(process.env.OCAI_PI ?? selected);
+	return (pi: ExtensionAPI) => extension(pi, new Set(names(selected).filter((name) => wanted.includes(name))));
 }
 
 export default ocai();
 
 function extension(pi: ExtensionAPI, features: Set<string>) {
-	const { run, open, close } = runs();
-	pi.on("session_start", async () => open());
+	const { run: direct, open, close } = runs();
+	/** What goes before each program: nothing, or `opam exec --` where `dune` is not on the PATH. */
+	let through: string[] = [];
+	const run = (cwd: string, { file, args }: Program, ...rest: [input?: string, signal?: AbortSignal, seconds?: number]) => {
+		const [first, ...others] = [...through, file, ...args];
+		return direct(cwd, { file: first, args: others }, ...rest);
+	};
+	/** Why there is no `dune` to run, or nothing if there is one. */
+	const findDune = async (cwd: string): Promise<string | undefined> => {
+		const tried = () => run(cwd, { file: "dune", args: ["--version"] }, "", undefined, LOOK_SECONDS);
+		through = [];
+		try {
+			return (await tried()).code === 0 ? undefined : "dune does not run here";
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "ENOENT") return messageOf(error);
+		}
+		through = ["opam", "exec", "--"];
+		try {
+			const { code, output } = await tried();
+			return code === 0 ? undefined : `dune is not on the PATH, and opam exec -- dune fails: ${output.trim().split("\n")[0]}`;
+		} catch (error) {
+			const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
+			return `dune is not on the PATH, and ${missing ? "neither is opam" : `opam does not start: ${messageOf(error)}`}`;
+		}
+	};
+	let lacking: string | undefined;
+	pi.on("session_start", async (_event, ctx) => {
+		open();
+		if (features.has("put") || features.has("check")) lacking = await findDune(ctx.cwd);
+	});
 	// A session that ends takes with it what it started.
 	pi.on("session_shutdown", close);
 
+	/** A program of this package, built if it has not been. */
+	const program = async ({ target, args, ocai }: typeof CHECK, signal?: AbortSignal): Promise<Program> => {
+		if (process.env.OCAI_PROGRAM) return { file: process.env.OCAI_PROGRAM, args: ocai };
+		const build = () => run(PACKAGE, { file: "dune", args: ["build", "--root", ".", "--build-dir", BUILT, `./${target}`] }, "", signal, CHECK_SECONDS);
+		let built = await build();
+		// Sessions that start at the same time build at the same time, and Dune
+		// turns away all but the first.
+		for (let tries = 0; tries < 40 && built.code !== 0 && built.stopped === undefined && /watch-mode server|locked the build/.test(built.output.replace(/\s+/g, " ")); tries++) {
+			await new Promise((resolved) => setTimeout(resolved, 250));
+			built = await build();
+		}
+		if (built.stopped !== undefined) throw new Error("the build of its program was stopped");
+		if (built.code !== 0) {
+			const why = built.output.split("\n").find((line) => line.startsWith("Error"));
+			throw new Error(`dune could not build ${target} in ${PACKAGE}${why === undefined ? "" : `. ${why}`}`);
+		}
+		return { file: join(BUILT, "default", target), args };
+	};
+
 	if (features.has("put")) {
+		// Files whose last `write` or `edit` worked and changed nothing on disk. An
+		// editor that shows changes for review has their text.
+		const proposed = new Set<string>();
+		const held = new Map<string, string | undefined>();
+		pi.on("tool_call", async (event, ctx) => {
+			const path = written(ctx.cwd, event);
+			if (path !== undefined) held.set(event.toolCallId, onDisk(ctx.cwd, path));
+			return undefined;
+		});
+		pi.on("tool_result", async (event, ctx) => {
+			const path = written(ctx.cwd, event);
+			if (path !== undefined && !event.isError) {
+				if (held.get(event.toolCallId) === onDisk(ctx.cwd, path)) proposed.add(path);
+				else proposed.delete(path);
+			}
+			held.delete(event.toolCallId);
+			return undefined;
+		});
+
 		pi.registerTool({
 			name: "put",
 			label: "put",
 			description: [
-				"Apply every change of a step to the project's files in one call. Nothing is written unless every section applies. Then the changed OCaml and Reason sources are formatted, they are type-checked, and the first error is returned.",
+				"Make every change of a step to the project's files in one call. Nothing is changed unless every section applies. Each file is then changed by a call of `write` or `edit`, so one can fail, or wait for review, on its own: the result says which.",
 				"`changes` is one text: lines NAME=DIRECTORY first, used as $NAME in paths, then one section for each change:",
 				"== $NAME/file            the whole text of a file",
 				"== $NAME/file @ name     the new text of the definition of name; in a dune file, of the stanza with that name",
 				"== $NAME/file +          text to add at the end",
 				"== $NAME/file ~          text to find, then a line ==>, then its replacement",
-				'A line of a text cannot begin with "== ". Output is cut at 50KB or 2000 lines.',
+				'A line of a text cannot begin with "== ".',
 			].join("\n"),
-			promptSnippet: "Apply all the changes of a step to files in one call, then format and type-check them",
+			promptSnippet: "Make all the changes of a step to files in one call",
 			parameters: Type.Object({
 				changes: Type.String({
 					description: "Lines NAME=DIRECTORY, then sections that begin with a line == PATH, == PATH @ NAME, == PATH + or == PATH ~",
 				}),
 			}),
-			// It writes files and builds: not beside another call of the same message.
+			// It changes files: not beside another call of the same message.
 			executionMode: "sequential",
 			async execute(_toolCallId, params, signal, _onUpdate, ctx) {
-				if (!existsSync(join(ctx.cwd, "ocai"))) {
-					throw new Error("There is no ./ocai in this project. Install it with `ocai bootstrap DIRECTORY`, then call put again.");
-				}
-				if (features.has("protect")) {
-					const listed = protectedPaths(ctx.cwd);
-					const given = pathsOfChanges(ctx.cwd, params.changes).filter((path) => listed.has(path));
-					if (given.length > 0) {
-						throw new Error(`Nothing was written: ${given.join(", ")} is listed in ${PROTECTED} and is not to be changed.`);
+				const missing = ["write", "edit"].find((name) => !ctx.tools.some((tool) => tool.name === name));
+				if (missing !== undefined) throw new Error(`put changes files by calls of write and edit, and this session has no ${missing}.`);
+				const directories: string[] = [];
+				try {
+					if (lacking !== undefined) throw new Error(`put cannot run: ${lacking}. Nothing was changed.`);
+					const { file, args } = await program(PLAN, signal).catch((error) => {
+						throw new Error(`put cannot run: ${messageOf(error)}. Nothing was changed.`);
+					});
+					/** What each file is to hold, by a run that has a directory of its own. */
+					const plan = async (drafts: Map<string, string>) => {
+						const directory = await mkdtemp(join(tmpdir(), "ocai-plan-"));
+						directories.push(directory);
+						for (const [path, text] of drafts) {
+							await mkdir(dirname(join(directory, "drafts", path)), { recursive: true });
+							await writeFile(join(directory, "drafts", path), text, "utf8");
+						}
+						const planned = await run(ctx.cwd, { file, args: [...args, directory] }, params.changes, signal, CHECK_SECONDS).catch((error) => {
+							throw new Error(`put cannot run: ${messageOf(error)}. Nothing was changed.`);
+						});
+						if (planned.stopped !== undefined) throw new Error("put was stopped. Nothing was changed.");
+						return { ...planned, directory };
+					};
+					let planned = await plan(new Map());
+					const paths = (onDisk(planned.directory, "paths") ?? "").split("\n").filter((path) => path !== "");
+					const refused = new Set<string>();
+					pi.events.emit(ASKING, { cwd: ctx.cwd, paths: paths.map(given), refuse: (path) => refused.add(path) } satisfies Asking);
+					if (refused.size > 0) throw new Error(`Nothing was changed: ${[...refused].join(", ")} is listed in ${PROTECTED} and is not to be changed.`);
+					// A change goes on from the text under review, if there is one.
+					const drafts = new Map<string, string>();
+					for (const path of paths.filter((path) => proposed.has(inProject(ctx.cwd, given(path)) ?? path))) {
+						const text = await draftOf(ctx, path, signal);
+						if (text !== undefined) drafts.set(path, text);
 					}
+					if (drafts.size > 0) planned = await plan(drafts);
+					if (planned.code !== 0) throw new Error(await cut(planned.output.trim() === "" ? `ocai put ended with ${planned.code} and said nothing.` : planned.output.trimEnd()));
+
+					const looks: Promise<unknown>[] = [];
+					pi.events.emit(CHANGING, { ctx, paths: paths.map(given), wait: (work) => looks.push(work) } satisfies Changing);
+					await Promise.all(looks);
+					const failed: { path: string; why: string }[] = [];
+					const same: string[] = [];
+					const waiting: string[] = [];
+					let review = "";
+					let terminate: boolean | undefined;
+					const left = [...paths];
+					while (left.length > 0 && !signal?.aborted && !terminate) {
+						const path = left.shift() as string;
+						const call = callFor(path, onDisk(planned.directory, join("before", path)), onDisk(planned.directory, join("after", path)) ?? "");
+						if (call === undefined) {
+							same.push(path);
+							continue;
+						}
+						const was = onDisk(ctx.cwd, path);
+						const { result, isError } = await ctx.executeTool(call.name, call.input, { signal });
+						if (isError) failed.push({ path, why: textOf(result) });
+						else if (onDisk(ctx.cwd, path) === was) {
+							waiting.push(path);
+							review ||= textOf(result);
+						}
+						terminate = result.terminate;
+					}
+					const not = [...failed.map(({ path }) => path), ...same, ...left];
+					const lines = planned.output.trimEnd().split("\n").filter((line) => !not.some((path) => line.startsWith(`${path}: `)));
+					if (same.length > 0) lines.push(`already so: ${same.join(", ")}`);
+					if (waiting.length > 0) lines.push(`not on disk yet: ${waiting.join(", ")}`, review);
+					for (const { path, why } of failed) lines.push(`${path}: not changed. ${why}`);
+					if (left.length > 0) lines.push(`put was stopped, and did not come to: ${left.join(", ")}`);
+					const text = await cut(lines.filter((line) => line !== "").join("\n"));
+					return { content: [{ type: "text", text }], details: { waiting, failed, left }, isError: failed.length + left.length > 0, terminate };
+				} finally {
+					for (const directory of directories) await rm(directory, { recursive: true, force: true });
 				}
-				const { code, output, stopped, left } = await run(ctx.cwd, { file: "./ocai", args: ["put"] }, params.changes, signal);
-				if (stopped !== undefined) {
-					const said = output.trim() === "" ? "" : `\nBefore that it said:\n${await cut(output.trimEnd())}`;
-					throw new Error(`put was stopped${left ? STILL_RUNS : ""}. Look at the files before you call it again.${said}`);
-				}
-				const text = await cut(output.trim() === "" ? `./ocai put printed nothing and ended with ${code}.` : output.trimEnd());
-				// A failed call keeps its text: it says what was not written, or what does not build.
-				return { content: [{ type: "text", text }], details: { code }, isError: code !== 0 };
 			},
 		});
 	}
@@ -403,26 +627,26 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 		// one by one where the calls themselves run one by one.
 		let lastCall: string | undefined;
 		// The files that the calls of a message write: what each held before the
-		// message, what the calls that worked leave in it, if that can be told, and
-		// the last of them.
-		const changes = new Map<string, { before?: string; after?: string; call?: unknown }>();
-		const holds = (cwd: string, path: string): string | undefined => {
-			try {
-				return readFileSync(join(cwd, path), "utf8");
-			} catch {
-				return undefined;
-			}
-		};
+		// message, what the calls that worked leave in it, if that can be told, the
+		// last of them, and whether it was only proposed.
+		const changes = new Map<string, { before?: string; after?: string; call?: unknown; proposed?: boolean }>();
+		// Files with a change under review: what each held when it was proposed, and
+		// the prompt it belongs to.
+		const waiting = new Map<string, { before?: string; prompt: number }>();
+		// Those that have changed on disk since, and are still to be checked.
+		const landed = new Set<string>();
+		let prompt = 0;
+		/** Whether the last change was only proposed. */
+		let proposes = false;
 		/** The source or Dune file that a call writes, if it writes one. */
 		const source = (cwd: string, call: { toolName: string; input: unknown }): string | undefined => {
-			if (call.toolName !== "write" && call.toolName !== "edit") return undefined;
-			const path = inProject(cwd, (call.input as { path?: unknown }).path);
+			const path = written(cwd, call);
 			return path !== undefined && (/\.(ml|mli|re|rei)$/.test(path) || DUNE_FILES.includes(basename(path))) ? path : undefined;
 		};
 
-		// The program that does the work. Without one nothing is looked at, and the
-		// model is not told that it is. Whoever started pi is, once.
-		let program: Program | undefined;
+		// What does the work. Without it nothing is looked at, and the model is not
+		// told that it is. Whoever started pi is, once.
+		let checker: Program | undefined;
 		let formatters: string[] = [];
 		// What did not compile before the session changed it is kept in a directory,
 		// so that a check tells what is new. Each file is looked at once.
@@ -440,13 +664,13 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 		};
 		const look = async (ctx: ExtensionContext, sources: (string | undefined)[]) => {
 			const paths = [...new Set(sources)].filter((path): path is string => path !== undefined && !looked.has(path));
-			if (program === undefined || paths.length === 0) return;
+			if (checker === undefined || paths.length === 0) return;
 			for (const path of paths) looked.add(path);
 			const since = Date.now();
 			try {
 				state ??= await mkdtemp(join(tmpdir(), "ocai-state-"));
 				// A second is always left: enough to note that these were not looked at.
-				const ahead = run(ctx.cwd, { file: program.file, args: [...program.args, "--look", state, ...paths] }, "", ctx.signal, Math.max(1, lookSeconds));
+				const ahead = run(ctx.cwd, { file: checker.file, args: [...checker.args, "--look", state, ...paths] }, "", ctx.signal, Math.max(1, lookSeconds));
 				await showing(ctx, "looking at what compiles before the change", ahead);
 			} catch {
 				// Then the check does not know what is new, and says so.
@@ -455,40 +679,99 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 		};
 		pi.on("session_start", async (_event, ctx) => {
 			const off = (why: string) => {
-				program = undefined;
+				checker = undefined;
 				if (ctx.hasUI) ctx.ui.notify(`Changes are not formatted and type-checked: ${why}.`, "warning");
 			};
+			if (lacking !== undefined) return off(lacking);
 			try {
-				if (existsSync(join(HERE, "after.ml"))) {
-					const build = () => run(HERE, { file: "dune", args: ["build", "--root", ".", "./main.exe"] }, "", undefined, CHECK_SECONDS);
-					let built = await build();
-					// Sessions that start at the same time build it at the same time, and
-					// Dune turns away all but the first.
-					for (let tries = 0; tries < 40 && built.code !== 0 && /watch-mode server|locked the build/.test(built.output.replace(/\s+/g, " ")); tries++) {
-						await new Promise((resolved) => setTimeout(resolved, 250));
-						built = await build();
-					}
-					if (built.code !== 0) return off(`dune could not build ${HERE}`);
-					program = { file: join(HERE, "_build/default/main.exe"), args: [] };
-				} else if (existsSync(join(ctx.cwd, "ocai"))) program = { file: "./ocai", args: ["put", "--after"] };
-				else return off("there is no ./ocai here");
-				const dune = await run(ctx.cwd, { file: "dune", args: ["--version"] }, "", undefined, CHECK_SECONDS);
-				if (dune.code !== 0) return off("dune does not run here");
-				const known = await run(ctx.cwd, { file: program.file, args: [...program.args, "--formatters"] }, "", undefined, CHECK_SECONDS);
+				checker = await program(CHECK);
+				const known = await run(ctx.cwd, { file: checker.file, args: [...checker.args, "--formatters"] }, "", undefined, CHECK_SECONDS);
 				formatters = known.code === 0 ? known.output.split("\n") : [];
 			} catch (error) {
-				off(error instanceof Error ? error.message : String(error));
+				off(messageOf(error));
 			}
 		});
-		pi.on("before_agent_start", async (event) => {
-			if (program !== undefined) event.systemPromptOptions.sections.after_changes = aboutCheck(formatters);
+
+		/** What the program says of files that have changed. It formats them if it is given their texts. */
+		const checked = async (ctx: ExtensionContext, paths: string[], texts?: Map<string, string>, seconds = CHECK_SECONDS): Promise<string | undefined> => {
+			if (checker === undefined) return undefined;
+			const directory = await mkdtemp(join(tmpdir(), "ocai-texts-"));
+			try {
+				for (const [path, text] of texts ?? []) {
+					await mkdir(dirname(join(directory, path)), { recursive: true });
+					await writeFile(join(directory, path), text, "utf8");
+				}
+				const how = [...(texts === undefined ? ["--no-format"] : ["--texts", directory]), ...(state === undefined ? [] : ["--state", state])];
+				const check = { file: checker.file, args: [...checker.args, ...how, ...paths.sort()] };
+				const { code, output, stopped, left } = await showing(ctx, "type-checking the change", run(ctx.cwd, check, "", ctx.signal, seconds));
+				if (stopped !== undefined) {
+					const when = stopped === "time" ? `after ${seconds} s` : "with the work it was for";
+					return await cut(`The check was stopped ${when}${left ? STILL_RUNS : ""}: ${NOT_KNOWN}\n${output}`.trimEnd());
+				}
+				if (output.trim() !== "") return await cut(output.trimEnd());
+				return code === 0 ? undefined : `The check ended with ${code} and said nothing: ${NOT_KNOWN}`;
+			} catch (error) {
+				return `The check did not run, ${messageOf(error)}: ${NOT_KNOWN}`;
+			} finally {
+				await rm(directory, { recursive: true, force: true });
+			}
+		};
+
+		/** Find out which of the files under review have changed on disk. */
+		const compare = (cwd: string) => {
+			for (const [path, { before }] of waiting) {
+				if (onDisk(cwd, path) === before) continue;
+				waiting.delete(path);
+				landed.add(path);
+			}
+		};
+		// What uses a change that is not on disk yet does not compile. So the changes
+		// of one prompt are checked together. If one is turned down nobody says so:
+		// the others are then checked when the next prompt comes.
+		const settled = () => landed.size > 0 && ![...waiting.values()].some((change) => change.prompt === prompt);
+		const afterReview = async (ctx: ExtensionContext, seconds?: number): Promise<string | undefined> => {
+			const paths = [...landed];
+			landed.clear();
+			// An editor saves a file in pi's queue for it. This waits until it has.
+			await Promise.all(paths.map((path) => withFileMutationQueue(join(ctx.cwd, path), async () => undefined)));
+			const there = paths.filter((path) => onDisk(ctx.cwd, path) !== undefined);
+			const said = there.length === 0 ? undefined : await checked(ctx, there, undefined, seconds);
+			if (said === undefined) return undefined;
+			const open = waiting.size === 0 ? [] : [`not on disk, since they wait for review or were turned down: ${[...waiting.keys()].join(", ")}`];
+			return [REVIEWED, ...open, said].join("\n");
+		};
+		pi.on("session_shutdown", async () => {
+			waiting.clear();
+			landed.clear();
 		});
+
+		pi.on("before_agent_start", async (event, ctx) => {
+			if (checker === undefined) return undefined;
+			const tools = pi.getActiveTools();
+			const review = proposes || tools.some((name) => EDITOR_TOOLS.includes(name));
+			const told = aboutCheck(formatters, tools.includes("put"), review, through.length > 0);
+			event.systemPromptOptions.sections.after_changes = told;
+			// An extension that comes before this one can have replaced the whole
+			// prompt, as pi-ide does to add to it. Sections are left out of that.
+			const systemPrompt = event.systemPrompt.includes(told) ? undefined : `${event.systemPrompt}\n\n<after_changes>\n${told}\n</after_changes>`;
+			prompt++;
+			compare(ctx.cwd);
+			const content = landed.size === 0 ? undefined : await afterReview(ctx, LOOK_SECONDS);
+			return { systemPrompt, message: content === undefined ? undefined : { customType: "ocai", content, display: true } };
+		});
+
+		// All that `put` changes is looked at before the first of its calls.
+		const quiet = pi.events.on(CHANGING, (changing) => {
+			const { ctx, paths, wait } = changing as Changing;
+			wait(look(ctx, paths.map((path) => source(ctx.cwd, { toolName: "write", input: { path } }))));
+		});
+		pi.on("session_shutdown", async () => quiet());
 
 		pi.on("tool_call", async (event, ctx) => {
 			const path = source(ctx.cwd, event);
 			if (path === undefined) return undefined;
 			if (!changes.has(path)) {
-				const before = holds(ctx.cwd, path);
+				const before = onDisk(ctx.cwd, path);
 				changes.set(path, { before, after: before });
 			}
 			// A call that a script of another tool makes is not in the message.
@@ -501,11 +784,16 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 			looked.clear();
 		});
 		pi.on("tool_result", async (event, ctx) => {
-			const change = event.isError ? undefined : changes.get(source(ctx.cwd, event) ?? "");
-			if (change !== undefined) {
-				change.after = leaves(change.after, event.input);
-				change.call = event.input;
-			}
+			const path = event.isError ? undefined : source(ctx.cwd, event);
+			const change = path === undefined ? undefined : changes.get(path);
+			if (path === undefined || change === undefined) return undefined;
+			change.after = leaves(change.after, event.input);
+			change.call = event.input;
+			// The call worked, and the file is as it was or still not there: an editor
+			// shows the change. One that writes what the file holds changes nothing.
+			const now = onDisk(ctx.cwd, path);
+			change.proposed = now === change.before && (now === undefined || change.after !== now);
+			proposes = change.proposed;
 			return undefined;
 		});
 
@@ -523,14 +811,24 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 				return undefined;
 			}
 			if (message.role !== "toolResult" || message.toolCallId !== lastCall) return undefined;
-			// Only what is on disk is looked at: a change can be up for review, and a
+			if (checker === undefined) return undefined;
+			// Only what is on disk is looked at: a change can be under review, and a
 			// later call of the same message may have moved or removed a file.
 			const paths: string[] = [];
 			const texts = new Map<string, string>();
-			for (const [path, { before, after, call }] of changes) {
-				const now = holds(ctx.cwd, path);
-				if (call === undefined || now === undefined || now === before) continue;
+			compare(ctx.cwd);
+			for (const [path, { before, after, call, proposed }] of changes) {
+				if (call === undefined) continue;
+				if (proposed) {
+					waiting.set(path, { before, prompt });
+					continue;
+				}
+				const now = onDisk(ctx.cwd, path);
+				if (now === undefined || now === before) continue;
 				if (now !== after && !holdsChange(now, call)) continue;
+				// It is checked here, and not once more after a review.
+				waiting.delete(path);
+				landed.delete(path);
 				paths.push(path);
 				if (before !== undefined) texts.set(join("before", path), before);
 				// Without this it is type-checked, and not formatted: somebody else may
@@ -538,39 +836,30 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 				if (now === after) texts.set(join("after", path), after);
 			}
 			changes.clear();
-			if (paths.length === 0 || program === undefined) return undefined;
-			let said: string;
-			const directory = await mkdtemp(join(tmpdir(), "ocai-texts-"));
-			try {
-				for (const [path, text] of texts) {
-					await mkdir(dirname(join(directory, path)), { recursive: true });
-					await writeFile(join(directory, path), text, "utf8");
-				}
-				const check = { file: program.file, args: [...program.args, "--texts", directory, ...(state === undefined ? [] : ["--state", state]), ...paths.sort()] };
-				const { code, output, stopped, left } = await showing(ctx, "type-checking the change", run(ctx.cwd, check, "", ctx.signal, CHECK_SECONDS));
-				if (stopped !== undefined) {
-					const when = stopped === "time" ? `after ${CHECK_SECONDS} s` : "with the work it was for";
-					said = `The check was stopped ${when}${left ? STILL_RUNS : ""}: ${NOT_KNOWN}\n${output}`;
-				} else if (output.trim() !== "") said = output;
-				else if (code !== 0) said = `The check ended with ${code} and said nothing: ${NOT_KNOWN}`;
-				else return undefined;
-			} catch (error) {
-				said = `The check did not run, ${error instanceof Error ? error.message : error}: ${NOT_KNOWN}`;
-			} finally {
-				await rm(directory, { recursive: true, force: true });
-			}
+			compare(ctx.cwd);
 			// The calls themselves worked: their results stay, and what the formatter
 			// and the build said comes after the last, which may be of another tool.
-			const text = `After the changes of this message:\n${await cut(said.trimEnd())}`;
-			return { message: { ...message, content: [...message.content, { type: "text" as const, text }] } };
+			const said: string[] = [];
+			const written = paths.length === 0 ? undefined : await checked(ctx, paths, texts);
+			if (written !== undefined) said.push(`After the changes of this message:\n${written}`);
+			const reviewed = settled() ? await afterReview(ctx) : undefined;
+			if (reviewed !== undefined) said.push(reviewed);
+			if (said.length === 0) return undefined;
+			return { message: { ...message, content: [...message.content, ...said.map((text) => ({ type: "text" as const, text }))] } };
 		});
 	}
 
 	if (features.has("protect")) {
+		// A `put` with a listed file is refused whole, before it changes any other.
+		const quiet = pi.events.on(ASKING, (asking) => {
+			const { cwd, paths, refuse } = asking as Asking;
+			const listed = protectedPaths(cwd);
+			for (const path of paths.map((path) => inProject(cwd, path))) if (path !== undefined && listed.has(path)) refuse(path);
+		});
+		pi.on("session_shutdown", async () => quiet());
 		// Only the tools that write are stopped here. A shell command can still change a listed file.
 		pi.on("tool_call", async (event, ctx) => {
-			if (event.toolName !== "write" && event.toolName !== "edit") return undefined;
-			const path = inProject(ctx.cwd, (event.input as { path?: unknown }).path);
+			const path = written(ctx.cwd, event);
 			if (path === undefined || !protectedPaths(ctx.cwd).has(path)) return undefined;
 			return { block: true, reason: `${path} is listed in ${PROTECTED} and is not to be changed.` };
 		});

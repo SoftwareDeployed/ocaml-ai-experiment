@@ -492,3 +492,47 @@ A source that has the words of such an answer in it is not one.
 
   $ rm -r shim && echo 'let both = "Build requests require a watch-mode server." + 1' > js/both.ml && ../bin/ocai.exe put --after js/both.ml | head -n 1
   does not compile: js/both.ml, js/both.ml in native
+
+For a harness that changes files with tools of its own `put` only works out what
+each is to hold, and changes none. A text that waits for review in an editor
+takes the place of the one on disk.
+
+  $ mkdir -p ../plan/lib && cd ../plan && echo 'let one = 1' > lib/a.ml
+  $ printf '%s\n' '== lib/a.ml @ one' 'let one = 2' '== lib/new.ml' 'let x = A.one' | ../bin/ocai.exe put --plan out
+  ocai: out/paths: No such file or directory
+  [1]
+  $ mkdir out && printf '%s\n' '== lib/a.ml @ one' 'let one = 2' '== lib/new.ml' 'let x = A.one' | ../bin/ocai.exe put --plan out
+  lib/a.ml: one replaced
+  lib/new.ml: created
+  $ cat out/paths && grep . out/*/lib/* && ls lib && cat lib/a.ml
+  lib/a.ml
+  lib/new.ml
+  out/after/lib/a.ml:let one = 2
+  out/after/lib/new.ml:let x = A.one
+  out/before/lib/a.ml:let one = 1
+  a.ml
+  let one = 1
+  $ mkdir -p next/drafts/lib && echo 'let drafted = 1' > next/drafts/lib/a.ml
+  $ printf '%s\n' '== lib/a.ml @ drafted' 'let drafted = 2' | ../bin/ocai.exe put --plan next && cat next/before/lib/a.ml next/after/lib/a.ml
+  lib/a.ml: drafted replaced
+  let drafted = 1
+  let drafted = 2
+
+The files are named even if a section does not apply, since that can be for want
+of such a text. The tools of a harness take text, so nothing else is planned.
+
+  $ printf 'let caf\351 = 1\n' > lib/latin.ml && printf '%s\n' '== lib/latin.ml +' 'let y = 1' '== lib/a.ml ~' 'not there' '==>' 'x' | { mkdir third && ../bin/ocai.exe put --plan third; }
+  ocai: lib/a.ml: the text to find is not in it
+  ocai: lib/latin.ml is not UTF-8 text
+  ocai: nothing was written
+  [1]
+  $ cat third/paths
+  lib/latin.ml
+  lib/a.ml
+
+Nothing in the directory is written over, or through where it is a link.
+
+  $ echo mine > mine.txt && mkdir linked && ln -s ../mine.txt linked/paths && for dir in out linked; do printf '%s\n' '== x.txt' 'hi' | ../bin/ocai.exe put --plan $dir; done; cat mine.txt
+  ocai: put --plan: there is a plan in out. Each call needs a directory of its own
+  ocai: put --plan: there is a plan in linked. Each call needs a directory of its own
+  mine
