@@ -469,8 +469,9 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 		try {
 			const { code, output } = await tried();
 			return code === 0 ? undefined : `dune is not on the PATH, and opam exec -- dune fails: ${output.trim().split("\n")[0]}`;
-		} catch {
-			return "dune is not on the PATH, and neither is opam";
+		} catch (error) {
+			const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
+			return `dune is not on the PATH, and ${missing ? "neither is opam" : `opam does not start: ${messageOf(error)}`}`;
 		}
 	};
 	let lacking: string | undefined;
@@ -788,8 +789,10 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 			if (path === undefined || change === undefined) return undefined;
 			change.after = leaves(change.after, event.input);
 			change.call = event.input;
-			// The call worked and the file is as it was: an editor shows the change.
-			change.proposed = onDisk(ctx.cwd, path) === change.before && change.after !== change.before;
+			// The call worked, and the file is as it was or still not there: an editor
+			// shows the change. One that writes what the file holds changes nothing.
+			const now = onDisk(ctx.cwd, path);
+			change.proposed = now === change.before && (now === undefined || change.after !== now);
 			proposes = change.proposed;
 			return undefined;
 		});
@@ -820,11 +823,12 @@ function extension(pi: ExtensionAPI, features: Set<string>) {
 					waiting.set(path, { before, prompt });
 					continue;
 				}
-				waiting.delete(path);
-				landed.delete(path);
 				const now = onDisk(ctx.cwd, path);
 				if (now === undefined || now === before) continue;
 				if (now !== after && !holdsChange(now, call)) continue;
+				// It is checked here, and not once more after a review.
+				waiting.delete(path);
+				landed.delete(path);
 				paths.push(path);
 				if (before !== undefined) texts.set(join("before", path), before);
 				// Without this it is type-checked, and not formatted: somebody else may
