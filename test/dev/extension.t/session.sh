@@ -40,7 +40,7 @@ for with in "$@"; do
     codemode) tools=$tools,codemode; set -- "$@" -e builtin:codemode ;;
     staged) tools=$tools,accept,read_ide_draft; set -- "$@" -e "$here/staged.ts" ;;
     blind) tools=$tools,accept; set -- "$@" -e "$here/staged.ts" ;;
-    forced) extension="--no-extensions -e $here/forced.ts${extension#--no-extensions}" ;;
+    forced) extension="-e $here/forced.ts $extension" ;;
   esac
 done
 next=

@@ -247,6 +247,42 @@ somebody has read it as it is.
     compiles: lib
   let  n=M.m;
 
+So is a file that the agent writes again just as it was accepted, and a new one
+that it changes once more while it waits.
+
+  $ pi check,put staged <<'END' && rm lib/m.ml lib/n.ml
+  > [[{"call": "write", "arguments": {"path": "lib/m.ml", "content": "let m = 1\n"}}],
+  >  [{"call": "accept", "arguments": {"path": "lib/m.ml"}},
+  >   {"call": "write", "arguments": {"path": "lib/m.ml", "content": "let m = 1\n"}},
+  >   {"call": "put", "arguments": {"changes": "== notes.md\nNothing."}}],
+  >  [{"call": "write", "arguments": {"path": "lib/n.ml", "content": "let n = 1\n"}}],
+  >  [{"call": "edit", "arguments": {"path": "lib/n.ml", "edits": [{"oldText": "1", "newText": "A.none"}]}}],
+  >  [{"call": "accept", "arguments": {"path": "lib/n.ml"}}]]
+  > END
+  write
+    Pending review. Nothing written yet.
+  accept
+    lib/m.ml is saved.
+  write
+    Pending review. Nothing written yet.
+  put
+    already so: notes.md
+    After files that waited for review have changed on disk:
+    compiles: lib
+  write
+    Pending review. Nothing written yet.
+  edit
+    Pending review. Nothing written yet.
+  accept
+    lib/n.ml is saved.
+    After files that waited for review have changed on disk:
+    does not compile: lib/n.ml
+    File "lib/n.ml", line 1, characters 8-14:
+    1 | let n = A.none
+                ^^^^^^
+    Error: Unbound value "A.none"
+    Hint: Did you mean "one"?
+
 If one of them is turned down nobody says so. The others are checked when the next
 prompt comes, and the model is given that with it. By then it has been told what
 becomes of a change that waits for review.
@@ -347,7 +383,7 @@ Without a word on which, it is all three. They know of each other: what `put`
 changes is checked, and the model is told so.
 
   $ echo '{"packages": ["../../package"]}' > .pi/settings.json
-  $ TOLD=$PWD/told pi project <<'END' && head -n 1 told | cut -c1-77 && rm -r told .pi ../package && mv kept ocai
+  $ TOLD=$PWD/told pi project forced <<'END' && head -n 1 told | cut -c1-77 && rm -r told .pi ../package && mv kept ocai
   > [[{"call": "put", "arguments": {"changes": "== lib/b.ml\nlet two = A.one + true"}}],
   >  [{"call": "put", "arguments": {"changes": "== lib/b.ml\nlet two = A.one + 1"}}]]
   > END
